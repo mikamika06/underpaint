@@ -46,7 +46,7 @@ page "Profile"
           Tab label="Work" active=true
           Tab label="Shop" count=12
           Tab label="Saved"
-      col gallery w=fill gap=2 pt=2 ignore=overflow,outside
+      col gallery w=fill gap=2 pt=2 ignore=overflow,outside,safe-area
         row galleryRow1 w=fill gap=2
           image g1 "lib:product-04" w=fill aspect=1 fit=cover alt="Ceramic pour-over dripper"
           image g2 "lib:texture-03" w=fill aspect=1 fit=cover alt="Green marble with gold veins"
