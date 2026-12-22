@@ -1,6 +1,13 @@
 import { signal, computed, batch } from '@preact/signals';
 import type { Op, RenderTree, RNode, Selection, Tool, Viewport, Defect } from './types';
 import type { CoreApi, CoreDoc, PageInfo, ApplyResult, NodeInfo, ExportResult } from './backend';
+import { keyOf, parentKeyOf, normalizeTree } from './tree';
+
+export type Flow = 'row' | 'col' | 'free' | null;
+const FREE_KINDS = new Set(['free', 'stack', 'zstack', 'layers', 'overlay']);
+const FREE_DIRS = new Set(['none', 'free', 'stack', 'z']);
+const ABS_KEYS = new Set(['x', 'y', 'left', 'top', 'right', 'bottom']);
+const ABS_POS = new Set(['abs', 'absolute', 'fixed']);
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
@@ -52,7 +59,7 @@ type Handler<T> = (payload: T) => void;
 export const MIN_ZOOM = 0.02;
 export const MAX_ZOOM = 256;
 
-export const keyOf = (r: Ref): string => (r.sub ? `${r.id}:${r.sub}` : `${r.id}`);
+export { keyOf };
 export const sameRef = (a: Ref, b: Ref): boolean => a.id === b.id && (a.sub ?? null) === (b.sub ?? null);
 export const clampZoom = (z: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
@@ -97,6 +104,8 @@ class Store {
   errors = signal<{ message: string; line?: number }[]>([]);
   live = signal<LiveState>({ mode: 'static', connected: false, agentEditing: false, lastBy: null, lastAt: 0, saving: false });
   actions = signal<Action[]>([]);
+  files = signal<string[]>([]);
+  demos = signal<{ name: string; title: string; path: string }[]>([]);
   interacting = signal<null | 'pan' | 'zoom' | 'move' | 'resize' | 'rotate' | 'marquee' | 'create'>(null);
 
   active = computed<DocEntry | null>(() => this.docs.value.find((d) => d.key === this.activeKey.value) ?? null);
@@ -158,7 +167,15 @@ class Store {
 
   open(text: string, opts: { name?: string; path?: string | null; key?: string; doc?: CoreDoc } = {}): DocEntry | null {
     const core = this.core.value;
-    const doc = opts.doc ?? core?.open(text);
+    let doc: CoreDoc | undefined;
+    try {
+      doc = opts.doc ?? core?.open(text);
+    } catch (e) {
+      const errors = (e as { errors?: { msg?: string; line?: number }[] }).errors ?? [];
+      this.errors.value = errors.map((x) => ({ message: x.msg ?? String(e), line: x.line }));
+      this.emit('error', { message: (e as Error).message, errors });
+      return null;
+    }
     if (!doc) {
       this.emit('error', { message: 'core is not loaded' });
       return null;
@@ -235,7 +252,7 @@ class Store {
     }
     d.pages = d.doc.pages();
     if (this.page.value == null || !d.pages.some((p) => p.id === this.page.value)) this.page.value = d.pages[0]?.id ?? null;
-    const t = this.page.value == null ? null : d.doc.renderTree(this.page.value, this.mode.value);
+    const t = this.page.value == null ? null : normalizeTree(d.doc.renderTree(this.page.value, this.mode.value));
     batch(() => {
       this.tree.value = t;
       this.canUndo.value = d.doc.canUndo?.() ?? this.canUndo.value;
@@ -331,11 +348,7 @@ class Store {
   }
 
   parentKey(n: RNode): string | null {
-    if (n.sub) {
-      const i = n.sub.lastIndexOf('/');
-      return i < 0 ? `${n.id}` : `${n.id}:${n.sub.slice(0, i)}`;
-    }
-    return n.parent == null ? null : `${n.parent}`;
+    return parentKeyOf(n);
   }
 
   parentOf(r: Ref): RNode | undefined {
@@ -343,6 +356,45 @@ class Store {
     if (!n) return undefined;
     const k = this.parentKey(n);
     return k == null ? undefined : this.index.value.get(k);
+  }
+
+  private flowCache = new Map<string, Flow>();
+  private flowVersion = -1;
+
+  flow(r: Ref | null): Flow {
+    if (!r) return 'free';
+    const n = this.rnode(r);
+    if (!n || !n.layout || n.kind === 'text' || n.instance) return null;
+    const v = this.version.value;
+    if (v !== this.flowVersion) {
+      this.flowCache.clear();
+      this.flowVersion = v;
+    }
+    const k = keyOf(n);
+    const hit = this.flowCache.get(k);
+    if (hit !== undefined) return hit;
+    let f: Flow = n.layout.dir === 'row' ? 'row' : n.layout.dir === 'col' ? 'col' : 'free';
+    const info = this.node(n.id, n.sub ?? null);
+    if (info) {
+      const kind = String(info.kind ?? '');
+      const props = (info.props ?? []) as [string, string][];
+      const get = (key: string) => props.find(([a]) => a === key)?.[1]?.toLowerCase();
+      if (FREE_KINDS.has(kind)) f = 'free';
+      const lay = get('layout') ?? get('dir') ?? get('direction');
+      if (lay && FREE_DIRS.has(lay)) f = 'free';
+    }
+    this.flowCache.set(k, f);
+    return f;
+  }
+
+  placedFree(r: Ref): boolean {
+    const n = this.rnode(r);
+    if (!n) return false;
+    const p = this.parentOf(n);
+    if (!p || this.flow(p) === 'free') return true;
+    const info = this.node(n.id, n.sub ?? null);
+    const props = (info?.props ?? []) as [string, string][];
+    return props.some(([k, v]) => ABS_KEYS.has(k) || ((k === 'pos' || k === 'position') && ABS_POS.has(v.toLowerCase())));
   }
 
   childrenOf(r: Ref | null): RNode[] {

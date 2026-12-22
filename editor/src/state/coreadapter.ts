@@ -1,0 +1,161 @@
+import type { CoreApi, CoreDoc, ApplyResult, UndoResult, ReplaceResult, OpenResult, NodeInfo, PageInfo, CheckReport, ExportResult } from './backend';
+import type { Op, RenderTree } from './types';
+import { printNode, findAst } from './print';
+
+type E = { msg?: string; message?: string; line?: number; index?: number };
+
+interface RawDoc {
+  pages: { id: number; name: string; frames?: number[] }[];
+  apply(ops: Op[], merge?: string): { ok: boolean; changed: number[]; created?: number[]; removed?: number[]; errors: E[]; undo?: { can_undo: boolean; can_redo: boolean } };
+  undo(): { ok: boolean; can_undo: boolean; can_redo: boolean };
+  redo(): { ok: boolean; can_undo: boolean; can_redo: boolean };
+  replace(text: string): { ok: boolean; new: number[]; removed: number[]; errors: E[] };
+  text(): string;
+  json(): unknown;
+  node(id: number, sub?: string | null): Record<string, unknown> | null;
+  renderTree(page: number, mode?: string | null): RenderTree;
+  png(node: number, scale?: number): { bytes: Uint8Array };
+  check(node: number): unknown;
+  close(): void;
+  exportCode?(node: number, target: string): ExportResult;
+}
+
+interface RawCore {
+  open(text: string): RawDoc;
+  glyphPath(font: string, gid: number): string;
+  addFont(bytes: Uint8Array): unknown;
+  addImage(src: string, bytes: Uint8Array): unknown;
+}
+
+const errs = (a: E[] | undefined) => (a ?? []).map((e) => ({ message: e.msg ?? e.message ?? 'error', line: e.line, op: e.index }));
+
+class WasmDoc implements CoreDoc {
+  opened: OpenResult;
+  private u = false;
+  private r = false;
+  private jsonCache: { v: number; j: unknown } | null = null;
+  private ver = 0;
+
+  constructor(private d: RawDoc) {
+    this.opened = { ok: true, pages: this.pages(), errors: [] };
+  }
+
+  pages(): PageInfo[] {
+    return this.d.pages.map((p) => ({ id: p.id, name: p.name }));
+  }
+
+  canUndo(): boolean {
+    return this.u;
+  }
+
+  canRedo(): boolean {
+    return this.r;
+  }
+
+  apply(ops: Op[], merge?: string | null): ApplyResult {
+    const r = this.d.apply(ops, merge ?? undefined);
+    this.ver++;
+    if (r.undo) {
+      this.u = r.undo.can_undo;
+      this.r = r.undo.can_redo;
+    }
+    return { ok: r.ok, changed: r.changed ?? [], errors: errs(r.errors), inserted: r.created ?? [] };
+  }
+
+  undo(): UndoResult {
+    const r = this.d.undo();
+    this.ver++;
+    this.u = r.can_undo;
+    this.r = r.can_redo;
+    return r;
+  }
+
+  redo(): UndoResult {
+    const r = this.d.redo();
+    this.ver++;
+    this.u = r.can_undo;
+    this.r = r.can_redo;
+    return r;
+  }
+
+  replace(text: string): ReplaceResult {
+    const r = this.d.replace(text);
+    this.ver++;
+    if (r.ok) this.u = true;
+    return { ok: r.ok, new: r.new ?? [], removed: r.removed ?? [], errors: errs(r.errors) };
+  }
+
+  text(): string {
+    return this.d.text();
+  }
+
+  node(id: number, sub?: string | null): NodeInfo | null {
+    let n: Record<string, unknown> | null;
+    try {
+      n = this.d.node(id, sub ?? null);
+    } catch {
+      return null;
+    }
+    if (!n) return null;
+    const b = n.box as number[] | null | undefined;
+    const self = this;
+    const out = {
+      ...n,
+      id,
+      sub: (n.sub as string | null) ?? null,
+      kind: String(n.kind),
+      name: (n.name as string | null) ?? null,
+      content: (n.content as string | null) ?? null,
+      props: (n.props as [string, string][]) ?? [],
+      box: Array.isArray(b) ? { x: b[0], y: b[1], w: b[2], h: b[3] } : undefined,
+      children: (n.child_ids as number[]) ?? (Array.isArray(n.children) && typeof n.children[0] === 'number' ? (n.children as number[]) : []),
+    } as NodeInfo;
+    Object.defineProperty(out, 'source', { get: () => (sub ? undefined : self.source(id)), enumerable: false });
+    return out;
+  }
+
+  source(id: number): string | undefined {
+    if (!this.jsonCache || this.jsonCache.v !== this.ver) this.jsonCache = { v: this.ver, j: this.d.json() };
+    const a = findAst(this.jsonCache.j, id);
+    return a ? printNode(a).replace(/\n$/, '') : undefined;
+  }
+
+  renderTree(page: number, mode?: string | null): RenderTree {
+    return this.d.renderTree(page, mode ?? null);
+  }
+
+  png(node: number, scale: number): Uint8Array {
+    return this.d.png(node, scale).bytes;
+  }
+
+  check(node?: number | null): CheckReport {
+    const r = this.d.check(node ?? 0) as CheckReport;
+    return { ...r, defects: r.defects ?? [] };
+  }
+
+  exportCode(node: number, target: string): ExportResult {
+    if (!this.d.exportCode) return { files: [] };
+    return this.d.exportCode(node, target);
+  }
+
+  close(): void {
+    this.d.close();
+  }
+}
+
+export function adaptCore(core: RawCore): CoreApi {
+  return {
+    open(text: string): CoreDoc {
+      return new WasmDoc(core.open(text));
+    },
+    glyphPath(font: string, gid: number): string {
+      return core.glyphPath(font, gid);
+    },
+    addFont(bytes: Uint8Array) {
+      return core.addFont(bytes);
+    },
+    addImage(src: string, bytes: Uint8Array) {
+      return core.addImage(src, bytes);
+    },
+  };
+}

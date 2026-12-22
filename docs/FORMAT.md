@@ -52,9 +52,18 @@ page "Mobile" bg=#E9E9EC
 ```
 
 - `screen` blocks written outside any `page` belong to a page named `Page 1` (version 1 files).
-- Top-level frames on a page have canvas coordinates `x`, `y`. When missing, the printer lays them out left to
-  right with an 80 px gap and writes the values back.
-- `tokens` may appear once per file; imported files merge (later wins).
+- Top-level frames on a page have canvas coordinates `x`, `y`. When missing, a frame goes 80 px right of the
+  previous frame's right edge at the previous frame's `y` (the first at 0, 0); the width comes from `w`, `size`
+  or `device` (390 when none is a number). On a page with two or more top-level frames the printer writes the
+  computed values back; a lone frame keeps none. `x`/`y` on a top-level frame never affect its layout.
+- `page "Mobile"` or `page Mobile`; a page without a name is `Page N`.
+- `tokens` may appear once per file (several blocks are merged); imported files merge (later wins). Without
+  `modes=` the whole rest of a token line is its value (version 1, so `linear(180, #FFF, #000)` with spaces
+  works); with `modes=` the values are split at spaces outside parentheses and quotes, so quote a value that
+  contains spaces.
+- `when` lines hold conditions (keys without a dot); `layer.prop=value` pairs may follow on the same line or on
+  the indented lines under it.
+- `use font "MyFont.ttf"` adds a font file next to the document (section 10).
 - A `$name` reference resolves through tokens; `$a.b` names are plain names with dots.
 
 ## 2. Node kinds
@@ -206,9 +215,16 @@ New: `href="#"` and `name=` on a component parameter only affect code export.
 
 `underpaint fmt` and every save from the editor print the document in one canonical way:
 
-- blocks in the order `use`, `tokens`, `styles`, `component`s, `page`s;
+- blocks in the order `use`, `tokens`, `styles`, `component`s, `page`s, one blank line between blocks and
+  between the top-level frames of a page; other blank lines are dropped;
+- a document whose only page is the implicit `Page 1` of a version 1 file prints its frames at the top level
+  without a `page` line; as soon as there is a second page (or page props) every page is printed;
+- token lines: `name value` without modes; with modes the names and the values are aligned in columns;
+- `when` conditions on the `when` line, its overrides on one indented line per source line;
+- content is always quoted; names are bare;
 - props in their authored order; a prop changed in the editor keeps its place, a new prop goes at the end;
-- comments on their own line stay attached to the following node; trailing comments stay on their line;
+- comments on their own line stay attached to the following node (or token, style, block, page); comments
+  after the last line stay at the end; trailing comments stay on their line;
 - numbers printed without a trailing `.0` and with at most 2 decimals;
 - values quoted only when they need it.
 
