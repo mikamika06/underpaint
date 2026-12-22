@@ -2,7 +2,6 @@
 import argparse
 import html
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -145,22 +144,6 @@ def checks(binary, it):
             f.unlink()
 
 
-def relative_dist(dist):
-    for f in dist.rglob("*"):
-        if f.suffix == ".html":
-            t = f.read_text()
-            t = re.sub(r'(src|href)="/(assets|fonts|images)/', r'\1="./\2/', t)
-            f.write_text(t)
-        elif f.suffix == ".css":
-            t = f.read_text()
-            t = re.sub(r"url\((['\"]?)/(fonts|images)/", r"url(\1../\2/", t)
-            f.write_text(t)
-        elif f.suffix == ".js":
-            t = f.read_text()
-            t = re.sub(r"([\"'`])/(fonts|images)/", r"\1./\2/", t)
-            f.write_text(t)
-
-
 def exports(gallery, data, pixeldiff):
     rows = json.loads((pixeldiff / "pixeldiff.json").read_text())["rows"]
     for p in data:
@@ -180,7 +163,6 @@ def exports(gallery, data, pixeldiff):
             dist = work / "react" / "dist"
             if dist.exists():
                 shutil.copytree(dist, out / "react")
-                relative_dist(out / "react")
             diff = {}
             for r in rows:
                 if r.get("case") == case and r.get("scale") == 1 and "differ" in r:
