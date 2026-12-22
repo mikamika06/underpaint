@@ -124,6 +124,9 @@ values resolved:
   id); `end` is the index just past the node's last descendant, so `nodes[i+1..end]` is its subtree. `bbox` is
   `[x, y, w, h]` in page coordinates. Every colour, `bg` included, is `#RRGGBBAA`. `diags` are the syntax
   problems found while resolving the page (unknown props, tokens, icons, components).
+- `layout.dir` is `row`, `col`, `stack` or `none`; a `free` frame (or `layout=none`) reports `none`, so the
+  editor knows its children are placed by `x`, `y`. Until the core does this the editor reads the node kind
+  and props with `node()` (`Store.flow`, `Store.placedFree`).
 - Top-level frames are placed at their `x`, `y` (or auto-placed, `docs/FORMAT.md` section 1) and always have
   `clip: true`. `radius` is already clamped to half the shorter side. Opacity is the node's own; the canvas
   composes it as a group (the PNG renderer draws a node with opacity below 1 into a layer).
@@ -369,6 +372,27 @@ gallery was judged by.
 
 Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
 records each method and result as they are made.
+
+**Editor frame time** (`editor/test/perf.mjs doc:tests/corpus-tuning/05-dashboard.up:23`, 22.12.2026, Apple
+M4 Max, Chromium 161 headless, 1440 x 900 at DPR 2). The page is 23 dashboard screens on a 4-column grid,
+2,967 render nodes, opened in the real wasm core. Each script dispatches one wheel event per animation frame
+for 300 frames; the interval is measured between `requestAnimationFrame` callbacks, the draw time is the
+canvas work inside one frame.
+
+| script | vsync on: interval p50 / p95 | frame-rate limit off: interval p50 / p95 | JS draw p95 |
+|---|---|---|---|
+| zoom around the cursor, 2% to 25,600% and back | 16.7 / 16.7 ms | 1.6 / 6.5 ms | 0.3 ms |
+| pan at fit-all (12.6%) | 16.7 / 16.7 ms | 1.3 / 2.5 ms | 0.2 ms |
+| pan at 100% | 16.7 / 16.7 ms | 5.5 / 6.6 ms | 0.1 ms |
+
+With vsync on no frame was dropped (max interval 16.8 ms). Re-rendering all 23 frames sharp after the cache is
+cleared took 12 ms of canvas work.
+
+**Editor against the core** (`oracle/editor_vs_core.mjs --scale 2 tests/corpus-tuning/*.up
+tests/corpus-holdout/*.up`, same machine). Each top-level frame is drawn by the editor's Canvas 2D renderer
+and by `up_render_png` at scale 2 with the same images loaded, and compared pixel by pixel: 32 screens, on
+average 0.082% of pixels differ by more than 10% of the channel range (worst 0.198%, `07-profile`), mean
+absolute difference 0.059%. The differences are anti-aliasing at glyph and image edges.
 
 ## 13. Core modules and how to add a prop
 
