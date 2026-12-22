@@ -9,8 +9,6 @@
 }
 
 .page {
-  display: flex;
-  align-items: flex-start;
   position: relative;
   width: 1440px;
   height: 900px;
@@ -132,8 +130,6 @@
 }
 
 .day {
-  display: flex;
-  align-items: flex-start;
   position: absolute;
   left: 48px;
   top: 400px;
@@ -849,8 +845,6 @@
 }
 
 .week-day-body {
-  display: flex;
-  align-items: flex-start;
   position: relative;
   align-self: stretch;
   height: 384px;
@@ -1029,8 +1023,6 @@
 }
 
 .plan {
-  display: flex;
-  align-items: flex-start;
   position: relative;
   width: 648px;
   height: 240px;
