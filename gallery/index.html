@@ -17,7 +17,8 @@ h1{font-size:40px;letter-spacing:-1px;margin:0 0 8px}
 .product header span{color:var(--muted)}
 .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
 .shot{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-.pic{display:block;background:#E9E9EC}
+.pic{display:block;position:relative;background:#E9E9EC}
+.tag{position:absolute;left:12px;top:12px;font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .shot img{display:block;width:100%;height:520px;object-fit:contain}
 figcaption{padding:14px 16px 16px;font-size:13px}
 figcaption p{margin:0 0 6px}
@@ -37,27 +38,27 @@ a:hover{text-decoration:underline}
     <header><h2>Kestrel</h2><span>Banking · iPhone, dark</span></header>
     <div class="row">
       <figure class="shot">
-        <a class="pic" href="kestrel/home/screen.webp"><img src="kestrel/home/screen.webp" alt="Kestrel: home" loading="lazy"></a>
+        <a class="pic" href="kestrel/home/screen.webp"><img src="kestrel/home/screen.webp" alt="Kestrel: Home, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt">“Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark.”</p>
           <p class="nums">81 s · 13 turns · 12 tool calls · 1 attempt · $0.53</p>
           <p class="tools">guide 3, patch 2, render 2, icons 1, images 1, write 1, check 1, canvas 1</p>
-          <p class="fact">Hand edit in the editor: text change on recent/head/title to “This week” (<a href="kestrel/home/edit/before.webp">before</a>, <a href="kestrel/home/edit/after.webp">after</a>, <a href="kestrel/home/edit/editor.webp">editor</a>)</p><p class="fact">The card row carries ignore=overflow,outside on purpose: it scrolls sideways, and the second card is cut at the screen edge to show that.</p>
-          <p class="links"><a href="editor/index.html?doc=kestrel">open in editor</a> · <a href="kestrel/home/session/transcript.md">transcript</a></p>
+          <p class="fact">Hand edit in the editor: text change on recent/head/title to “This week” (<a href="kestrel/home/edit/before.webp">before</a>, <a href="kestrel/home/edit/after.webp">after</a>, <a href="kestrel/home/edit/editor.webp">editor</a>)</p><p class="fact">Export vs canvas, pixels that differ: react 1.3%, html 1.3%</p><p class="fact">The card row carries ignore=overflow,outside on purpose: it scrolls sideways, and the second card is cut at the screen edge to show that.</p>
+          <p class="links"><a href="editor/index.html?doc=kestrel">open in editor</a> · <a href="kestrel/home/session/transcript.md">transcript</a> · <a href="kestrel/home/export/react/index.html">run the code (React)</a> · <a href="kestrel/home/export/html/index.html">HTML</a></p>
         </figcaption>
       </figure>
       <figure class="shot">
-        <a class="pic" href="kestrel/insights/screen.webp"><img src="kestrel/insights/screen.webp" alt="Kestrel: Home" loading="lazy"></a>
+        <a class="pic" href="kestrel/insights/screen.webp"><img src="kestrel/insights/screen.webp" alt="Kestrel: Insights, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt"><span class="cont">same chat</span> “Add Kestrel&#x27;s spending insights screen.”</p>
           <p class="nums">64 s · 7 turns · 6 tool calls · 1 attempt · $0.80</p>
           <p class="tools">render 3, patch 2, canvas 1</p>
-          <p class="fact">Hand edit in the editor: colour change on spent/delta to $accent (<a href="kestrel/insights/edit/before.webp">before</a>, <a href="kestrel/insights/edit/after.webp">after</a>, <a href="kestrel/insights/edit/editor.webp">editor</a>)</p><p class="fact">Export vs canvas, pixels that differ: react 1.3%, html 1.3%</p>
+          <p class="fact">Hand edit in the editor: colour change on spent/delta to $accent (<a href="kestrel/insights/edit/before.webp">before</a>, <a href="kestrel/insights/edit/after.webp">after</a>, <a href="kestrel/insights/edit/editor.webp">editor</a>)</p><p class="fact">Export vs canvas, pixels that differ: react 1.2%, html 1.2%</p>
           <p class="links"><a href="editor/index.html?doc=kestrel">open in editor</a> · <a href="kestrel/insights/session/transcript.md">transcript</a> · <a href="kestrel/insights/export/react/index.html">run the code (React)</a> · <a href="kestrel/insights/export/html/index.html">HTML</a></p>
         </figcaption>
       </figure>
       <figure class="shot">
-        <a class="pic" href="kestrel/send/screen.webp"><img src="kestrel/send/screen.webp" alt="Kestrel: Send" loading="lazy"></a>
+        <a class="pic" href="kestrel/send/screen.webp"><img src="kestrel/send/screen.webp" alt="Kestrel: Send, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt"><span class="cont">same chat</span> “Add the send-money screen.”</p>
           <p class="nums">40 s · 8 turns · 7 tool calls · 1 attempt · $1.02</p>
@@ -72,17 +73,17 @@ a:hover{text-decoration:underline}
     <header><h2>Hum</h2><span>Music player · iPhone</span></header>
     <div class="row">
       <figure class="shot">
-        <a class="pic" href="hum/now-playing/screen.webp"><img src="hum/now-playing/screen.webp" alt="Hum: now-playing" loading="lazy"></a>
+        <a class="pic" href="hum/now-playing/screen.webp"><img src="hum/now-playing/screen.webp" alt="Hum: NowPlaying, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt">“Design the now-playing screen of Hum, a music player.”</p>
           <p class="nums">54 s · 15 turns · 14 tool calls · 1 attempt · $0.42</p>
           <p class="tools">guide 3, icons 3, render 2, check 2, images 1, write 1, patch 1, canvas 1</p>
-          <p class="fact">Hand edit in the editor: text change on page/header/album to “Playing from Rain Check” (<a href="hum/now-playing/edit/before.webp">before</a>, <a href="hum/now-playing/edit/after.webp">after</a>, <a href="hum/now-playing/edit/editor.webp">editor</a>)</p>
-          <p class="links"><a href="editor/index.html?doc=hum">open in editor</a> · <a href="hum/now-playing/session/transcript.md">transcript</a></p>
+          <p class="fact">Hand edit in the editor: text change on page/header/album to “Playing from Rain Check” (<a href="hum/now-playing/edit/before.webp">before</a>, <a href="hum/now-playing/edit/after.webp">after</a>, <a href="hum/now-playing/edit/editor.webp">editor</a>)</p><p class="fact">Export vs canvas, pixels that differ: react 1.1%, html 1.1%</p>
+          <p class="links"><a href="editor/index.html?doc=hum">open in editor</a> · <a href="hum/now-playing/session/transcript.md">transcript</a> · <a href="hum/now-playing/export/react/index.html">run the code (React)</a> · <a href="hum/now-playing/export/html/index.html">HTML</a></p>
         </figcaption>
       </figure>
       <figure class="shot">
-        <a class="pic" href="hum/home/screen.webp"><img src="hum/home/screen.webp" alt="Hum: Home" loading="lazy"></a>
+        <a class="pic" href="hum/home/screen.webp"><img src="hum/home/screen.webp" alt="Hum: Home, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt"><span class="cont">same chat</span> “Add Hum&#x27;s home screen.”</p>
           <p class="nums">49 s · 11 turns · 10 tool calls · 1 attempt · $0.68</p>
@@ -92,13 +93,38 @@ a:hover{text-decoration:underline}
         </figcaption>
       </figure>
       <figure class="shot">
-        <a class="pic" href="hum/album/screen.webp"><img src="hum/album/screen.webp" alt="Hum: Album" loading="lazy"></a>
+        <a class="pic" href="hum/album/screen.webp"><img src="hum/album/screen.webp" alt="Hum: Album, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt"><span class="cont">same chat</span> “Add an album screen.”</p>
           <p class="nums">61 s · 13 turns · 12 tool calls · 1 attempt · $1.07</p>
           <p class="tools">render 4, patch 3, check 2, read 1, icons 1, canvas 1</p>
           <p class="fact">Hand edit in the editor: colour change on page/actions/pause to #9AD0C2 (<a href="hum/album/edit/before.webp">before</a>, <a href="hum/album/edit/after.webp">after</a>, <a href="hum/album/edit/editor.webp">editor</a>)</p><p class="fact">Export vs canvas, pixels that differ: react 2.2%, html 1.2%</p><p class="fact">This follow-up also turned the mini player and tab bar from the Home screen into components, so Home and Album share them.</p>
           <p class="links"><a href="editor/index.html?doc=hum">open in editor</a> · <a href="hum/album/session/transcript.md">transcript</a> · <a href="hum/album/export/react/index.html">run the code (React)</a> · <a href="hum/album/export/html/index.html">HTML</a></p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="product">
+    <header><h2>Tally</h2><span>Subscription analytics · desktop 1440</span></header>
+    <div class="row">
+      <figure class="shot">
+        <a class="pic" href="tally/overview/screen.webp"><img src="tally/overview/screen.webp" alt="Tally: Overview, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
+        <figcaption>
+          <p class="prompt">“Design the overview dashboard of Tally, a subscription revenue analytics SaaS.”</p>
+          <p class="nums">1.7 min · 10 turns · 9 tool calls · 1 attempt · $0.56</p>
+          <p class="tools">guide 4, render 2, write 1, patch 1, canvas 1</p>
+          
+          <p class="links"><a href="editor/index.html?doc=tally">open in editor</a> · <a href="tally/overview/session/transcript.md">transcript</a></p>
+        </figcaption>
+      </figure>
+      <figure class="shot">
+        <a class="pic" href="tally/customers/screen.webp"><img src="tally/customers/screen.webp" alt="Tally: Customers, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
+        <figcaption>
+          <p class="prompt"><span class="cont">same chat</span> “Add the customers table screen.”</p>
+          <p class="nums">74 s · 6 turns · 5 tool calls · 1 attempt · $0.94</p>
+          <p class="tools">patch 2, read 1, render 1, canvas 1</p>
+          
+          <p class="links"><a href="editor/index.html?doc=tally">open in editor</a> · <a href="tally/customers/session/transcript.md">transcript</a></p>
         </figcaption>
       </figure>
     </div>

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "toolu_01XdRtAbjt6Aqq7qwtW6rSF2",
+    "name": "mcp__underpaint__guide",
+    "input": "{}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 12562,
+    "result_head": "# underpaint screen format (for agents)\n\nWrite a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).\nFix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.\nRender it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.\n\n## File shape\n\n```\ntokens                                  // optional: name value, used as $name\n  bg #F7F7F8\n  ink #0B0B0F\n  muted #5D5D66\n  accent #2457D6\n  title 28/34/700                       // type style: si"
+  },
+  {
+    "id": "toolu_011hY8oNggbSYFnpzC7hQs2W",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"reference\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 18940,
+    "result_head": "# The `.up` format, version 2 (contract)\n\nThis is the reference every part of Underpaint builds against: the parser and printer, the editor, the\nexporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the\n`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by\n`underpaint guide`) is a shorter teaching version of this file.\n\nA document is a text file. Indentation is two spaces. `//` starts a comment. A line is\n\n```\nkind [name] [\"content\"] key=value key=\"value with spaces\" ...\n```\n\nValues never contain sp"
+  },
+  {
+    "id": "toolu_01LTiVKNSQgEYr6LYCWEfDya",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"taste\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5962,
+    "result_head": "# Taste: the rules the showcase was judged by\n\nA screen passes `check` when nothing overflows and every label can be read. That makes it correct, not good.\nThese rules are what separates the showcase screens (`kit/showcase/*.up`) from a bland first draft. Read them\nbefore you write, and walk the checklist at the end before you call a screen done.\n\n## Start from a reference, not from a blank file\n\nPick the product your screen should feel like and name it in your head: Revolut or Monzo for money, Apple Music\nor Spotify for players, Airbnb for listings, Linear or Vercel for developer tools, Strip"
+  },
+  {
+    "id": "toolu_01Kc3AnH5ubSHiyXxcspLhns",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"patterns\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5157,
+    "result_head": "# Screen patterns\n\nEach pattern names the screen it was taken from in `kit/showcase/`. Open that file for the full source; the\nskeletons below show the structure and the numbers that matter.\n\n## Phone home with a hero number (fintech, health): `01-wallet`, `06-sleep`\n\n```\nuse \"underpaint:kit/onyx\"\n\nscreen Wallet w=393 h=852 mode=dark fill=$bg clip=true\n  image glow \"art:aura/7\" w=393 h=480 pos=abs x=0 y=0 colors=\"#050506,#22301A,#3C5A12,#0F2B24,#6E8F1E\" alt=\"\"\n  rect fade w=393 h=220 pos=abs x=0 y=260 fill=linear(180,#05050600,#050506)\n  col page w=fill h=fill\n    StatusBar\n    row top w=fill "
+  },
+  {
+    "id": "toolu_013yZPq9Y16FoRSXRaSBdq4a",
+    "name": "mcp__underpaint__write",
+    "input": "{\"path\": \"tally.up\", \"text\": \"tokens\\n  bg #F1F3F8\\n  surface #FFFFFF\\n  ink #10142A\\n  muted #565C70\\n  line #E2E5EE\\n  hover #E3E7F2\\n  accent #2743E3\\n  loss #C2410C\\n  total #C5CBDC\\n\\nstyles\\n  hero font=\\\"Geist\\\" size=60 lh=64 weight=600 tracking=-2.6 color=$ink tabular=true\\n  stat font=\\\"Geist\\\" size=24 lh=32 weight=600 tracking=-0.5 color=$ink tabular=true\\n  head font=\\\"Geist\\\" size=16 lh=24 weight=600 tracking=-0.1 color=$ink\\n  body font=\\\"Geist\\\" size=14 lh=20 color=$muted\\n  strong font=\\\"Geist\\\" size=14 lh=20 weight=500 color=$ink tabular=true\\n  small font=\\\"Geist\\\" size=12 lh=16 color=$muted tabular=true\\n  card fill=$surface radius=12 pad=24\\n\\ncomponent Nav label=\\\"Overview\\\" icon=\\\"house\\\" active=false|true\\n  row root w=fill h=36 px=12 gap=12 radius=8 align=center role=link\\n    icon glyph \\\"{icon}\\\" size=18 color=$muted\\n    text name \\\"{label}\\\" style=strong color=$muted\\n  when active=true\\n    root.fill=$hover glyph.color=$accent name.color=$ink\\n\\ncomponent Step label=\\\"New\\\" value=\\\"+$0\\\" x=0 y=0 h=10 ly=0 tone=$accent ink=$accent\\n  free root w=100 h=292 pos=abs x={x} y=0 overlap=ok\\n    rect bar x=14 y={y} w=72 h={h} radius=4 fill={tone}\\n    text amount \\\"{value}\\\" x=0 y={ly} w=100 align=center style=strong color={ink}\\n    text name \\\"{label}\\\" x=0 y=272 w=100 align=center style=small\\n\\ncomponent Link x=0 y=0\\n  rect root pos=abs x={x} y={y} w=28 h=1 fill=$muted opacity=0.5\\n\\ncomponent Kpi label=\\\"ARR\\\" value=\\\"$0\\\" was=\\\"Nov\\\"\\n  col root w=fill gap=4\\n    text label \\\"{label}\\\" style=body\\n    text value \\\"{value}\\\" style=stat\\n    text was \\\"{was}\\\" style=small\\n\\ncomponent Cell value=\\\"100%\\\" fill=$accent ink=#FFFFFF\\n  row root w=fill h=36 radius=4 fill={fill} align=center justify=center\\n    text pct \\\"{value}\\\" style=strong color={ink}\\n\\ncomponent Cohort month=\\\"Jun\\\" mrr=\\\"$0\\\"\\n  row root w=fill gap=4 align=center\\n    row lead w=132 gap=8 align=center\\n      text month \\\"{month}\\\" style=strong w=36\\n      text mrr \\\"{mrr}\\... (12755 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2150,
+    "result_head": "Wrote tally.up (247 lines, 1 screen).\nOverview 1440x1316: 9 errors, 1 warning\n  D1 error syntax at Overview/app/main/header/sync (line 108): text has no padding; put it in a row with pad (or px/py) instead\n  D2 error syntax at Overview/app/main/hero/bridge (line 130): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D3 error syntax at Overview/app/main/hero/bridge/Step[1] (line 143): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D4 error syntax at Overview/app/main/hero/bridge/Step[2]"
+  },
+  {
+    "id": "toolu_01UtCDmvhftAUVkTeAa3BKjS",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"tally.up\", \"ops\": [{\"op\": \"replace\", \"find\": \"  free root w=100 h=292 pos=abs\", \"with\": \"  frame root w=100 h=292 pos=abs\"}, {\"op\": \"replace\", \"find\": \"    rect bar x=14 y\", \"with\": \"    rect bar pos=abs x=14 y\"}, {\"op\": \"replace\", \"find\": \"    text amount \\\"{value}\\\" x=0\", \"with\": \"    text amount \\\"{value}\\\" pos=abs x=0\"}, {\"op\": \"replace\", \"find\": \"    text name \\\"{label}\\\" x=0\", \"with\": \"    text name \\\"{label}\\\" pos=abs x=0\"}, {\"op\": \"replace\", \"find\": \"        free bridge\", \"with\": \"        frame bridge\"}, {\"op\": \"replace\", \"find\": \"\\\"$450K\\\" x\", \"with\": \"\\\"$450K\\\" pos=abs x\"}, {\"op\": \"replace\", \"find\": \"\\\"$425K\\\" x\", \"with\": \"\\\"$425K\\\" pos=abs x\"}, {\"op\": \"replace\", \"find\": \"\\\"$400K\\\" x\", \"with\": \"\\\"$400K\\\" pos=abs x\"}, {\"op\": \"replace\", \"find\": \"rect g450 x\", \"with\": \"rect g450 pos=abs x\"}, {\"op\": \"replace\", \"find\": \"rect g425 x\", \"with\": \"rect g425 pos=abs x\"}, {\"op\": \"replace\", \"find\": \"rect g400 x\", \"with\": \"rect g400 pos=abs x\"}, {\"op\": \"replace\", \"find\": \"        text title \\\"Overview\\\" style=stat\\n        text sync \\\"Stripe synced 4 min ago\\\" style=body pl=8\\n\", \"with\": \"        row heading gap=12 align=baseline\\n          text title \\\"Overview\\\" style=stat\\n          text sync \\\"Stripe synced 4 min ago\\\" style=body\\n\"}, {\"op\": \"replace\", \"find\": \"row hero w=fill gap=40 align=stretch\", \"with\": \"row hero w=fill gap=40 align=stretch justify=between\"}, {\"op\": \"replace\", \"find\": \"col mrr w=304\\n\", \"with\": \"col mrr w=304 gap=4\\n\"}]}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2030,
+    "result_head": "Patched tally.up:\n  replaced \"free root w=100 h=292 pos=abs\"\n  replaced \"rect bar x=14 y\"\n  replaced \"text amount \\\"{value}\\\" x=0\"\n  replaced \"text name \\\"{label}\\\" x=0\"\n  replaced \"free bridge\"\n  replaced \"\\\"$450K\\\" x\"\n  replaced \"\\\"$425K\\\" x\"\n  replaced \"\\\"$400K\\\" x\"\n  replaced \"rect g450 x\"\n  replaced \"rect g425 x\"\n  replaced \"rect g400 x\"\n  replaced \"text title \\\"Overview\\\" style=stat text sync \\\"Stripe synced...\"\n  replaced \"row hero w=fill gap=40 align=stretch\"\n  replaced \"col mrr w=304\"\nOverview 1440x1316: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: text has no padding; put it "
+  },
+  {
+    "id": "toolu_014W29cTomPUmafaUci7crdi",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"tally.up\", \"node\": \"Overview/app/main/hero\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 353,
+    "result_head": "Overview 1440x1316: 0 errors, 0 warnings, no defects\nImage: Overview/app/main/hero at 1.28x, box x=232 y=80 w=1176 h=340.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906126-jpgckf.png]"
+  },
+  {
+    "id": "toolu_01WhuvhKTJKAQypYbGQu2oCZ",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"tally.up\", \"out\": \"tally-overview.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 469,
+    "result_head": "Overview 1440x1316: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x2632 px, no defect boxes) to tally-overview.png.\nImage: screen Overview at 0.77x (1109x1014 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906687-43g64j.png]"
+  },
+  {
+    "id": "toolu_01EBXprwqvBzoi3wdYhAoFUA",
+    "name": "mcp__underpaint__canvas",
+    "input": "{\"path\": \"tally.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 201,
+    "result_head": "Started the editor: http://127.0.0.1:62418/?file=tally.up\nOpen this URL in a browser to see and edit the file live. The server runs in the background and stops by itself after 2 hours without visitors."
+  }
+]

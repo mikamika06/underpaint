@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NowPlaying</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="now-playing.css">
+</head>
+<body>
+<main class="now-playing">
+  <div class="page">
+    <div class="status">
+      <p class="time">9:41</p>
+      <div class="signals">
+        <svg class="icon-ph-cell-signal-full-fill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m208 40v160a16 16 0 0 1-16 16h-160a16 16 0 0 1-11.3-27.3l160-160a16 16 0 0 1 27.3 11.3z"/></svg>
+        <svg class="icon-ph-wifi-high-fill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m244.4 92.8-104 125.4a15.9 15.9 0 0 1-12.4 5.8v0a15.9 15.9 0 0 1-12.3-5.8l-104.1-125.4a15.6 15.6 0 0 1-3.5-11.9 15.9 15.9 0 0 1 6.2-10.8 186.7 186.7 0 0 1 113.7-38.1 186.7 186.7 0 0 1 113.7 38.1 15.9 15.9 0 0 1 6.2 10.8 15.6 15.6 0 0 1-3.5 11.9z"/></svg>
+        <svg class="icon-ph-battery-full-fill" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m200 56h-168a24 24 0 0 0-24 24v96a24 24 0 0 0 24 24h168a24 24 0 0 0 24-24v-96a24 24 0 0 0-24-24zm8 120a8 8 0 0 1-8 8h-168a8 8 0 0 1-8-8v-96a8 8 0 0 1 8-8h168a8 8 0 0 1 8 8zm-16-80v64a8 8 0 0 1-8 8h-136a8 8 0 0 1-8-8v-64a8 8 0 0 1 8-8h136a8 8 0 0 1 8 8zm64 0v64a8 8 0 0 1-16 0v-64a8 8 0 0 1 16 0z"/></svg>
+      </div>
+    </div>
+    <div class="header">
+      <button type="button" class="close" aria-label="Close player">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m213.7 101.7-80 80a8 8 0 0 1-11.4 0l-80-80a8 8 0 0 1 11.4-11.4l74.3 74.4 74.3-74.4a8 8 0 0 1 11.4 11.4z"/></svg>
+      </button>
+      <p class="album">Playing from Rain Check</p>
+      <button type="button" class="more" aria-label="More options">
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m140 128a12 12 0 1 1-12-12 12 12 0 0 1 12 12zm56-12a12 12 0 1 0 12 12 12 12 0 0 0-12-12zm-136 0a12 12 0 1 0 12 12 12 12 0 0 0-12-12z"/></svg>
+      </button>
+    </div>
+    <div class="body">
+      <img class="cover" src="images/album-08.png" alt="Rain Check album cover: a cat asleep on a rainy night windowsill beside a desk lamp">
+      <div class="heading">
+        <div class="names">
+          <p class="title">Windowsill</p>
+          <p class="artist">Small Hours Club</p>
+        </div>
+        <button type="button" class="like" aria-label="Remove from liked songs">
+          <svg class="like-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m240 102c0 70-103.8 126.7-108.2 129a8 8 0 0 1-7.6 0c-4.4-2.3-108.2-59-108.2-129a62.1 62.1 0 0 1 62-62c20.6 0 38.7 8.9 50 23.9 11.3-15 29.4-23.9 50-23.9a62.1 62.1 0 0 1 62 62z"/></svg>
+        </button>
+      </div>
+      <div class="progress">
+        <div class="scrubber" role="slider" aria-label="Seek, 1 minute 33 of 3 minutes 48">
+          <svg class="hum" viewBox="0 0 144 24" overflow="visible" aria-hidden="true">
+            <path d="M0 12Q4 10 8 12Q12 16 16 12Q20 5 24 12Q28 22 32 12Q36 -1 40 12Q44 27 48 12Q52 -4 56 12Q60 26 64 12Q68 1 72 12Q76 20 80 12Q84 5 88 12Q92 21 96 12Q100 0 104 12Q108 27 112 12Q116 -5 120 12Q124 26 128 12Q132 3 136 12Q140 16 144 12" fill="none" stroke="#F58A72" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" />
+          </svg>
+          <div class="playhead"></div>
+          <div class="still"></div>
+        </div>
+        <div class="times">
+          <p class="elapsed">1:33</p>
+          <p class="remaining">−2:15</p>
+        </div>
+      </div>
+    </div>
+    <div class="transport">
+      <button type="button" class="shuffle" aria-label="Shuffle, off">
+        <svg class="shuffle-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m237.7 178.3a8 8 0 0 1 0 11.4l-24 24a8 8 0 0 1-11.4-11.4l10.4-10.3h-11.8a72.1 72.1 0 0 1-58.5-30.2l-41.8-58.4a56.1 56.1 0 0 0-45.5-23.4h-23.1a8 8 0 0 1 0-16h23.1a72.1 72.1 0 0 1 58.5 30.2l41.8 58.4a56.1 56.1 0 0 0 45.5 23.4h11.8l-10.4-10.3a8 8 0 0 1 11.4-11.4zm-94.7-71.3a8 8 0 0 0 11.2-1.9l1.2-1.6a56.1 56.1 0 0 1 45.5-23.5h11.8l-10.4 10.3a8 8 0 0 0 11.4 11.4l24-24a8 8 0 0 0 0-11.4l-24-24a8 8 0 0 0-11.4 11.4l10.4 10.3h-11.8a72.1 72.1 0 0 0-58.5 30.2l-1.2 1.6a8 8 0 0 0 1.8 11.2zm-30 42a8 8 0 0 0-11.2 1.9l-1.2 1.6a56.1 56.1 0 0 1-45.5 23.5h-23.1a8 8 0 0 0 0 16h23.1a72.1 72.1 0 0 0 58.5-30.2l1.2-1.6a8 8 0 0 0-1.8-11.2z"/></svg>
+      </button>
+      <button type="button" class="previous" aria-label="Previous song">
+        <svg class="previous-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m208 47.9v160.2a16 16 0 0 1-24.4 13.5l-119.6-74.8v69.2a8 8 0 0 1-16 0v-176a8 8 0 0 1 16 0v69.2l119.6-74.8a16 16 0 0 1 24.4 13.5z"/></svg>
+      </button>
+      <button type="button" class="pause" aria-label="Pause">
+        <svg class="pause-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m216 48v160a16 16 0 0 1-16 16h-40a16 16 0 0 1-16-16v-160a16 16 0 0 1 16-16h40a16 16 0 0 1 16 16zm-120-16h-40a16 16 0 0 0-16 16v160a16 16 0 0 0 16 16h40a16 16 0 0 0 16-16v-160a16 16 0 0 0-16-16z"/></svg>
+      </button>
+      <button type="button" class="next" aria-label="Next song">
+        <svg class="next-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m208 40v176a8 8 0 0 1-16 0v-69.2l-119.6 74.8a16 16 0 0 1-24.4-13.5v-160.2a16 16 0 0 1 24.4-13.5l119.6 74.8v-69.2a8 8 0 0 1 16 0z"/></svg>
+      </button>
+      <button type="button" class="repeat" aria-label="Repeat, off">
+        <svg class="repeat-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m24 128a72.1 72.1 0 0 1 72-72h108.7l-10.4-10.3a8 8 0 0 1 11.4-11.4l24 24a8 8 0 0 1 0 11.4l-24 24a8 8 0 0 1-11.4-11.4l10.4-10.3h-108.7a56.1 56.1 0 0 0-56 56 8 8 0 0 1-16 0zm200-8a8 8 0 0 0-8 8 56.1 56.1 0 0 1-56 56h-108.7l10.4-10.3a8 8 0 0 0-11.4-11.4l-24 24a8 8 0 0 0 0 11.4l24 24a8 8 0 0 0 11.4-11.4l-10.4-10.3h108.7a72.1 72.1 0 0 0 72-72 8 8 0 0 0-8-8z"/></svg>
+      </button>
+    </div>
+    <div class="extras">
+      <button type="button" class="output" aria-label="Playing on Kitchen speaker, change output">
+        <svg class="output-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m192 24h-128a16 16 0 0 0-16 16v176a16 16 0 0 0 16 16h128a16 16 0 0 0 16-16v-176a16 16 0 0 0-16-16zm0 192h-128v-176h128zm-76-140a12 12 0 1 1 12 12 12 12 0 0 1-12-12zm12 116a40 40 0 1 0-40-40 40 40 0 0 0 40 40zm0-64a24 24 0 1 1-24 24 24 24 0 0 1 24-24z"/></svg>
+        <span class="device">Kitchen</span>
+      </button>
+      <div class="links">
+        <button type="button" class="lyrics" aria-label="Lyrics">
+          <svg class="lyrics-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m100 56h-60a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h60v8a32 32 0 0 1-32 32 8 8 0 0 0 0 16 48 48 0 0 0 48-48v-88a16 16 0 0 0-16-16zm0 80h-60v-64h60zm116-80h-60a16 16 0 0 0-16 16v64a16 16 0 0 0 16 16h60v8a32 32 0 0 1-32 32 8 8 0 0 0 0 16 48 48 0 0 0 48-48v-88a16 16 0 0 0-16-16zm0 80h-60v-64h60z"/></svg>
+        </button>
+        <button type="button" class="queue" aria-label="Up next">
+          <svg class="queue-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m32 64a8 8 0 0 1 8-8h176a8 8 0 0 1 0 16h-176a8 8 0 0 1-8-8zm104 56h-96a8 8 0 0 0 0 16h96a8 8 0 0 0 0-16zm0 64h-96a8 8 0 0 0 0 16h96a8 8 0 0 0 0-16zm112-24a8 8 0 0 1-3.8 6.8l-64 40a8 8 0 0 1-12.2-6.8v-80a8 8 0 0 1 12.2-6.8l64 40a8 8 0 0 1 3.8 6.8zm-23.1 0-40.9-25.6v51.2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <div class="homebar"></div>
+</main>
+</body>
+</html>

@@ -303,6 +303,12 @@ def main():
             images(it)
     if a.pixeldiff:
         exports(gallery, data, Path(a.pixeldiff))
+    for p in data:
+        doc = gallery / "docs" / f"{p['key']}.up"
+        last = p["items"][-1]["doc"]
+        if last and not doc.exists():
+            doc.parent.mkdir(exist_ok=True)
+            shutil.copy2(last, doc)
     if Path(a.editor_dist).joinpath("index.html").exists():
         editor_copy(gallery, Path(a.editor_dist))
     notes_file = gallery / "notes.json"

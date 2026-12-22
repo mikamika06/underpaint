@@ -1,0 +1,373 @@
+.now-playing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 auto;
+  position: relative;
+  width: 393px;
+  height: 852px;
+  background: var(--color-night);
+  color: var(--color-mist);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 28px 0 32px;
+  align-self: stretch;
+  height: 54px;
+}
+
+.time {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--color-paper);
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.signals {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-ph-cell-signal-full-fill {
+  width: 18px;
+  height: 18px;
+  color: var(--color-paper);
+}
+
+.icon-ph-wifi-high-fill {
+  width: 18px;
+  height: 18px;
+  color: var(--color-paper);
+}
+
+.icon-ph-battery-full-fill {
+  width: 24px;
+  height: 24px;
+  color: var(--color-paper);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  align-self: stretch;
+  height: 48px;
+}
+
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.glyph {
+  width: 24px;
+  height: 24px;
+  color: var(--color-paper);
+}
+
+.album {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 8px 20px 0;
+  align-self: stretch;
+}
+
+.cover {
+  align-self: stretch;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 0 0;
+  align-self: stretch;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 36px;
+  color: var(--color-paper);
+  letter-spacing: -0.8px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.artist {
+  font-size: 16px;
+  line-height: 24px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.like {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 48px;
+  height: 48px;
+}
+
+.like-glyph {
+  width: 28px;
+  height: 28px;
+  color: var(--color-lamp);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 0 0;
+  align-self: stretch;
+}
+
+.scrubber {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  height: 44px;
+}
+
+.hum {
+  width: 144px;
+  height: 24px;
+}
+
+.playhead {
+  width: 4px;
+  height: 24px;
+  background: var(--color-paper);
+  border-radius: 9999px;
+}
+
+.still {
+  flex: 1 1 0px;
+  height: 2px;
+  min-width: 0;
+  background: var(--color-rail);
+  border-radius: 9999px;
+}
+
+.times {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.elapsed {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.remaining {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 8px 0;
+  align-self: stretch;
+}
+
+.shuffle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.shuffle-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.previous {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.previous-glyph {
+  width: 32px;
+  height: 32px;
+  color: var(--color-paper);
+}
+
+.pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  background: var(--color-lamp);
+  border-radius: 9999px;
+}
+
+.pause-glyph {
+  width: 36px;
+  height: 36px;
+  color: var(--color-night);
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.next-glyph {
+  width: 32px;
+  height: 32px;
+  color: var(--color-paper);
+}
+
+.repeat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.repeat-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.extras {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 8px 0;
+  align-self: stretch;
+}
+
+.output {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 48px;
+}
+
+.output-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.device {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+}
+
+.lyrics {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.lyrics-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.queue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.queue-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.homebar {
+  position: absolute;
+  left: 129px;
+  top: 839px;
+  width: 135px;
+  height: 5px;
+  background: var(--color-paper);
+  border-radius: 9999px;
+}
+

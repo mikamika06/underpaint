@@ -2,7 +2,7 @@
   {
     "product": "kestrel",
     "screen": "home",
-    "frame": null,
+    "frame": "Home",
     "wall_s": 81.3,
     "turns": 13,
     "tool_calls": 12,
@@ -10,12 +10,16 @@
     "attempts": 1,
     "cost_usd": 0.53,
     "edit": "text change on recent/head/title to “This week”",
-    "export_diff": null
+    "export_diff": {
+      "html": 1.3,
+      "react": 1.3,
+      "react-vs-html": 0
+    }
   },
   {
     "product": "kestrel",
     "screen": "insights",
-    "frame": "Home",
+    "frame": "Insights",
     "wall_s": 63.8,
     "turns": 7,
     "tool_calls": 6,
@@ -24,8 +28,8 @@
     "cost_usd": 0.8,
     "edit": "colour change on spent/delta to $accent",
     "export_diff": {
-      "html": 1.3,
-      "react": 1.3,
+      "html": 1.21,
+      "react": 1.21,
       "react-vs-html": 0
     }
   },
@@ -49,7 +53,7 @@
   {
     "product": "hum",
     "screen": "now-playing",
-    "frame": null,
+    "frame": "NowPlaying",
     "wall_s": 53.6,
     "turns": 15,
     "tool_calls": 14,
@@ -57,7 +61,11 @@
     "attempts": 1,
     "cost_usd": 0.42,
     "edit": "text change on page/header/album to “Playing from Rain Check”",
-    "export_diff": null
+    "export_diff": {
+      "html": 1.1,
+      "react": 1.1,
+      "react-vs-html": 0
+    }
   },
   {
     "product": "hum",
@@ -98,5 +106,31 @@
       ],
       "react-vs-html": 1.05
     }
+  },
+  {
+    "product": "tally",
+    "screen": "overview",
+    "frame": "Overview",
+    "wall_s": 99.5,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.56,
+    "edit": "",
+    "export_diff": null
+  },
+  {
+    "product": "tally",
+    "screen": "customers",
+    "frame": "Customers",
+    "wall_s": 73.8,
+    "turns": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.94,
+    "edit": "",
+    "export_diff": null
   }
 ]
