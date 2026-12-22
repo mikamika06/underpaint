@@ -14,7 +14,7 @@ pub fn export_with(eng: &Engine, loaded: &Loaded, list: &[&Scene], target: &str,
         None if target.eq_ignore_ascii_case("swiftui") => return Err(format!("export to swiftui is not in this build yet; targets: {}", TARGETS.join(", "))),
         None => return Err(format!("unknown export target `{}`; targets: {}", target, TARGETS.join(", "))),
     };
-    let input = Input { engine: eng, loaded, scenes: list.to_vec() };
+    let input = Input { engine: eng, loaded, scenes: list.to_vec(), load: None };
     let files = core_export::export(&input, t, opts)?;
     let mut out = Vec::new();
     for f in &files {

@@ -33,6 +33,7 @@ class WasmDoc implements CoreDoc {
   opened: OpenResult;
   private u = false;
   private r = false;
+  private exports = new Map<string, ExportResult>();
   private jsonCache: { v: number; j: unknown } | null = null;
   private ver = 0;
 
@@ -139,7 +140,14 @@ class WasmDoc implements CoreDoc {
 
   exportCode(node: number, target: string): ExportResult {
     if (!this.d.exportCode) return { files: [] };
-    return this.d.exportCode(node, target);
+    const key = `${this.ver}:${node}:${target}`;
+    let hit = this.exports.get(key);
+    if (!hit) {
+      hit = this.d.exportCode(node, target);
+      if (this.exports.size > 24) this.exports.clear();
+      if (!hit.pending) this.exports.set(key, hit);
+    }
+    return hit;
   }
 
   close(): void {

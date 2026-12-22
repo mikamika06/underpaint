@@ -318,8 +318,10 @@ fn probe(input: &Input, comp: &Component, args: &[String], theme: &Theme, slot: 
     let mut doc = input.loaded.doc.clone();
     doc.pages = vec![Page { name: "Probe".into(), children: vec![screen], ..Default::default() }];
     let loaded = Loaded { doc, base: input.loaded.base.clone() };
-    let scenes = input.engine.scenes(&loaded);
-    let s = scenes.into_iter().next()?;
+    let s = match input.load {
+        Some(load) => crate::rtree::frame_scenes(input.engine, &loaded.doc, 0, Some(0), None, load).into_iter().next()?.scene,
+        None => input.engine.scenes(&loaded).into_iter().next()?,
+    };
     if s.nodes.len() < 2 {
         return None;
     }

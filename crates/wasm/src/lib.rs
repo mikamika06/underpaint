@@ -3,6 +3,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use underpaint_core::ast::{self, Doc};
 use underpaint_core::doc::Session;
+use underpaint_core::export;
 use underpaint_core::rtree;
 use underpaint_core::Engine;
 
@@ -489,6 +490,45 @@ pub extern "C" fn up_check(h: u32, node: u32) -> i32 {
             j["origin"] = json!([fs.x, fs.y]);
             out_json(&j);
             1
+        })
+    })
+    .unwrap_or_else(|| no_doc(h))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_export_code(h: u32, screen: u32, target_ptr: *const u8, target_len: usize) -> i32 {
+    let want = text(target_ptr, target_len);
+    let inline = want == "html-inline";
+    let Some(target) = export::Target::parse(if inline { "html" } else { &want }) else { return fail(format!("unknown export target `{}`", want)) };
+    with_doc(h, |s, st| {
+        let d = &s.doc;
+        let (page, only) = match (d.page_index(screen), d.frame_of(screen)) {
+            (Some(pi), _) => (pi, None),
+            (None, Some((pi, fi))) => (pi, Some(fi)),
+            _ => return fail(format!("no node with id {} on a page", screen)),
+        };
+        ENGINE.with(|eng| {
+            let ld = loader(st);
+            let (loaded, _) = eng.parse_with_all(&ast::print_doc(d), None, &|p| Err(format!("{}: files are not available in the browser", p.display())));
+            let scenes = rtree::frame_scenes(eng, &loaded.doc, page, only, None, &ld);
+            let input = export::Input { engine: eng, loaded: &loaded, scenes: scenes.iter().map(|f| &f.scene).collect(), load: Some(&ld) };
+            let opts = export::Options { inline_assets: inline, ..Default::default() };
+            match export::export(&input, target, &opts) {
+                Ok(files) => {
+                    let mut texts = serde_json::Map::new();
+                    let mut binary = serde_json::Map::new();
+                    for f in files {
+                        match f.data {
+                            export::Data::Text(t) => texts.insert(f.path, Value::String(t)),
+                            export::Data::Bytes(b) => binary.insert(f.path, Value::String(underpaint_core::image::b64_encode(&b))),
+                        };
+                    }
+                    let (fonts, photos) = export::assets::pending(&input);
+                    out_json(&json!({"ok": true, "files": texts, "binary": binary, "need": {"fonts": fonts, "library": photos}}));
+                    1
+                }
+                Err(e) => fail(e),
+            }
         })
     })
     .unwrap_or_else(|| no_doc(h))

@@ -56,7 +56,7 @@ export async function runCode(): Promise<void> {
     toast('Nothing to run: this page has no screens', { kind: 'error' });
     return;
   }
-  const res = store.exportCode(node, 'html');
+  const res = store.exportCode(node, 'html-inline');
   const file = res?.files.find((f) => f.path.endsWith('.html')) ?? res?.files[0];
   const win = window.open('about:blank', '_blank');
   const d = store.active.value;

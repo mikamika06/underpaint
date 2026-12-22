@@ -421,6 +421,17 @@ yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid
   (`w-[343px]`); token values use the theme names (`bg-surface`, `text-ink`, `rounded-lg`).
 - **SwiftUI**: one view per screen, `VStack`/`HStack`/`ZStack`/`Grid`, fonts and colours from an asset
   extension.
+- **Grid and free frames**: `grid` becomes CSS grid (`grid-template-columns` with `px`, `minmax(0, Nfr)`
+  and `auto` tracks, `grid-column`/`grid-row` for spans and lines, `justify-items`/`align-items` from
+  `justify`/`align`). Children of a `free` frame are absolutely positioned; `ch`/`cv` become `right`,
+  `left`+`right`, `calc(50% + offset)` or percentages of the written size.
+- **Assets**: library photos are copied as their original JPEG bytes; `art:` sources are rendered to PNG at 2x.
+  The Vite project uses `base: "./"` and relative `images/` paths, so the build works under any path.
+- **Browser export**: `up_export_code(handle, node, target)` (target `html`, `html-inline`, `react`, `css`,
+  `tailwind`) returns `{"ok", "files": {path: text}, "binary": {path: base64}, "need": {"fonts", "library"}}`.
+  The document's `use` lines are resolved first (built-in kit only). `need` lists fonts and photos the lazy
+  build has not loaded yet; the editor fetches them and exports again. Output for the same document is the
+  same as `underpaint export`, except for the pixels of rendered `art:` images.
 - **Pixel check**: `oracle/pixeldiff.mjs` renders each gallery screen with the core, screenshots the exported
   HTML and the built React app in Playwright Chromium at the same size and scale, and reports the share of
   pixels that differ by more than 10 % (per channel) and the mean difference.

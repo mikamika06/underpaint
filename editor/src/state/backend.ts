@@ -51,6 +51,8 @@ export interface CheckReport {
 
 export interface ExportResult {
   files: { path: string; text: string }[];
+  assets?: { path: string; bytes: Uint8Array }[];
+  pending?: Promise<void>;
 }
 
 export interface CoreDoc {
