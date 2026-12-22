@@ -1,0 +1,60 @@
+// about: phone news article with a hero image, title, byline, body text and a related-stories strip; must work from 320 to 430 wide
+// expect: responsive share
+// expect: hierarchy headline
+// expect: measure aside/quote
+// expect: rhythm lede
+// expect: scale headline
+tokens
+  bg #FFFFFF
+  ink #1A1A1A
+  muted #6B6B6B
+  line #E8E8E8
+  accent #C2410C
+  chip #FFF1E8
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  radius.sm 6
+  radius.md 12
+  title 24/30/700
+  lead 18/28
+  body 16/26
+  small 14/20
+  caption 12/16/600
+
+component StatusBar
+  row w=fill h=47 px=28 align=center justify=between
+    text time "9:41" size=16 weight=600 color=$ink
+    row right gap=$space.1 align=center
+      icon "wifi" size=16 color=$ink
+      icon "battery" size=20 color=$ink
+
+screen Article w=390 h=hug fill=$bg responsive=320..430
+  col page w=fill pb=34
+    StatusBar status
+    row topbar w=fill h=48 px=$space.2 align=center justify=between
+      row back w=44 h=44 align=center justify=center role=button label="Back"
+        icon "chevron-left" size=24 color=$ink
+      row share w=280 h=44 gap=$space.2 align=center justify=end
+        row save w=44 h=44 align=center justify=center role=button label="Save"
+          icon "bookmark" size=20 color=$ink
+        row listen h=44 px=$space.3 gap=$space.2 radius=full fill=$chip align=center role=button
+          icon "headphones" size=16 color=$accent
+          text "Listen · 6 min" style=$small weight=600 color=$accent
+    col body w=fill px=$space.5 pt=$space.2 gap=$space.4
+      text kicker "CLIMATE" style=$caption color=$accent
+      text headline "The quiet return of the city tram" size=17 lh=24 weight=500 color=$ink w=fill
+      row byline gap=$space.2 align=center
+        image author "img/avatar2.jpg" w=28 h=28 radius=full alt="Mara Lind"
+        text "Mara Lind · Dec 21, 2026" style=$small color=$muted
+      col leadblock w=fill gap=0
+        text lede "Cities that tore out their tram lines fifty years ago are now laying new track, and riders are coming back faster than planners expected." style=$lead color=$ink w=fill
+        image hero "img/cover.jpg" w=fill h=200 radius=$radius.md fit=cover alt="A new tram at a stop in the evening"
+      text p1 "In the last decade more than forty European cities have opened or extended tram networks. The reasons repeat from city to city: trams carry more people than buses, they are quieter, and a fixed line tells developers where the city will grow." style=$body color=$ink w=fill
+      row aside w=fill gap=$space.4
+        rect rule w=4 h=fill radius=full fill=$accent
+        text quote "A line on the map is a promise the bus never made." style=$lead color=$ink w=96
+      text p2 "The cost is real. A kilometre of new track costs ten to twenty times a kilometre of bus lane, and construction closes streets for months." style=$body color=$ink w=fill

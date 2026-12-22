@@ -124,12 +124,20 @@ New:
   - `image(src, cover|contain|fill)`: an image as a fill of any frame or shape.
   - Example: `fill=linear(160,#FFFFFF14,#FFFFFF00);#17171A`.
 - **Strokes.** `stroke=1,#E4E4E7` or `stroke=2,$accent,outside` (`inside` default, `center`, `outside`);
-  `dash=4,4`; `sides=bottom` or `sides=top,bottom` draws only those sides (frames and rects).
+  `dash=4,4`; `sides=bottom` or `sides=top,bottom` draws only those sides (frames and rects); `cap=butt|round|square`
+  and `join=miter|round|bevel` for lines, paths and open shapes. A frame's stroke is drawn on top of its
+  children (as in Figma), so content never covers the border. A `line` without a stroke gets `1,#E5E7EB`; a
+  `line` without sizes is horizontal in a column and vertical in a row, like `divider`.
 - **Radius.** `radius=12`, `radius=12,12,0,0` (tl, tr, br, bl), `radius=full`.
 - **Effects.**
-  - `shadow=x,y,blur[,spread],colour`; several separated by `;`; presets `sm`, `md`, `lg`, `xl`, and tokens;
-  - `inner=x,y,blur[,spread],colour` inner shadow;
-  - `blur=8` blurs the node itself; `bgblur=24` blurs what is behind it (frosted glass, needs a translucent fill);
+  - `shadow=x,y,blur[,spread],colour`; several separated by `;`, first on top; presets `sm`, `md`, `lg`,
+    `xl` (`0,24,48,-8,#0F172A33`), and tokens. `blur` is the CSS blur radius (Gaussian sigma = blur / 2) and
+    `spread` grows the shape with CSS corner rules, exactly as `box-shadow`. A frame's shadow is cut out of its
+    own box; a text, icon or shape node casts the shadow of its drawn pixels (CSS `text-shadow`, `drop-shadow`);
+  - `inner=x,y,blur[,spread],colour` inner shadow (CSS `box-shadow: inset`);
+  - `blur=8` blurs the node itself and everything in it, as CSS `filter: blur(8px)` (sigma = 8);
+    `bgblur=24` blurs what is behind it inside its shape, as CSS `backdrop-filter: blur(24px)` (sigma = 24,
+    mirrored edges; frosted glass, needs a translucent fill);
   - `opacity=0.6`; `blend=multiply|screen|overlay|darken|lighten|color-dodge|color-burn|soft-light|hard-light|difference|exclusion|luminosity|color|hue|saturation`.
 - `color=` on a frame is inherited by the text and icons inside it (version 1).
 
@@ -166,6 +174,10 @@ data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smo
 `barwidth` (0..1 of the slot), `highlight` (0-based index drawn in `color`, others at 35 % opacity),
 `thickness` and `gap` (donut, gap in degrees), `dots=true` (line points), `grid=3` (horizontal guide lines in
 `gridcolor`). Axis labels are ordinary text nodes laid out by the author.
+Defaults: `color` #5B5BD6; an `area` without `fill` gets a vertical gradient from `color` at 22 % to
+transparent; `radius=4`, `barwidth=0.6`; donut `thickness` 24 % of the radius and `gap=2`; a donut without
+`colors` uses `color` at falling opacities; `gridcolor` #71717A at 22 %. Lines are smoothed with a monotone
+cubic (no overshoot) unless `smooth=false`. A chart without sizes is `w=fill h=120` (donut 160 x 160).
 
 ## 7. Images
 
@@ -218,13 +230,17 @@ Bundled families (all SIL Open Font License, files in `assets/fonts/`): **Inter*
 optical sizes), **Geist**, **Manrope**, **Plus Jakarta Sans**, **DM Sans**, **Space Grotesk**,
 **Instrument Serif**, **Fraunces**, **Newsreader**, **JetBrains Mono**, **Geist Mono**. `underpaint fonts`
 lists them with their weights and axes. A font file next to the document can be added with
-`use font "MyFont.ttf"`; characters a font cannot draw fall back to Inter, then to a symbol font, and are
-reported by the checker when nothing can draw them.
+`use font "MyFont.ttf"`; characters a font cannot draw fall back to Inter, then to a symbol font
+(Noto Sans Symbols 2), and are reported by the checker when nothing can draw them. Weights are matched as CSS
+does; a weight of 600 or more on a face that has no bold is emboldened, and `italic=true` on a family without
+italics is slanted by 14 degrees, as browsers do. Variable fonts follow the size for their optical size axis.
+An unknown family is a warning that names the bundled ones, and the text uses Inter.
 
 ## 11. Accessibility and intent
 
 As in version 1: `role=button|link|input|checkbox|switch|tab|...`, `label="Close"` for icon-only controls,
-`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=44|48`.
+`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=24|44|48`
+(default 44, and 24 on desktop screens 1280 wide or more).
 New: `href="#"` and `name=` on a component parameter only affect code export.
 
 ## 12. Canonical printing

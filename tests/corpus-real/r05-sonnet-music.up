@@ -1,0 +1,71 @@
+// about: Sonnet's music now-playing screen from agent run d (art and four control glyphs are PNGs)
+tokens
+  ink #FFFFFF
+  soft #C9BFD1
+  accent #FF8A73
+  track #FFFFFF38
+  title 24/32/700
+  sub 16/24/500
+  small 12/16/500
+
+component IconButton icon="heart" label="Button" tone=$ink size=24
+  col w=48 h=48 align=center justify=center role=button label="{label}"
+    icon glyph "{icon}" size={size} color={tone}
+
+screen NowPlaying w=390 h=844 fill=linear(180,#5A3448,#2A1D38,#100D1A) grid=4
+  col page w=fill h=fill
+    row status w=fill h=48 px=32 align=center justify=between
+      text time "9:41" size=16 weight=600 color=$ink
+      row indicators gap=8 align=center
+        row signal gap=0 align=end h=12 w=16 justify=between
+          rect s1 w=4 h=4 radius=1 fill=$ink
+          rect s2 w=4 h=8 radius=1 fill=$ink
+          rect s3 w=4 h=12 radius=1 fill=$ink
+        icon "wifi" size=16 color=$ink
+        row battery gap=0 align=center
+          row shell w=24 h=12 radius=4 stroke=#FFFFFF80 pad=2
+            rect level w=16 h=8 radius=2 fill=$ink
+          rect nub w=2 h=4 fill=#FFFFFF80
+    row header w=fill h=56 px=12 align=center justify=between
+      IconButton down icon="chevron-down" label="Minimize player" size=28
+      col context align=center gap=4
+        text eyebrow "PLAYING FROM ALBUM" style=$small tracking=1.5 color=$soft
+        text album "Harbor Light" size=14 lh=20 weight=600 color=$ink
+      IconButton more icon="ellipsis" label="More options"
+    col body w=fill h=fill px=24 pt=16 justify=between
+      col artwrap w=fill aspect=1 radius=16 shadow=0,20,48,#00000073
+        image cover "art/cover-1026.png" w=fill aspect=1 radius=16 fit=cover alt="Album cover: a rowing boat on a calm sea under a large coral sunset"
+      row info w=fill align=center gap=12
+        col names w=fill gap=4
+          text title "Slow Tide Home" style=$title color=$ink
+          text artist "Marisol Vane" style=$sub color=$soft
+        IconButton like icon="heart" label="Remove from liked songs" tone=$accent size=28
+      col progress w=fill gap=0
+        stack scrubber w=fill h=44 role=slider label="Seek, 1 minute 38 of 3 minutes 52" align=center justify=start
+          rect rail w=fill h=4 radius=full fill=$track
+          rect played w=144 h=4 radius=full fill=$ink
+          rect thumb pos=abs x=132 y=12 w=20 h=20 radius=full fill=$ink shadow=0,2,8,#00000066
+        row times w=fill justify=between
+          text elapsed "1:38" style=$small color=$soft
+          text remaining "-2:14" style=$small color=$soft
+      row controls w=fill h=80 align=center justify=between
+        col shuffle w=48 h=48 align=center justify=center role=button label="Shuffle, on"
+          image glyph "art/shuffle.png" w=24 h=24 alt=""
+        col prev w=48 h=48 align=center justify=center role=button label="Previous track"
+          image glyph "art/prev.png" w=36 h=36 alt=""
+        row play w=80 h=80 radius=full fill=$ink align=center justify=center gap=8 role=button label="Pause" shadow=0,8,24,#00000059
+          rect bar1 w=8 h=28 radius=2 fill=#1B1428
+          rect bar2 w=8 h=28 radius=2 fill=#1B1428
+        col next w=48 h=48 align=center justify=center role=button label="Next track"
+          image glyph "art/next.png" w=36 h=36 alt=""
+        col repeat w=48 h=48 align=center justify=center role=button label="Repeat, off"
+          image glyph "art/repeat.png" w=24 h=24 alt=""
+      row footer w=fill align=center justify=between
+        row device h=48 gap=8 align=center role=button label="Playing on Studio Headphones"
+          icon "headphones" size=20 color=$accent
+          text devname "Studio Headphones" size=14 weight=600 color=$accent
+        row actions gap=8
+          IconButton share icon="share" label="Share"
+          IconButton queue icon="list-music" label="Queue"
+    col home w=fill h=32 align=center justify=center
+      rect indicator w=136 h=4 radius=full fill=$ink

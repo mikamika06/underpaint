@@ -4,14 +4,33 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Figma for AI agents: an agent writes a screen, underpaint draws it and lists every overflow, overlap and low-contrast label."
-keywords = ["design", "ui", "mockup", "mcp", "accessibility"]
+description = "Figma for AI agents: an agent writes screens, underpaint draws them, lists every defect with a fix, and a human edits the same file in a live editor."
+keywords = ["design", "ui", "mockup", "mcp", "figma"]
 categories = ["command-line-utilities", "development-tools"]
+build = "build.rs"
 
 [[bin]]
 name = "underpaint"
 path = "src/main.rs"
 
+[features]
+default = ["window"]
+window = ["dep:wry", "dep:tao"]
+
 [dependencies]
 underpaint-core = { path = "../core" }
 serde_json = "1"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+wry = { version = "0.58", optional = true, default-features = false, features = ["os-webview"] }
+tao = { version = "0.38", optional = true, default-features = false, features = ["rwh_06"] }
+
+[target.'cfg(all(target_os = "linux", underpaint_gtk))'.dependencies]
+wry = { version = "0.58", optional = true }
+tao = { version = "0.38", optional = true }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(underpaint_gtk)"] }
+
+[dev-dependencies]
+underpaint-core = { path = "../core" }

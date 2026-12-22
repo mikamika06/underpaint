@@ -1,0 +1,125 @@
+// about: calendar day view in the style of Apple Calendar with a week strip, hourly timeline, colour-coded events, the current-time line and a bottom toolbar
+tokens
+  bg #FFFFFF
+  ink #111114
+  ink.muted #64646B
+  ink.faint #1111144D
+  line #E6E6EA
+  accent #D92D20
+  link #C4291D
+  bar #F8F8F9
+  blue.bar #2563EB
+  blue.fill #EAF1FF
+  blue.ink #1E3A8A
+  violet.bar #7C3AED
+  violet.fill #F2EDFF
+  violet.ink #4C1D95
+  green.bar #16A34A
+  green.fill #E7F6EC
+  green.ink #14532D
+  orange.bar #EA580C
+  orange.fill #FFF0E5
+  orange.ink #7C2D12
+  on.accent #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.sm 6
+  radius.full 9999
+  title 28/34/700
+  label 17/24/600
+  body 17/24
+  small 14/20/600
+  caption 12/16
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component Day letter="M" date="21" ink=$ink disc=transparent dateink=$ink weight=400
+  col w=fill gap=$space.1 align=center role=button
+    text letter "{letter}" style=$caption color=$ink.muted
+    row disc w=36 h=36 radius=full fill={disc} align=center justify=center
+      text date "{date}" style=$body weight={weight} color={dateink}
+
+component Hour label="09:00"
+  row w=fill h=60 gap=$space.2 align=start
+    text label "{label}" style=$caption color=$ink.muted w=44 align=right
+    col h=16 w=fill justify=center
+      divider w=fill
+
+component Event title="Event" meta="" tint=$blue.fill tone=$blue.bar ink=$blue.ink h=56
+  row w=289 h={h} radius=$radius.sm fill={tint} clip=true
+    rect edge w=4 h=fill fill={tone}
+    col body w=fill px=$space.2 py=$space.1
+      text title "{title}" style=$small color={ink}
+      text meta "{meta}" style=$caption color={ink}
+
+screen DayView w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    col top w=fill fill=$bar
+      StatusBar status
+      row nav w=fill h=44 px=$space.2 align=center justify=between
+        row back h=44 pr=$space.2 gap=2 align=center role=button
+          icon "chevron-left" size=24 color=$link
+          text "December" style=$body color=$link
+        row tools gap=$space.1 align=center
+          row search w=44 h=44 align=center justify=center role=button label="Search events"
+            icon "search" size=20 color=$link
+          row add w=44 h=44 align=center justify=center role=button label="New event"
+            icon "plus" size=24 color=$link
+      row week w=fill px=$space.2 pt=$space.1 pb=$space.2
+        Day mon letter="M" date="21"
+        Day tue letter="T" date="22" disc=$accent dateink=$on.accent weight=600
+        Day wed letter="W" date="23"
+        Day thu letter="T" date="24"
+        Day fri letter="F" date="25"
+        Day sat letter="S" date="26" date.color=$ink.muted
+        Day sun letter="S" date="27" date.color=$ink.muted
+      row dayline w=fill h=36 justify=center align=center
+        text "Tuesday, 22 December 2026" style=$small color=$ink
+      divider
+    stack timeline w=fill h=fill px=$space.4 pt=$space.3 overlap=ok
+      col hours w=fill
+        Hour "09:00"
+        Hour "10:00"
+        Hour "11:00"
+        Hour "12:00"
+        Hour "13:00"
+        Hour "14:00"
+        Hour "15:00"
+        Hour "16:00"
+        Hour "17:00"
+      Event standup pos=abs x=72 y=20 h=28 title="Daily stand-up · 09:00" meta=""
+      row now pos=abs x=16 y=53 w=361 h=16 gap=$space.1 align=center
+        row pill w=44 h=16 justify=end align=center
+          text "09:41" style=$caption weight=600 color=$accent
+        rect dot w=8 h=8 radius=full fill=$accent
+        rect line w=fill h=2 fill=$accent
+      Event review pos=abs x=72 y=80 h=88 title="Design review: checkout" meta="10:00 – 11:30 · Room 4B" tint=$violet.fill tone=$violet.bar ink=$violet.ink
+      Event lunch pos=abs x=72 y=230 h=58 title="Lunch with Olena" meta="12:30 – 13:30 · Kanapa" tint=$green.fill tone=$green.bar ink=$green.ink
+      Event interview pos=abs x=72 y=320 h=58 title="Interview: iOS engineer" meta="14:00 – 15:00 · Google Meet" tint=$orange.fill tone=$orange.bar ink=$orange.ink
+      Event focus pos=abs x=72 y=440 h=58 title="Focus: Q1 roadmap" meta="16:00 – 17:00"
+    col toolbar w=fill pb=34 fill=$bar
+      divider
+      row tools w=fill h=48 px=$space.4 align=center justify=between
+        row today h=44 minw=44 align=center justify=center role=button
+          text "Today" style=$body color=$link
+        row calendars h=44 minw=44 align=center justify=center role=button
+          text "Calendars" style=$body color=$link
+        row inbox h=44 minw=44 align=center justify=center role=button
+          text "Inbox" style=$body color=$link

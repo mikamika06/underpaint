@@ -126,6 +126,27 @@ pub struct El {
     pub ignore: Vec<String>,
     pub authored: Vec<(String, f32)>,
     pub children: Vec<El>,
+    pub font_family: Option<String>,
+    pub italic: bool,
+    pub text_case: crate::text::Case,
+    pub features: Vec<crate::text::Feature>,
+    pub text_justify: bool,
+    pub valign: crate::text::VAlign,
+    pub spans: Vec<crate::text::Span>,
+    pub fills: Vec<Paint>,
+    pub stroke_align: crate::paint::StrokeAlign,
+    pub stroke_align_set: bool,
+    pub dash: Vec<f32>,
+    pub stroke_sides: [bool; 4],
+    pub cap: tiny_skia::LineCap,
+    pub join: tiny_skia::LineJoin,
+    pub inner_shadows: Vec<Shadow>,
+    pub blur: f32,
+    pub bgblur: f32,
+    pub blend: crate::paint::Blend,
+    pub rotate: f32,
+    pub shape: Option<crate::shapes::Shape>,
+    pub chart: Option<crate::chart::Chart>,
 }
 
 impl El {
@@ -190,7 +211,44 @@ impl El {
             ignore: Vec::new(),
             authored: Vec::new(),
             children: Vec::new(),
+            font_family: None,
+            italic: false,
+            text_case: crate::text::Case::None,
+            features: Vec::new(),
+            text_justify: false,
+            valign: crate::text::VAlign::Top,
+            spans: Vec::new(),
+            fills: Vec::new(),
+            stroke_align: crate::paint::StrokeAlign::Inside,
+            stroke_align_set: false,
+            dash: Vec::new(),
+            stroke_sides: [true; 4],
+            cap: tiny_skia::LineCap::Butt,
+            join: tiny_skia::LineJoin::Miter,
+            inner_shadows: Vec::new(),
+            blur: 0.0,
+            bgblur: 0.0,
+            blend: crate::paint::Blend::Normal,
+            rotate: 0.0,
+            shape: None,
+            chart: None,
         }
+    }
+
+    pub fn paint_list(&self) -> Vec<Paint> {
+        if !self.fills.is_empty() {
+            self.fills.clone()
+        } else {
+            self.fill.clone().into_iter().collect()
+        }
+    }
+
+    pub fn has_text(&self) -> bool {
+        !self.text.as_deref().unwrap_or("").is_empty() || self.spans.iter().any(|s| !s.text.is_empty())
+    }
+
+    pub fn needs_layer(&self) -> bool {
+        self.opacity < 0.999 || self.blend != crate::paint::Blend::Normal || self.blur > 0.0
     }
 
     pub fn text_wraps(&self) -> bool {
@@ -542,7 +600,8 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
         "rect" | "rectangle" | "shape" => (Kind::Rect, None),
         "spacer" => (Kind::Frame, None),
         "slot" => (Kind::Frame, Some(Dir::Col)),
-        "divider" | "line" | "hr" => (Kind::Rect, None),
+        "divider" | "hr" => (Kind::Rect, None),
+        "line" | "ellipse" | "circle" | "oval" | "polygon" | "star" | "path" | "vector" | "chart" => (Kind::Rect, None),
         "text" | "label" | "p" | "h1" | "h2" | "h3" => (Kind::Text, None),
         "image" | "img" | "photo" | "avatar" => (Kind::Image, None),
         "icon" => (Kind::Icon, None),
@@ -607,7 +666,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "spacer" => {
                 e.grow = Some(1.0);
             }
-            "divider" | "line" | "hr" => {
+            "divider" | "hr" => {
                 e.fill = Some(Paint::Solid(Color::rgba8(0xE5, 0xE7, 0xEB, 255)));
                 let has_w = n.prop("w").is_some() || n.prop("width").is_some();
                 let has_h = n.prop("h").is_some() || n.prop("height").is_some();
@@ -655,7 +714,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
         }
         let mut style_applied = false;
         for (k, v) in &n.props {
-            if k == "style" || k == "font" {
+            if k == "style" || (k == "font" && v.trim().starts_with(|c: char| c.is_ascii_digit())) {
                 match parse_type_style(v) {
                     Ok(ts) => {
                         if let Some(s) = ts.size {
@@ -686,8 +745,19 @@ impl<'r, 'a> Ctx<'r, 'a> {
         }
         let child_color = if e.color_set && matches!(e.kind, Kind::Frame | Kind::Screen) { Some(e.color) } else { inherited_color };
         for c in &n.children {
+            if e.kind == Kind::Text && c.kind == "span" {
+                let mut sp = crate::text::Span { text: c.content.clone().unwrap_or_default(), line: c.line, ..Default::default() };
+                for (k, v) in &c.props {
+                    if let Err(m) = sp.apply(k, v) {
+                        self.warn(c.line, format!("{}={}: {}", k, v, m));
+                    }
+                }
+                e.spans.push(sp);
+                continue;
+            }
             e.children.push(self.convert(c, e.dir, child_color));
         }
+        self.finish_visual(&mut e, n, parent_dir);
         if e.kind == Kind::Text && e.pad.iter().any(|&p| p != 0.0) {
             self.warn(n.line, "text has no padding; put it in a row with pad (or px/py) instead".into());
             e.pad = [0.0; 4];
@@ -702,6 +772,65 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
         }
         e
+    }
+
+    fn finish_visual(&mut self, e: &mut El, n: &Node, parent_dir: Dir) {
+        if crate::shapes::shape_kind(&n.kind) {
+            match crate::shapes::parse_shape(&n.kind, &n.props) {
+                Ok(s) => {
+                    if let Some((w, h)) = crate::shapes::path_natural_size(&s) {
+                        if e.w == SizeSpec::Hug {
+                            e.w = SizeSpec::Fixed(w);
+                        }
+                        if e.h == SizeSpec::Hug {
+                            e.h = SizeSpec::Fixed(h);
+                        }
+                    }
+                    if s == crate::shapes::Shape::Line {
+                        if e.stroke.is_none() {
+                            e.stroke = Some((1.0, Color::rgba8(0xE5, 0xE7, 0xEB, 255)));
+                        }
+                        if e.w == SizeSpec::Hug && e.h == SizeSpec::Hug {
+                            if parent_dir == Dir::Row {
+                                e.h = SizeSpec::Fill;
+                                e.w = SizeSpec::Fixed(0.0);
+                            } else {
+                                e.w = SizeSpec::Fill;
+                                e.h = SizeSpec::Fixed(0.0);
+                            }
+                        } else if e.h == SizeSpec::Hug {
+                            e.h = SizeSpec::Fixed(0.0);
+                        } else if e.w == SizeSpec::Hug {
+                            e.w = SizeSpec::Fixed(0.0);
+                        }
+                    }
+                    if e.w == SizeSpec::Hug && e.h == SizeSpec::Hug && matches!(s, crate::shapes::Shape::Ellipse | crate::shapes::Shape::Polygon { .. } | crate::shapes::Shape::Star { .. }) {
+                        e.w = SizeSpec::Fixed(24.0);
+                        e.h = SizeSpec::Fixed(24.0);
+                    }
+                    e.shape = Some(s);
+                }
+                Err(m) => self.warn(n.line, m),
+            }
+        }
+        if n.kind == "chart" {
+            match crate::chart::parse(&n.props, &e.paint_list()) {
+                Ok(c) => {
+                    let donut = c.kind == crate::chart::ChartKind::Donut;
+                    e.chart = Some(c);
+                    e.fill = None;
+                    e.fills.clear();
+                    e.radius = [0.0; 4];
+                    if e.w == SizeSpec::Hug {
+                        e.w = if donut { SizeSpec::Fixed(160.0) } else { SizeSpec::Fill };
+                    }
+                    if e.h == SizeSpec::Hug {
+                        e.h = SizeSpec::Fixed(if donut { 160.0 } else { 120.0 });
+                    }
+                }
+                Err(m) => self.warn(n.line, format!("chart: {}", m)),
+            }
+        }
     }
 
     fn apply(&mut self, e: &mut El, k: &str, v: &str, n: &Node) -> Result<(), String> {
@@ -801,22 +930,32 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "align" | "items" => {
                 if e.kind == Kind::Text {
+                    e.text_justify = false;
                     e.text_align = match v.to_ascii_lowercase().as_str() {
                         "left" | "start" => TextAlign::Left,
                         "center" | "middle" => TextAlign::Center,
                         "right" | "end" => TextAlign::Right,
-                        _ => return Err("text align must be left, center or right".into()),
+                        "justify" => {
+                            e.text_justify = true;
+                            TextAlign::Left
+                        }
+                        _ => return Err("text align must be left, center, right or justify".into()),
                     };
                 } else {
                     e.align = to_align(v)?;
                 }
             }
             "text-align" => {
+                e.text_justify = false;
                 e.text_align = match v.to_ascii_lowercase().as_str() {
                     "left" | "start" => TextAlign::Left,
                     "center" | "middle" => TextAlign::Center,
                     "right" | "end" => TextAlign::Right,
-                    _ => return Err("text-align must be left, center or right".into()),
+                    "justify" => {
+                        e.text_justify = true;
+                        TextAlign::Left
+                    }
+                    _ => return Err("text-align must be left, center, right or justify".into()),
                 };
             }
             "justify" => e.justify = to_justify(v)?,
@@ -857,8 +996,13 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "clip" => e.clip = parse_bool(v)?,
             "overflow" => e.clip = matches!(v, "hidden" | "clip"),
             "fill" | "bg" | "background" => {
-                let p = parse_paint(v)?;
-                e.fill = if p.is_visible() { Some(p) } else { None };
+                let list: Vec<Paint> = crate::paint::parse_fills(v)?.into_iter().filter(|p| p.is_visible()).collect();
+                e.fill = match list.len() {
+                    0 => None,
+                    1 => Some(list[0].clone()),
+                    _ => Some(Paint::Solid(crate::paint::composite(&list))),
+                };
+                e.fills = list;
             }
             "stroke" | "border" => {
                 let args = split_args(v);
@@ -867,6 +1011,9 @@ impl<'r, 'a> Ctx<'r, 'a> {
                 for a in args {
                     if let Ok(x) = num(&a) {
                         width = x;
+                    } else if let Some(al) = crate::paint::StrokeAlign::parse(&a) {
+                        e.stroke_align = al;
+                        e.stroke_align_set = true;
                     } else {
                         col = Some(parse_color(&a)?);
                     }
@@ -912,9 +1059,12 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "tracking" | "letter-spacing" | "ls" => e.tracking = num(v)?,
             "underline" => e.underline = parse_bool(v)?,
             "strike" => e.strike = parse_bool(v)?,
-            "case" => e.upper = matches!(v.to_ascii_lowercase().as_str(), "upper" | "uppercase"),
+            "case" => {
+                e.text_case = crate::text::Case::parse(v)?;
+                e.upper = e.text_case == crate::text::Case::Upper;
+            }
             "src" => e.src = Some(v.to_string()),
-            "colors" => {
+            "colors" if e.kind == Kind::Image => {
                 e.colors = split_args(v).iter().filter(|a| !a.trim().is_empty()).map(|a| parse_color(a)).collect::<Result<Vec<_>, _>>()?;
             }
             "fit" => {
@@ -943,6 +1093,43 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "name" => e.name = Some(v.to_string()),
             "__component" => e.component = Some(v.to_string()),
+            "font" | "family" | "font-family" => {
+                if !v.trim().starts_with(|c: char| c.is_ascii_digit()) {
+                    let name = v.trim().trim_matches('"').to_string();
+                    if !crate::fonts::is_known_family(&name) {
+                        let msg = format!("font `{}` is not bundled; using Inter{}. Bundled: {}. Add your own with use font \"File.ttf\"", name, crate::fonts::suggest_family(&name), crate::fonts::bundled_families().join(", "));
+                        self.r.diags.push(Diag { line: n.line, path: String::new(), msg, error: false });
+                    }
+                    e.font_family = Some(name);
+                }
+            }
+            "italic" => e.italic = parse_bool(v)?,
+            "valign" => e.valign = crate::text::VAlign::parse(v)?,
+            "features" => e.features = crate::text::merge_features(std::mem::take(&mut e.features), crate::text::parse_features(v)?),
+            "tabular" => {
+                let f = crate::text::Feature { tag: *b"tnum", value: parse_bool(v)? as u32 };
+                e.features = crate::text::merge_features(std::mem::take(&mut e.features), vec![f]);
+            }
+            "dash" => {
+                e.dash = if v.trim() == "none" { Vec::new() } else { split_args(v).iter().map(|a| num(a)).collect::<Result<Vec<_>, _>>()? };
+            }
+            "sides" => {
+                if n.kind != "polygon" {
+                    e.stroke_sides = crate::paint::parse_sides(v)?;
+                }
+            }
+            "cap" => e.cap = crate::shapes::parse_cap(v)?,
+            "join" => e.join = crate::shapes::parse_join(v)?,
+            "inner" => {
+                if n.kind != "star" {
+                    e.inner_shadows = parse_shadows(v)?;
+                }
+            }
+            "blur" => e.blur = num(v)?.max(0.0),
+            "bgblur" | "backdrop-blur" => e.bgblur = num(v)?.max(0.0),
+            "blend" | "mix-blend-mode" => e.blend = crate::paint::Blend::parse(v)?,
+            "rotate" | "rotation" => e.rotate = num(v)?,
+            "points" | "d" | "vw" | "vh" | "kind" | "type" | "data" | "values" | "min" | "max" | "colors" | "smooth" | "barwidth" | "highlight" | "thickness" | "dots" | "gridcolor" => {}
             "device" => {
                 if let Some((w, h)) = crate::doc::device_size(&v.to_ascii_lowercase()) {
                     if n.prop("w").is_none() && n.prop("width").is_none() {
@@ -958,7 +1145,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
                     return Err("device must be iphone, iphone-se, iphone-max, android, ipad, laptop, desktop or web".into());
                 }
             }
-            "style" | "font" | "grid" | "target" => {}
+            "style" | "grid" | "target" | "responsive" => {}
             _ if key.contains('.') => {}
             _ => return Err(format!("unknown property `{}`", k)),
         }

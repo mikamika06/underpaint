@@ -53,13 +53,7 @@ fn justify_css(j: Justify) -> &'static str {
 }
 
 fn paint_css(p: &Paint) -> String {
-    match p {
-        Paint::Solid(c) => c.css(),
-        Paint::Linear { angle, stops } => {
-            let s: Vec<String> = stops.iter().map(|(p, c)| format!("{} {}%", c.css(), fmt_css(p * 100.0))).collect();
-            format!("linear-gradient({}deg, {})", fmt_css(*angle), s.join(", "))
-        }
-    }
+    crate::paint::css(p)
 }
 
 fn node_css(s: &Scene, i: usize, img_src: &dyn Fn(usize) -> Option<String>) -> String {
@@ -234,7 +228,9 @@ fn node_css(s: &Scene, i: usize, img_src: &dyn Fn(usize) -> Option<String>) -> S
     if e.clip {
         c.push_str("overflow:hidden;");
     }
-    if let Some(f) = &e.fill {
+    if e.fills.len() > 1 {
+        let _ = write!(c, "background:{};", crate::paint::fills_css(&e.fills));
+    } else if let Some(f) = &e.fill {
         let _ = write!(c, "background:{};", paint_css(f));
     }
     if e.radius.iter().any(|v| *v > 0.0) {
@@ -257,7 +253,8 @@ fn node_css(s: &Scene, i: usize, img_src: &dyn Fn(usize) -> Option<String>) -> S
         let lh = e.effective_line_height();
         let _ = write!(
             c,
-            "font-family:MLInter;font-size:{};font-weight:{};line-height:{};color:{};white-space:{};text-align:{};",
+            "font-family:{};font-size:{};font-weight:{};line-height:{};color:{};white-space:{};text-align:{};",
+            crate::text::css_stack(e.font_family.as_deref().unwrap_or("")),
             px(e.font_size),
             e.weight.round(),
             px(lh),
@@ -272,9 +269,7 @@ fn node_css(s: &Scene, i: usize, img_src: &dyn Fn(usize) -> Option<String>) -> S
         if e.tracking != 0.0 {
             let _ = write!(c, "letter-spacing:{};", px(e.tracking));
         }
-        if e.upper {
-            c.push_str("text-transform:uppercase;");
-        }
+        c.push_str(&crate::text::css_text_extra(e));
         if e.underline || e.strike {
             let _ = write!(c, "text-decoration:{};", if e.underline { "underline" } else { "line-through" });
         }
@@ -302,13 +297,7 @@ fn node_css(s: &Scene, i: usize, img_src: &dyn Fn(usize) -> Option<String>) -> S
 }
 
 pub fn export(s: &Scene, font_url: &str, embed_images: bool) -> String {
-    let embedded;
-    let font_url = if font_url == "embed" {
-        embedded = format!("data:font/ttf;base64,{}", b64_encode(crate::text::FONT_DATA));
-        embedded.as_str()
-    } else {
-        font_url
-    };
+    let faces = crate::text::css_font_faces_for(s, font_url);
     let img_src = |i: usize| -> Option<String> {
         let n = &s.nodes[i];
         if embed_images {
@@ -320,9 +309,9 @@ pub fn export(s: &Scene, font_url: &str, embed_images: bool) -> String {
     let mut out = String::new();
     let _ = write!(
         out,
-        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>\n@font-face{{font-family:MLInter;src:url(\"{}\") format(\"truetype\");font-weight:100 900;font-style:normal;font-display:block}}\n*{{box-sizing:border-box;margin:0;padding:0}}\nhtml,body{{background:#d4d4d8}}\nbody{{padding:0}}\n[data-p]{{min-width:auto;min-height:auto;font-kerning:normal;-webkit-font-smoothing:antialiased}}\n</style></head><body>\n",
+        "<!doctype html>\n<html><head><meta charset=\"utf-8\"><title>{}</title><style>\n{}*{{box-sizing:border-box;margin:0;padding:0}}\nhtml,body{{background:#d4d4d8}}\nbody{{padding:0}}\n[data-p]{{min-width:auto;min-height:auto;font-kerning:normal;-webkit-font-smoothing:antialiased}}\n</style></head><body>\n",
         esc(&s.name),
-        font_url
+        faces
     );
     fn walk(s: &Scene, i: usize, depth: usize, out: &mut String, img_src: &dyn Fn(usize) -> Option<String>) {
         let n = &s.nodes[i];
@@ -333,8 +322,7 @@ pub fn export(s: &Scene, font_url: &str, embed_images: bool) -> String {
         let _ = write!(out, "<div data-p=\"{}\" data-k=\"{}\" style=\"{}\">", esc(&n.path), n.el.kind.as_str(), esc(&css));
         match n.el.kind {
             Kind::Text => {
-                let t = n.el.text.clone().unwrap_or_default();
-                out.push_str(&esc(&t));
+                out.push_str(&crate::text::html_text_content(&n.el));
             }
             Kind::Icon => {
                 if let Some(icon) = crate::icons::resolve(n.el.icon.as_deref().unwrap_or("")) {

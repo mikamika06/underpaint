@@ -1,0 +1,30 @@
+// about: the critic's deliberately ugly screen that passed every version 1 check (critique P5)
+// expect: align head/back
+// expect: rhythm intro
+// expect: rhythm cards/a
+// expect: align pay
+// expect: rhythm pay
+// expect: balance Ugly
+// expect: safe-area head
+// expect: safe-area foot
+screen Ugly w=390 h=844 fill=#FFFFFF
+  col page w=fill h=fill pad=16 gap=0
+    row head w=fill h=48 align=start
+      icon back "arrow-left" size=24 color=#111827
+      text title "Account" size=32 weight=800 color=#111827
+    text intro "Manage your money, cards and everything else in one place for you." w=fill size=16 color=#374151 align=right
+    row cards w=fill gap=4
+      col a w=fill pad=12 fill=#EEF2FF radius=2
+        text "Balance" size=12 color=#374151
+        text "$12,480.00" size=28 weight=700 color=#111827
+      col b w=fill pad=12 fill=#FEF3C7 radius=24
+        text "Savings" size=12 color=#374151
+        text "$300" size=14 color=#111827
+        text "Goal: new laptop before summer holidays" w=fill size=12 color=#374151
+    row actions w=fill gap=48 pt=4
+      row pay h=44 px=16 fill=#DC2626 radius=0 align=end justify=start role=button
+        text "Pay" size=13 color=#FFFFFF weight=700
+      row send h=48 px=40 fill=#16A34A radius=24 align=center justify=center role=button
+        text "Send money" size=20 color=#FFFFFF weight=700
+    spacer
+    text foot "v1.0" size=12 color=#374151 self=center

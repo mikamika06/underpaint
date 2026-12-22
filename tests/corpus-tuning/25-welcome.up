@@ -1,0 +1,53 @@
+// about: phone onboarding welcome with an illustration, a headline, three benefit rows and sign-up buttons
+// expect: safe-area top
+// expect: hierarchy Welcome
+// expect: spacing benefits/b2
+// expect: scale brand
+// expect: scale copy/sub
+// expect: scale start
+tokens
+  bg #FFFDF8
+  ink #1C1917
+  muted #57534E
+  line #E7E5E4
+  accent #C2410C
+  accent.soft #FFF1E6
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  radius.md 12
+  radius.lg 20
+  display 32/40/800
+  title 20/28/600
+  body 16/24
+  small 14/20
+
+component Benefit glyph="sparkles" label="Benefit"
+  row w=fill gap=$space.3 align=center
+    row tile w=36 h=36 radius=$radius.md fill=$accent.soft align=center justify=center
+      icon glyph "{glyph}" size=18 color=$accent
+    text label "{label}" style=$body color=$ink w=fill
+
+screen Welcome w=393 h=852 fill=$bg
+  col page w=fill h=fill px=$space.6 pt=$space.4 gap=$space.6
+    row top w=fill h=44 align=center justify=between
+      text brand "Sprout" size=22 lh=28 weight=800 color=$accent
+      row skip w=48 h=44 align=center justify=end role=link
+        text "Skip" style=$body weight=600 color=$muted
+    image art "img/onboard.jpg" w=fill h=180 radius=$radius.lg fit=cover alt="A seedling in a pot on a sunny windowsill"
+    col copy w=fill gap=$space.2
+      text eyebrow "WELCOME TO SPROUT" size=12 lh=16 weight=700 tracking=1 color=$accent
+      text headline "Grow a habit, one day at a time" style=$display color=$ink w=fill
+      text sub "Small daily goals, gentle reminders and a streak you will want to keep." size=15 lh=22 color=$muted w=fill
+    col benefits w=fill gap=$space.3
+      Benefit b1 glyph="calendar" label="Pick one tiny goal a day"
+      Benefit b2 glyph="bell" label="Get a nudge at the right time" pl=2
+      Benefit b3 glyph="flame" label="Watch your streak grow"
+    col ctas w=fill gap=$space.2
+      row start w=fill h=52 radius=$radius.md fill=$accent align=center justify=center role=button
+        text "Get started" size=17 lh=24 weight=700 color=#FFFFFF
+      row login w=fill h=44 align=center justify=center role=link
+        text "I already have an account" size=13 lh=18 weight=600 color=$ink

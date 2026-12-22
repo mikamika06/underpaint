@@ -1,0 +1,83 @@
+// about: Sonnet's banking settings screen from agent run a (final version, judged clean by eye)
+tokens
+  bg #F1F5F9
+  surface #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #1D4ED8
+  tint #DBEAFE
+  off #64748B
+  danger #B91C1C
+  title 20/28/700
+  body 16/24/500
+  small 13/20/400
+  section 13/20/600
+
+component Section label="Section"
+  col w=fill gap=8
+    text heading "{label}" style=$section color=$muted
+    col card w=fill fill=$surface radius=16
+      slot
+
+component NavRow icon="lock" title="Title" value=""
+  row w=fill h=52 px=16 gap=12 align=center role=button
+    icon lead "{icon}" size=20 color=$primary
+    text title "{title}" style=$body color=$ink w=fill
+    text value "{value}" style=$small color=$muted
+    icon chevron "chevron-right" size=20 color=$off
+
+component ToggleOn icon="bell" title="Title"
+  row w=fill h=52 px=16 gap=12 align=center role=switch
+    icon lead "{icon}" size=20 color=$primary
+    text title "{title}" style=$body color=$ink w=fill
+    text state "On" style=$small color=$muted
+    row track w=44 h=24 radius=full fill=$primary pad=4 justify=end align=center
+      rect knob w=16 h=16 radius=full fill=#FFFFFF
+
+component ToggleOff icon="bell" title="Title"
+  row w=fill h=52 px=16 gap=12 align=center role=switch
+    icon lead "{icon}" size=20 color=$primary
+    text title "{title}" style=$body color=$ink w=fill
+    text state "Off" style=$small color=$muted
+    row track w=44 h=24 radius=full fill=$off pad=4 justify=start align=center
+      rect knob w=16 h=16 radius=full fill=#FFFFFF
+
+screen Settings w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=48 px=16 pb=36 gap=12
+    row header w=fill h=48 gap=8 align=center
+      row back w=48 h=48 align=center justify=center role=button label="Back"
+        icon arrow "arrow-left" size=24 color=$ink
+      text title "Settings" style=$title color=$ink
+
+    row profile w=fill h=72 px=16 gap=12 align=center fill=$surface radius=16 role=button
+      row avatar w=44 h=44 radius=full fill=$tint align=center justify=center
+        text initials "AM" style=$body weight=700 color=$primary
+      col who w=fill
+        text name "Alex Morgan" style=$body weight=600 color=$ink
+        text email "alex.morgan@example.com" style=$small color=$muted
+      icon chevron "chevron-right" size=20 color=$off
+
+    Section security "Security"
+      ToggleOn faceid icon="scan" title="Face ID sign-in"
+      divider w=fill color=$line
+      NavRow passcode icon="lock" title="Change passcode"
+      divider w=fill color=$line
+      NavRow twofa icon="shield-check" title="Two-step verification" value="On"
+
+    Section payments "Cards and payments"
+      NavRow limits icon="credit-card" title="Card limits"
+      divider w=fill color=$line
+      NavRow accounts icon="building" title="Linked accounts" value="2"
+
+    Section preferences "Preferences"
+      ToggleOn push icon="bell" title="Push notifications"
+      divider w=fill color=$line
+      ToggleOff balance icon="eye-off" title="Hide balances"
+      divider w=fill color=$line
+      NavRow language icon="globe" title="Language" value="English"
+
+    spacer
+    row signout w=fill h=48 gap=8 align=center justify=center radius=12 fill=$surface stroke=$danger role=button
+      icon out "log-out" size=20 color=$danger
+      text label "Sign out" style=$body weight=600 color=$danger
