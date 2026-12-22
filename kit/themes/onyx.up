@@ -1,0 +1,42 @@
+tokens modes=light,dark
+  bg            #F4F4F1    #050506
+  surface       #FFFFFF    #101012
+  surface2      #ECECE8    #18181B
+  surface3      #E0E0DB    #232327
+  ink           #0A0A0A    #FAFAFA
+  muted         #5A5A5F    #9B9BA4
+  subtle        #66666B    #85858E
+  line          #E4E4DF    #1F1F23
+  line2         #D2D2CC    #2E2E33
+  accent        #C6F24E    #C6F24E
+  accent.soft   #EEF9D2    #1D2410
+  accent.ink    #3F5A0C    #D4F77A
+  onAccent      #0A0A0A    #0A0A0A
+  link          #3F5A0C    #D4F77A
+  success       #12804A    #4ADE80
+  glass         #FFFFFFB8  #101012B3
+  chart.1       #3F5A0C    #C6F24E
+  chart.2       #0A0A0A    #FAFAFA
+  chart.3       #7C8B2E    #7FA22C
+  chart.4       #A1A1A1    #5A5A60
+  chart.5       #D4D4CE    #34343A
+  radius.control 9999
+  radius.card   24
+  radius.sheet  32
+  shadow.1      0,1,2,#0A0A0A0A                                      0,0,0,1,#FFFFFF0A
+  shadow.2      0,1,2,#0A0A0A0A;0,8,24,#0A0A0A0F                     0,0,0,1,#FFFFFF0A;0,8,24,#00000099
+
+styles
+  display     font="Geist" size=$font.6xl lh=60 weight=600 tracking=-2.4
+  title1      font="Geist" size=$font.3xl lh=40 weight=600 tracking=-1.2
+  title2      font="Geist" size=$font.2xl lh=32 weight=600 tracking=-0.9
+  title3      font="Geist" size=$font.xl lh=28 weight=600 tracking=-0.5
+  headline    font="Geist" size=$font.lg lh=24 weight=600 tracking=-0.3
+  body        font="Geist" size=$font.md lh=24 weight=400 tracking=-0.1
+  bodyStrong  font="Geist" size=$font.md lh=24 weight=600 tracking=-0.2
+  footnote    font="Geist" size=$font.sm lh=20 weight=400
+  label       font="Geist" size=$font.sm lh=16 weight=500
+  caption     font="Geist" size=$font.xs lh=16 weight=500
+  overline    font="Geist Mono" size=$font.xs lh=16 weight=500 tracking=0.6 case=upper
+  button      font="Geist" size=$font.md lh=20 weight=600 tracking=-0.2
+  numeral     font="Geist" size=$font.6xl lh=60 weight=500 tracking=-2.8 tabular=true

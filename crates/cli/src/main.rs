@@ -377,30 +377,8 @@ fn cmd_fmt(a: &Args) {
 }
 
 fn cmd_icons(a: &Args) {
-    let q = a.pos[1..].join(" ").to_ascii_lowercase();
-    let words: Vec<&str> = q.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).collect();
-    let all = icons::names();
-    if words.is_empty() {
-        println!("{}", all.join("\n"));
-        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
-        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", all.len(), al.join(" "));
-        return;
-    }
-    let mut found = 0;
-    for w in &words {
-        let hits: Vec<&String> = all.iter().filter(|n| n.contains(w)).collect();
-        found += hits.len();
-        if hits.is_empty() {
-            eprintln!("no icon matches `{}`{}", w, icons::suggest(w));
-        } else if words.len() == 1 {
-            println!("{}", hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
-        } else {
-            println!("{}: {}", w, hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
-        }
-    }
-    if found == 0 {
-        exit(1);
-    }
+    let q = a.pos[1..].join(" ");
+    println!("{}", icons::listing(&q, 16));
 }
 
 pub fn guide_text(topic: Option<&str>) -> Result<String, String> {
@@ -551,8 +529,8 @@ fn main() {
         "fmt" => cmd_fmt(&a),
         "import" => cmd_import(&a),
         "icons" => cmd_icons(&a),
-        "kit" => die("the built-in kit (use \"underpaint:kit\") is not in this build yet", 2),
-        "images" => die("the image library (image \"lib:...\") is not in this build yet", 2),
+        "kit" => print!("{}", underpaint_core::kit::listing()),
+        "images" => println!("{}", underpaint_core::library::listing(&a.pos[1..].join(" "))),
         "fonts" => cmd_fonts(),
         "measure" => cmd_measure(&a),
         "guide" => cmd_guide(&a),

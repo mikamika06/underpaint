@@ -148,8 +148,24 @@ pub fn tools() -> Value {
         tool(
             "icons",
             "Find icons",
-            "Finds icon names for icon \"name\". Give one or more words (\"play pause shuffle\"); each word gets its own matches. An empty query lists every icon.",
+            "Searches 2,204 Lucide and 1,512 Phosphor icons (six weights: ph:name, ph:name-fill, -bold, -duotone, -light, -thin) by meaning. Give what the icon means (\"bank\", \"face id\", \"ph:wallet\"); returns `name (tags)` lines, best first. An empty query explains the sets.",
             json!({"query": {"type": "string"}}),
+            &[],
+            true
+        ),
+        tool(
+            "images",
+            "Find images",
+            "Lists or searches the built-in image library for image \"lib:name\" (12 portraits, 10 album covers, products, places, food, textures) with sizes, descriptions and tags, and explains generated art (image \"art:aura/7\" colors=...).",
+            json!({"query": {"type": "string", "description": "For example music, portrait woman, dark texture."}}),
+            &[],
+            true
+        ),
+        tool(
+            "kit",
+            "Built-in kit",
+            "Lists the built-in kit for use \"underpaint:kit\" or use \"underpaint:kit/THEME\": themes, components with their parameters and variants, tokens and styles.",
+            json!({}),
             &[],
             true
         ),
@@ -644,31 +660,7 @@ fn tool_canvas(_ctx: &Ctx, args: &Value) -> Out {
 }
 
 fn tool_icons(args: &Value) -> Out {
-    let q = arg_str(args, "query").unwrap_or("").to_ascii_lowercase();
-    let words: Vec<&str> = q.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).collect();
-    let all = icons::names();
-    if words.is_empty() {
-        if all.len() <= 600 {
-            return Out::text(format!("All {} icons: {}", all.len(), all.join(" ")));
-        }
-        return Out::text(format!("{} icons. Search with one or more words, such as: icons(\"play pause shuffle\").", all.len()));
-    }
-    let mut t = String::new();
-    let mut found = 0;
-    for w in &words {
-        let hits: Vec<&String> = all.iter().filter(|n| n.contains(w)).collect();
-        found += hits.len();
-        if hits.is_empty() {
-            t.push_str(&format!("{}: none{}\n", w, icons::suggest(w)));
-        } else {
-            let shown: Vec<&str> = hits.iter().take(60).map(|s| s.as_str()).collect();
-            t.push_str(&format!("{}: {}{}\n", w, shown.join(" "), if hits.len() > 60 { format!(" (first 60 of {})", hits.len()) } else { String::new() }));
-        }
-    }
-    if found == 0 {
-        t.push_str(&format!("There are {} icons; icons with an empty query lists them all.", all.len()));
-    }
-    Out::text(t)
+    Out::text(icons::listing(arg_str(args, "query").unwrap_or(""), 16))
 }
 
 fn tool_layout(ctx: &Ctx, args: &Value) -> Out {
@@ -749,6 +741,8 @@ fn call(ctx: &Ctx, name: &str, args: &Value) -> Option<Out> {
         "export" => tool_export(ctx, args),
         "canvas" => tool_canvas(ctx, args),
         "icons" => tool_icons(args),
+        "images" => Out::text(underpaint_core::library::listing(arg_str(args, "query").unwrap_or(""))),
+        "kit" => Out::text(underpaint_core::kit::listing()),
         "layout" => tool_layout(ctx, args),
         "import_figma" => tool_import_figma(ctx, args),
         _ => return None,

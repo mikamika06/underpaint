@@ -66,6 +66,6 @@ screen Weather w=390 h=hug fill=linear(180,#172554,#1E3A8A)
         text note "Similar to the actual temperature thanks to a light breeze." size=13 lh=16 color=$soft w=fill
       col humidity w=fill h=96 pad=16 gap=4 radius=20 fill=$glass clip=true
         row humhead gap=8 align=center
-          icon humicon "droplet" size=16 color=$soft
+          icon humicon "humidity-drop" size=16 color=$soft
           text humlabel "HUMIDITY" style=$caption tracking=0.5 color=$soft
         text humvalue "68%" style=$stat color=$ink

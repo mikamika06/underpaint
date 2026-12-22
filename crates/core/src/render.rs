@@ -316,7 +316,7 @@ impl<'a> Painter<'a> {
                 }
             }
             Kind::Icon if self.opts.hide_icons => {}
-            Kind::Icon if crate::icons::lookup(e.icon.as_deref().unwrap_or("")).is_none() => self.missing_icon(pm, n, ts, clip),
+            Kind::Icon if crate::icons::resolve(e.icon.as_deref().unwrap_or("")).is_none() => self.missing_icon(pm, n, ts, clip),
             _ => {}
         }
         if !own_paths.is_empty() {
@@ -587,6 +587,18 @@ impl<'a> Painter<'a> {
         let n = &self.scene.nodes[i];
         let r = n.rect;
         let Some(path) = shapes::rrect_path(r, n.el.radius) else { return };
+        if let Some(src) = n.el.src.as_deref().filter(|s| s.starts_with("art:")) {
+            let k = ts.sx.abs().max(0.01);
+            let pw = ((r.w * k).ceil().max(1.0) as u32).min(4096);
+            let ph = ((r.h * k).ceil().max(1.0) as u32).min(4096);
+            if let Ok(art) = crate::art::render_src(src, pw, ph, k) {
+                let pat_ts = Transform::from_row(r.w / pw as f32, 0.0, 0.0, r.h / ph as f32, r.x, r.y);
+                let mut paint = Paint { anti_alias: true, ..Default::default() };
+                paint.shader = Pattern::new(art.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, 1.0, pat_ts);
+                pm.fill_path(&path, &paint, FillRule::Winding, ts, clip);
+                return;
+            }
+        }
         match &n.image {
             Some(img) => self.draw_image(pm, img, n.el.fit, 1.0, r, &path, ts, clip),
             None => {

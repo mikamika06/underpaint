@@ -1,0 +1,35 @@
+tokens modes=light,dark
+  bg            #F3EEE5    #15120E
+  surface       #FBF8F2    #1D1915
+  surface2      #ECE5D9    #27221C
+  surface3      #E2D9CA    #312B24
+  ink           #1E1913    #F2EBDF
+  muted         #675D51    #B3A898
+  subtle        #6E6357    #978C7E
+  line          #E3DACB    #2E2822
+  line2         #D3C8B6    #3D362E
+  accent        #B04A22    #E2804F
+  accent.soft   #F4E2D6    #33221A
+  accent.ink    #9C3F1B    #F09A6C
+  onAccent      #FFF8F0    #1E1913
+  link          #9C3F1B    #F09A6C
+  glass         #FBF8F2B8  #1D1915B8
+  chart.1       #B04A22    #E2804F
+  chart.2       #5E7B5A    #93B08E
+  chart.3       #C9973F    #E0B866
+  chart.4       #6C5B7B    #A592B5
+  chart.5       #3F6E80    #7FAFC0
+  radius.control 9999
+  radius.card   14
+  radius.sheet  24
+  shadow.1      0,1,2,#1E19130A                                      0,1,2,#00000066
+  shadow.2      0,1,2,#1E19130A;0,6,16,#1E19130F                     0,1,2,#00000066;0,6,16,#00000066
+
+styles
+  display     font="Instrument Serif" size=$font.6xl lh=60 weight=400 tracking=-1.2
+  title1      font="Instrument Serif" size=$font.4xl lh=44 weight=400 tracking=-0.6
+  title2      font="Instrument Serif" size=$font.3xl lh=36 weight=400 tracking=-0.4
+  title3      font="Instrument Serif" size=$font.2xl lh=32 weight=400 tracking=-0.2
+  headline    font="Inter" size=$font.lg lh=24 weight=600 tracking=-0.2
+  numeral     font="Instrument Serif" size=$font.5xl lh=52 weight=400 tracking=-0.8 tabular=true
+  overline    font="Inter" size=$font.xs lh=16 weight=600 tracking=1.4 case=upper

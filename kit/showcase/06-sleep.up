@@ -1,0 +1,69 @@
+use "underpaint:kit/sage"
+
+page "Sleep"
+  screen Sleep w=393 h=852 fill=$bg clip=true
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=20 h=52 align=center justify=between
+        col hello gap=0
+          text hi "Good morning, Ana" style=headline color=$ink
+          text when "Tuesday, 22 December" style=footnote color=$muted
+        Avatar src="lib:portrait-12" size=sm
+      col scoreCard w=fill px=20 pt=8
+        col card w=fill p=24 gap=20 radius=$radius.card fill=$surface shadow=$shadow.2
+          row cardHead w=fill align=center justify=between
+            text cardTitle "Sleep score" style=label color=$muted
+            Badge label="Optimal" tone=accent dot=true
+          row ringRow w=fill gap=24 align=center
+            stack ring w=132 h=132 align=center justify=center
+              chart score kind=donut data="86,14" colors="$accent,$surface2" w=132 h=132 thickness=12 gap=0
+              col ringText gap=0 align=center
+                text scoreValue "86" style=numeral color=$ink
+                text scoreOf "of 100" style=caption color=$muted
+            col facts grow=1 gap=12
+              col f1 gap=2
+                text f1Label "Total sleep" style=caption color=$muted
+                text f1Value "7h 42m" style=headline color=$ink tabular=true
+              col f2 gap=2
+                text f2Label "Efficiency" style=caption color=$muted
+                text f2Value "92%" style=headline color=$ink tabular=true
+              col f3 gap=2
+                text f3Label "Resting heart rate" style=caption color=$muted
+                text f3Value "54 bpm" style=headline color=$ink tabular=true
+          col stages w=fill gap=8
+            row stageBar w=fill h=8 gap=4
+              rect deep grow=22 h=fill radius=full fill=$accent
+              rect rem grow=24 h=fill radius=full fill=#7FAF96
+              rect light grow=46 h=fill radius=full fill=#C8D9C4
+              rect awake grow=8 h=fill radius=full fill=#E3C9A3
+            row stageLegend w=fill justify=between
+              text sl1 "Deep 1h 41m" style=caption color=$muted
+              text sl2 "REM 1h 52m" style=caption color=$muted
+              text sl3 "Light 3h 32m" style=caption color=$muted
+      col tonight w=fill px=20 pt=24 gap=12
+        SectionHeader title="Tonight" action="Plan"
+        stack windCard w=fill h=148 radius=$radius.card clip=true
+          image windArt "art:waves/4" w=fill h=148 colors="#1F4A37,#2D6A4F,#5F8F73,#9DBB9F" alt=""
+          rect windShade w=fill h=148 fill=linear(180,#1230231A 0%,#123023E6 100%)
+          col windText w=fill h=148 p=20 gap=4 justify=end
+            text windKicker "Wind-down · 22:30" style=overline color=#FFFFFFD9
+            text windTitle "Slow breathing for deeper sleep" style=title3 color=#FFFFFF w=240
+        row sessions w=fill gap=12
+          col s1 grow=1 p=14 gap=12 radius=$radius.lg fill=$surface stroke=1,$line
+            row s1Icon w=36 h=36 radius=12 fill=$accent.soft align=center justify=center
+              icon s1Glyph "ph:wind" size=18 color=$accent.ink
+            col s1Text gap=2
+              text s1Title "Box breathing" style=label weight=600 color=$ink
+              text s1Meta "6 min" style=caption color=$muted
+          col s2 grow=1 p=14 gap=12 radius=$radius.lg fill=$surface stroke=1,$line
+            row s2Icon w=36 h=36 radius=12 fill=#F3E9DA align=center justify=center
+              icon s2Glyph "ph:moon" size=18 color=#9A6A2F
+            col s2Text gap=2
+              text s2Title "Body scan" style=label weight=600 color=$ink
+              text s2Meta "12 min" style=caption color=$muted
+      spacer
+      TabBar
+        TabItem icon="ph:moon-stars" label="Sleep" active=true
+        TabItem icon="ph:heartbeat" label="Readiness"
+        TabItem icon="ph:sneaker-move" label="Activity"
+        TabItem icon="ph:user-circle" label="Me"

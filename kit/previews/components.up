@@ -1,0 +1,182 @@
+use "underpaint:kit"
+
+page "Components" bg=#E9E9EC
+  screen Light w=720 h=hug fill=$bg target=32
+    col sheet w=fill p=40 gap=32
+      col head gap=4
+        text eyebrow "Underpaint kit" style=overline color=$muted
+        text heading "Components" style=title1 color=$ink
+      col group w=fill gap=12
+        text t1 "Buttons" style=label color=$muted
+        row buttons gap=12 align=center wrap=true
+          Button "Continue"
+          Button "Secondary" variant=secondary
+          Button "Outline" variant=outline icon="plus"
+          Button "Ghost" variant=ghost
+          Button "Delete" variant=danger icon="trash-2"
+        row small gap=12 align=center
+          Button "Small" size=sm
+          Button "Small" size=sm variant=outline trail="arrow-right"
+          IconButton icon="plus" label="Add" variant=solid
+          IconButton icon="search" label="Search" variant=soft
+          IconButton icon="bell" label="Alerts" variant=outline
+          IconButton icon="ellipsis" label="More"
+      col group2 w=fill gap=12
+        text t2 "Inputs" style=label color=$muted
+        row inputs gap=16 w=fill
+          Input label="Email" text="name@example.com" icon="mail"
+          Input label="Password" text="correct horse" state=focus icon="lock"
+        row inputs2 gap=16 w=fill
+          Input label="Card number" text="4242 4242 4242" state=error hint="This card was declined"
+          Select label="Country" text="Portugal" icon="globe"
+        Search text="Search people, files, commands" shortcut="⌘K"
+      col group3 w=fill gap=12
+        text t3 "Selection" style=label color=$muted
+        row sel w=fill gap=20 align=center wrap=true
+          Checkbox label="Remember me" checked=true
+          Checkbox label="Newsletter"
+          Radio label="Monthly" selected=true
+          Radio label="Yearly"
+          Switch label="Wi-Fi"
+          Switch label="Bluetooth" on=false
+        Segmented
+          Segment label="Day"
+          Segment label="Week" active=true
+          Segment label="Month"
+          Segment label="Year"
+        Tabs
+          Tab label="Overview" active=true
+          Tab label="Activity" count=12
+          Tab label="Members"
+          Tab label="Settings"
+        row chips gap=8 wrap=true
+          Chip label="All" selected=true
+          Chip label="Design" icon="pen-tool"
+          Chip label="Engineering" icon="code"
+          Chip label="Marketing"
+          Badge label="New" tone=accent
+          Badge label="Paid" tone=success dot=true
+          Badge label="Overdue" tone=danger variant=solid
+          Badge label="Draft" variant=outline
+      col group4 w=fill gap=12
+        text t4 "Data" style=label color=$muted
+        row stats gap=16 w=fill
+          Card
+            Stat label="Revenue" value="$48,210" delta="+12.4%"
+            Progress value=72
+          Card
+            Stat label="Churn" value="2.1%" delta="-0.4%" trend=down
+            Progress value=21 tone=danger
+          Card
+            Stat label="Active seats" value="1,284" delta="0.0%" trend=flat
+            Slider value=58
+      col group5 w=fill gap=8
+        text t5 "Lists" style=label color=$muted
+        Card
+          ListRow title="Notifications" detail="Push, email, in-app" icon="bell" divider=true
+          ListRow title="Privacy" icon="lock" value="On" divider=true
+          ListRow title="Mira Okafor" detail="Product designer" trail=none
+            Avatar src="lib:portrait-07"
+      row toasts gap=16 w=fill
+        Toast message="Changes saved" tone=success
+        Toast message="Upload failed" icon="circle-alert" tone=danger action="Retry"
+      row people gap=16 align=center
+        AvatarGroup
+          Avatar src="lib:portrait-01" ring=true
+          Avatar src="lib:portrait-02" ring=true
+          Avatar src="lib:portrait-05" ring=true
+          Avatar initials="+4" kind=initials ring=true
+        Avatar src="lib:portrait-09" size=lg
+        Avatar initials="JL" kind=initials size=lg
+        Kbd keys="⌘K"
+      EmptyState title="No invoices yet" body="Invoices you send will appear here with their status." action="Create invoice" icon="receipt"
+
+  screen Dark w=720 h=hug mode=dark fill=$bg target=32
+    col sheet w=fill p=40 gap=32
+      col head gap=4
+        text eyebrow "Underpaint kit" style=overline color=$muted
+        text heading "Components" style=title1 color=$ink
+      col group w=fill gap=12
+        text t1 "Buttons" style=label color=$muted
+        row buttons gap=12 align=center wrap=true
+          Button "Continue"
+          Button "Secondary" variant=secondary
+          Button "Outline" variant=outline icon="plus"
+          Button "Ghost" variant=ghost
+          Button "Delete" variant=danger icon="trash-2"
+        row small gap=12 align=center
+          Button "Small" size=sm
+          Button "Small" size=sm variant=outline trail="arrow-right"
+          IconButton icon="plus" label="Add" variant=solid
+          IconButton icon="search" label="Search" variant=soft
+          IconButton icon="bell" label="Alerts" variant=outline
+          IconButton icon="ellipsis" label="More"
+      col group2 w=fill gap=12
+        text t2 "Inputs" style=label color=$muted
+        row inputs gap=16 w=fill
+          Input label="Email" text="name@example.com" icon="mail"
+          Input label="Password" text="correct horse" state=focus icon="lock"
+        row inputs2 gap=16 w=fill
+          Input label="Card number" text="4242 4242 4242" state=error hint="This card was declined"
+          Select label="Country" text="Portugal" icon="globe"
+        Search text="Search people, files, commands" shortcut="⌘K"
+      col group3 w=fill gap=12
+        text t3 "Selection" style=label color=$muted
+        row sel w=fill gap=20 align=center wrap=true
+          Checkbox label="Remember me" checked=true
+          Checkbox label="Newsletter"
+          Radio label="Monthly" selected=true
+          Radio label="Yearly"
+          Switch label="Wi-Fi"
+          Switch label="Bluetooth" on=false
+        Segmented
+          Segment label="Day"
+          Segment label="Week" active=true
+          Segment label="Month"
+          Segment label="Year"
+        Tabs
+          Tab label="Overview" active=true
+          Tab label="Activity" count=12
+          Tab label="Members"
+          Tab label="Settings"
+        row chips gap=8 wrap=true
+          Chip label="All" selected=true
+          Chip label="Design" icon="pen-tool"
+          Chip label="Engineering" icon="code"
+          Chip label="Marketing"
+          Badge label="New" tone=accent
+          Badge label="Paid" tone=success dot=true
+          Badge label="Overdue" tone=danger variant=solid
+          Badge label="Draft" variant=outline
+      col group4 w=fill gap=12
+        text t4 "Data" style=label color=$muted
+        row stats gap=16 w=fill
+          Card
+            Stat label="Revenue" value="$48,210" delta="+12.4%"
+            Progress value=72
+          Card
+            Stat label="Churn" value="2.1%" delta="-0.4%" trend=down
+            Progress value=21 tone=danger
+          Card
+            Stat label="Active seats" value="1,284" delta="0.0%" trend=flat
+            Slider value=58
+      col group5 w=fill gap=8
+        text t5 "Lists" style=label color=$muted
+        Card
+          ListRow title="Notifications" detail="Push, email, in-app" icon="bell" divider=true
+          ListRow title="Privacy" icon="lock" value="On" divider=true
+          ListRow title="Mira Okafor" detail="Product designer" trail=none
+            Avatar src="lib:portrait-07"
+      row toasts gap=16 w=fill
+        Toast message="Changes saved" tone=success
+        Toast message="Upload failed" icon="circle-alert" tone=danger action="Retry"
+      row people gap=16 align=center
+        AvatarGroup
+          Avatar src="lib:portrait-01" ring=true
+          Avatar src="lib:portrait-02" ring=true
+          Avatar src="lib:portrait-05" ring=true
+          Avatar initials="+4" kind=initials ring=true
+        Avatar src="lib:portrait-09" size=lg
+        Avatar initials="JL" kind=initials size=lg
+        Kbd keys="⌘K"
+      EmptyState title="No invoices yet" body="Invoices you send will appear here with their status." action="Create invoice" icon="receipt"

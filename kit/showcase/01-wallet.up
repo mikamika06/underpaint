@@ -1,0 +1,73 @@
+use "underpaint:kit/onyx"
+
+page "Wallet"
+  screen Wallet w=393 h=852 mode=dark fill=$bg clip=true
+    image glow "art:aura/7" w=393 h=480 pos=abs x=0 y=0 colors="#050506,#22301A,#3C5A12,#0F2B24,#6E8F1E" alt=""
+    rect fade w=393 h=220 pos=abs x=0 y=260 fill=linear(180,#05050600,#050506)
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=20 pt=4 gap=12 align=center
+        Avatar src="lib:portrait-04" size=sm
+        Search text="Search" variant=glass
+        IconButton icon="chart-no-axes-column" label="Analytics" variant=glass
+        IconButton icon="bell" label="Notifications" variant=glass
+      col balance w=fill pt=16 pb=16 gap=4 align=center
+        text account "Personal · EUR" style=label color=$muted
+        text amount "€12,480.32" style=numeral color=$ink
+        row accounts h=44 align=center role=button
+          row accountsPill h=32 px=14 gap=8 radius=full fill=#FFFFFF14 align=center
+            text accountsLabel "Accounts" style=label color=$ink
+            icon accountsChevron "chevron-down" size=14 color=$ink
+      row actions w=fill px=28 justify=between
+        col add gap=8 align=center
+          IconButton icon="plus" label="Add money" variant=solid size=lg
+          text addLabel "Add money" style=caption color=$ink
+        col move gap=8 align=center
+          IconButton icon="arrow-left-right" label="Move" variant=soft size=lg
+          text moveLabel "Move" style=caption color=$ink
+        col send gap=8 align=center
+          IconButton icon="arrow-up-right" label="Send" variant=soft size=lg
+          text sendLabel "Send" style=caption color=$ink
+        col more gap=8 align=center
+          IconButton icon="layout-grid" label="More" variant=soft size=lg
+          text moreLabel "More" style=caption color=$ink
+      row pots w=fill px=16 pt=20 gap=12
+        col vault grow=1 p=16 gap=12 radius=$radius.card fill=$surface
+          row vaultHead w=fill align=center justify=between
+            row vaultIcon w=32 h=32 radius=full fill=$accent.soft align=center justify=center
+              icon vaultGlyph "ph:airplane-tilt-fill" size=16 color=$accent.ink
+            text vaultPct "71%" style=caption weight=600 color=$muted tabular=true
+          col vaultText gap=2
+            text vaultName "Lisbon in May" style=caption color=$muted
+            text vaultValue "€2,140" style=headline color=$ink tabular=true
+          Progress value=71 size=sm
+        col spend grow=1 p=16 gap=12 radius=$radius.card fill=$surface
+          row spendHead w=fill align=center justify=between
+            row spendIcon w=32 h=32 radius=full fill=#FFFFFF14 align=center justify=center
+              icon spendGlyph "ph:chart-bar-fill" size=16 color=$ink
+            text spendDelta "−12%" style=caption weight=600 color=$accent.ink tabular=true
+          col spendText gap=2
+            text spendName "Spent in December" style=caption color=$muted
+            text spendValue "€1,284" style=headline color=$ink tabular=true
+          row spendSplit w=fill h=8 gap=4
+            rect sp1 w=46% h=fill radius=full fill=$accent
+            rect sp2 w=28% h=fill radius=full fill=#7CB4FF
+            rect sp3 grow=1 h=fill radius=full fill=#F5C46B
+      col activity w=fill px=16 pt=12 gap=0
+        col panel w=fill px=16 pt=4 pb=4 radius=$radius.card fill=$surface
+          SectionHeader title="Today" action="See all"
+          ListRow title="Pellegrini Café" detail="Coffee · 08:41" value="−€4.80" trail=none divider=true
+            row cafe w=40 h=40 radius=full fill=#2B2112 align=center justify=center
+              icon cafeIcon "coffee" size=18 color=#F5C46B
+          ListRow title="Marta Silva" detail="Sent · Dinner split" value="+€36.50" trail=none divider=true value.color=$accent.ink
+            Avatar src="lib:portrait-09"
+          ListRow title="Lisbon Metro" detail="Transport · 07:58" value="−€1.65" trail=none
+            row metro w=40 h=40 radius=full fill=#12233A align=center justify=center
+              icon metroIcon "tram-front" size=18 color=#7CB4FF
+      spacer
+      TabBar fill=$bg stroke=1,$line
+        TabItem icon="house" label="Home" active=true
+        TabItem icon="chart-line" label="Invest"
+        TabItem icon="credit-card" label="Cards"
+        TabItem icon="arrow-left-right" label="Payments"
+        TabItem icon="circle-user" label="Profile"

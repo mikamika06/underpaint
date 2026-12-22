@@ -119,6 +119,7 @@ pub struct El {
     pub alt: Option<String>,
     pub icon: Option<String>,
     pub icon_stroke: f32,
+    pub colors: Vec<Color>,
     pub role: Option<String>,
     pub label: Option<String>,
     pub overlap_ok: bool,
@@ -203,6 +204,7 @@ impl El {
             alt: None,
             icon: None,
             icon_stroke: 2.0,
+            colors: Vec::new(),
             role: None,
             label: None,
             overlap_ok: false,
@@ -1172,6 +1174,11 @@ impl<'r, 'a> Ctx<'r, 'a> {
                 self.warn(n.line, format!("{}={}: {}", k, v, m));
             }
         }
+        if e.kind == Kind::Image && !e.colors.is_empty() {
+            if let Some(src) = e.src.as_deref().filter(|s| s.starts_with("art:")) {
+                e.src = Some(crate::art::with_colors(src, &e.colors));
+            }
+        }
         let child_color = if e.color_set && matches!(e.kind, Kind::Frame | Kind::Screen) { Some(e.color) } else { inherited_color };
         for c in &n.children {
             if e.kind == Kind::Text && c.kind == "span" {
@@ -1493,6 +1500,9 @@ impl<'r, 'a> Ctx<'r, 'a> {
                 e.upper = e.text_case == crate::text::Case::Upper;
             }
             "src" => e.src = Some(v.to_string()),
+            "colors" if e.kind == Kind::Image => {
+                e.colors = split_args(v).iter().filter(|a| !a.trim().is_empty()).map(|a| parse_color(a)).collect::<Result<Vec<_>, _>>()?;
+            }
             "fit" => {
                 e.fit = match v.to_ascii_lowercase().as_str() {
                     "cover" | "crop" => Fit::Cover,

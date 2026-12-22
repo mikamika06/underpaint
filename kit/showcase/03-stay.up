@@ -1,0 +1,59 @@
+use "underpaint:kit/coral"
+
+page "Stay"
+  screen Stay w=393 h=852 fill=$bg clip=true
+    col page w=fill h=fill
+      col upper w=fill gap=-24 overlap=ok
+        stack hero w=393 h=300 clip=true
+          image photo "lib:place-02" w=393 h=300 fit=cover alt="Whitewashed houses above a turquoise bay"
+          rect topfade w=393 h=150 pos=abs x=0 y=0 fill=linear(180,#000000A6,#00000000)
+          col chrome w=393 h=300 pos=abs x=0 y=0
+            StatusBar tone=light
+            row tools w=fill px=16 pt=4 align=center justify=between
+              IconButton icon="chevron-left" label="Back" variant=float size=sm
+              row right gap=12
+                IconButton icon="share" label="Share" variant=float size=sm
+                IconButton icon="heart" label="Save" variant=float size=sm
+            spacer
+            row counter w=fill px=16 pb=36 justify=end
+              row pill h=24 px=10 radius=6 fill=#22222299 align=center
+                text count "1 / 24" style=caption color=#FFFFFF tabular=true
+        col sheet w=fill pt=24 px=24 gap=16 radius=$radius.card,$radius.card,0,0 fill=$surface
+          col heading w=fill gap=4
+            text name "Whitewashed house above the bay" style=title2 color=$ink w=fill
+            text place "Entire home in Kythira, Greece" style=body weight=600 color=$ink
+            text facts "6 guests · 3 bedrooms · 4 beds · 2 baths" style=footnote color=$muted
+          row rating w=fill h=72 px=16 gap=12 radius=$radius.md stroke=1,$line align=center
+            col fav gap=0 align=center
+              icon laurel "ph:medal-fill" size=22 color=$ink
+              text favText "Guest\nfavourite" style=caption weight=700 color=$ink align=center
+            divider h=36
+            text favNote "One of the most loved homes on the island" style=footnote color=$muted w=fill
+            divider h=36
+            col score gap=0 align=center
+              text scoreValue "4.96" style=headline color=$ink tabular=true
+              row stars gap=1
+                icon s1 "ph:star-fill" size=9 color=$ink
+                icon s2 "ph:star-fill" size=9 color=$ink
+                icon s3 "ph:star-fill" size=9 color=$ink
+                icon s4 "ph:star-fill" size=9 color=$ink
+                icon s5 "ph:star-fill" size=9 color=$ink
+          ListRow title="Hosted by Eleni" detail="Superhost · 6 years hosting" trail=none divider=true
+            Avatar src="lib:portrait-03"
+          col perks w=fill gap=16
+            row p1 w=fill gap=16 align=start
+              icon p1Icon "ph:door-open" size=24 color=$ink
+              col p1Text grow=1 gap=2
+                text p1Title "Self check-in" style=body weight=600 color=$ink
+                text p1Body "Check yourself in with the lockbox." style=footnote color=$muted w=fill
+            row p2 w=fill gap=16 align=start
+              icon p2Icon "ph:waves" size=24 color=$ink
+              col p2Text grow=1 gap=2
+                text p2Title "Steps from the water" style=body weight=600 color=$ink
+                text p2Body "A private path leads down to the bay." style=footnote color=$muted w=fill
+      spacer
+      row bar w=fill h=88 px=24 pb=12 gap=16 align=center justify=between fill=$surface stroke=1,$line sides=top
+        col price gap=2
+          text priceLine "€184 night" style=bodyStrong color=$ink tabular=true
+          text dates "14 – 19 Mar" style=footnote color=$ink underline=true
+        Button "Reserve" size=lg root.w=140 root.fill=linear(90,#E0174A,#D70466)
