@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) const SPACING_KEYS: [&str; 8] = ["gap", "rowgap", "pt", "pr", "pb", "pl", "px", "py"];
+pub(crate) const SPACING_KEYS: [&str; 9] = ["gap", "rowgap", "colgap", "pt", "pr", "pb", "pl", "px", "py"];
 
 fn name_of(s: &Scene, i: usize) -> String {
     leaf_name(&s.nodes[i].path).to_string()

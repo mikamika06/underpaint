@@ -462,6 +462,12 @@ New checks, all warnings unless marked:
 | `safe-area` | text, icons, controls or non-background images inside the status bar or home-indicator area of a fixed-height phone screen, 4 px deep or more. Insets: 54/34 for 393x852, 402x874, 430x932, 440x956; 47/34 for 390x844, 375x812, 360x780, 428x926; 20/0 for 375x667, 320x568, 414x736; 24/16 for common Android sizes. A drawn status bar (a frame named `status*`, or a time like "9:41" in the band) counts as chrome | `pt=`/`pb=` on the frame that owns the padding, or a status bar row |
 | `balance` | on a fixed-height screen at least 400 px tall, an empty vertical band over half the height (the content is bunched at one end) | spread the sections, anchor the actions at the bottom, or `h=hug` for a scrolling page |
 
+Grid parents are read as rows and columns of cells, not as a column: mixed-gap and near-miss gap rules skip
+them (the gaps are `colgap`/`rowgap` by construction), touching compares each cell with its right and lower
+neighbour, `rhythm` reports hugging cards of different heights in one row and cards narrower than the others in
+an equal-column grid, and `colgap` is checked against the spacing scale. Inside `free` frames the children are
+placed by hand, so gap rules, instance heights and the grid check of their `x y w h` are skipped.
+
 Not flagged on purpose: a single sibling card that is at least 120x120 and the only one with a different fill,
 stroke or shadow (a highlighted plan) is left out of `spacing` and `rhythm` comparisons; two buttons that differ
 only in colour (primary and secondary) are not a defect; `align` stays quiet on nodes `spacing` already

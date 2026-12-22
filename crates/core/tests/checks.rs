@@ -366,3 +366,19 @@ fn unknown_icons_name_the_substitute_or_fail() {
     assert!(at("c/e").is_none() && at("c/f").is_none());
     assert!(!r.defects.iter().any(|d| d.check == "syntax"), "{:?}", checks(&r));
 }
+
+#[test]
+fn grid_cells_are_rows_and_columns_not_a_column() {
+    let cards = "      col a pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col b pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col c pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col d pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n";
+    let clean = report(&format!("screen A w=390 h=hug ignore=safe-area\n  col p w=fill pad=16\n    grid g cols=2 gap=16 w=fill\n{}", cards));
+    assert!(clean.defects.is_empty(), "{:?}", checks(&clean));
+    let narrow = cards.replacen("col d pad=12 gap=8 fill=#F3F4F6 w=fill", "col d pad=12 gap=8 fill=#F3F4F6 w=100", 1);
+    let r = report(&format!("screen A w=390 h=hug ignore=safe-area\n  col p w=fill pad=16\n    grid g cols=2 gap=16 w=fill\n{}", narrow));
+    assert!(has(&r, "rhythm", "g/d"), "{:?}", checks(&r));
+}
+
+#[test]
+fn free_frames_skip_spacing_rules() {
+    let r = report("screen A w=390 h=300 ignore=safe-area\n  free f w=390 h=300\n    rect a x=13 y=17 w=51 h=33 fill=#93C5FD\n    rect b x=83 y=21 w=47 h=33 fill=#93C5FD\n    rect c x=141 y=29 w=63 h=33 fill=#93C5FD\n    text t \"Loose\" x=15 y=59\n");
+    assert!(!r.defects.iter().any(|d| matches!(d.check, "off-grid" | "spacing" | "rhythm")), "{:?}", checks(&r));
+}

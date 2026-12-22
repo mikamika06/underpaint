@@ -15,6 +15,7 @@ pub(crate) fn check_grid(c: &mut Ctx) {
         if is_chrome(s, i) {
             continue;
         }
+        let placed_freely = n.parent.map(|p| s.nodes[p].el.dir == Dir::None).unwrap_or(false);
         let leaf_shape = n.el.kind == Kind::Rect && n.children.is_empty();
         let mut bad: Vec<(String, f32)> = Vec::new();
         for (k, v) in &n.el.authored {
@@ -23,6 +24,9 @@ pub(crate) fn check_grid(c: &mut Ctx) {
                 continue;
             }
             let size_key = matches!(k.as_str(), "w" | "h" | "minw" | "maxw" | "minh" | "maxh");
+            if placed_freely && matches!(k.as_str(), "x" | "y" | "right" | "bottom" | "w" | "h") {
+                continue;
+            }
             if (leaf_shape && (size_key || matches!(k.as_str(), "x" | "y" | "right" | "bottom"))) || (size_key && a <= 8.0) {
                 continue;
             }
@@ -122,7 +126,7 @@ pub(crate) fn check_spacing(c: &mut Ctx) {
         if !s.visible(p) || !matches!(pn.el.kind, Kind::Frame | Kind::Screen) {
             continue;
         }
-        if pn.el.dir != Dir::Stack && !pn.el.wrap && matches!(pn.el.justify, Justify::Start | Justify::Center | Justify::End) {
+        if !matches!(pn.el.dir, Dir::Stack | Dir::Grid | Dir::None) && !pn.el.wrap && matches!(pn.el.justify, Justify::Start | Justify::Center | Justify::End) {
             let row = pn.el.dir == Dir::Row;
             let kids: Vec<usize> = pn.children.iter().copied().filter(|&k| s.visible(k) && !s.nodes[k].el.abs && !is_spacer(s, k)).collect();
             if kids.len() >= 3 {
@@ -161,7 +165,7 @@ pub(crate) fn check_spacing(c: &mut Ctx) {
             }
         }
         let abs_kids: Vec<usize> = pn.children.iter().copied().filter(|&k| s.visible(k) && s.nodes[k].el.abs).collect();
-        if abs_kids.len() >= 3 {
+        if abs_kids.len() >= 3 && pn.el.dir != Dir::None {
             for vertical in [true, false] {
                 let mut groups: Vec<Vec<usize>> = Vec::new();
                 for &k in &abs_kids {
