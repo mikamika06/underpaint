@@ -1,0 +1,78 @@
+tokens
+  bg #F6F6F8
+  surface #FFFFFF
+  ink #0B0B12
+  muted #6B6B7B
+  subtle #7C7C8A
+  line #ECECF1
+  accent #5B4BF5
+  positive #15803D
+  negative #E11D48
+  title 28/34/700
+  body 15/22
+  small 13/18
+
+component Action label="Send" glyph="arrow-up-right"
+  col w=fill gap=8 align=center role=button
+    stack disc w=56 h=56 radius=full fill=$surface align=center justify=center shadow=0,1,2,#0B0B120F
+      icon "{glyph}" size=22 color=$ink
+    text label "{label}" size=12 weight=500 color=$muted
+
+component Txn name="Name" note="Note" amount="0" glyph="coffee" tint=#FEF3C7 tone=$ink
+  row w=fill h=64 gap=12 align=center
+    stack w=44 h=44 radius=14 fill={tint} align=center justify=center
+      icon "{glyph}" size=20 color=$ink
+    col w=fill gap=2
+      text title "{name}" size=15 weight=600 color=$ink
+      text sub "{note}" style=$small color=$muted
+    text value "{amount}" size=15 weight=600 color={tone}
+
+screen Home w=393 h=852 fill=$bg
+  col page w=fill h=fill pt=60 px=20 gap=22
+    row top w=fill align=center gap=12
+      image me "img/avatar2.jpg" w=40 h=40 radius=full alt="Profile photo"
+      col w=fill gap=0
+        text hello "Good morning" style=$small color=$muted
+        text who "Daniel Okafor" size=16 weight=600 color=$ink
+      row bell w=44 h=44 radius=full fill=$surface align=center justify=center role=button label="Notifications"
+        icon "bell" size=20 color=$ink
+    col card w=fill h=196 pad=22 gap=6 radius=28 fill=linear(150,#6D5DFB,#4331E0 60%,#2A1BB8) clip=true shadow=0,18,36,-12,#4331E066
+      rect pos=abs right=-60 y=-70 w=220 h=220 radius=full fill=#FFFFFF14
+      rect pos=abs right=40 bottom=-90 w=160 h=160 radius=full fill=#FFFFFF0F
+      text label "Total balance" size=14 weight=500 color=#FFFFFFD9
+      text balance "$24,563.80" size=36 weight=700 tracking=-1 color=#FFFFFF
+      spacer
+      row w=fill align=center
+        text number "•••• 4821" size=14 weight=500 tracking=1 color=#FFFFFFCC
+        spacer
+        row pill h=30 px=12 gap=6 radius=full fill=#FFFFFF26 align=center
+          icon "trending-up" size=14 color=#FFFFFF
+          text "+3.2%" size=13 weight=600 color=#FFFFFF
+    row actions w=fill gap=8
+      Action label="Send" glyph="arrow-up-right"
+      Action label="Request" glyph="arrow-down"
+      Action label="Top up" glyph="plus"
+      Action label="More" glyph="ellipsis"
+    col recent w=fill gap=4 pad=18 radius=24 fill=$surface
+      row w=fill align=center
+        text "Recent activity" size=17 weight=600 color=$ink
+        spacer
+        row role=link
+          text "See all" size=14 weight=600 color=$accent
+      Txn name="Blue Bottle Coffee" note="Today, 8:14" amount="-$6.50" glyph="coffee" tint=#FEF3C7
+      Txn name="Salary" note="Yesterday" amount="+$4,200.00" glyph="briefcase" tint=#DCFCE7 tone=$positive
+      Txn name="Spotify" note="Dec 18" amount="-$11.99" glyph="music" tint=#E0E7FF
+    spacer
+  row tabbar pos=abs x=0 bottom=0 w=fill h=84 pt=10 px=28 justify=between fill=#FFFFFFF2 stroke=1,$line
+    col w=64 h=48 gap=4 align=center role=tab
+      icon "house" size=22 color=$accent
+      text "Home" size=11 weight=600 color=$accent
+    col w=64 h=48 gap=4 align=center role=tab
+      icon "chart-pie" size=22 color=$subtle
+      text "Spending" size=11 weight=500 color=$subtle
+    col w=64 h=48 gap=4 align=center role=tab
+      icon "credit-card" size=22 color=$subtle
+      text "Cards" size=11 weight=500 color=$subtle
+    col w=64 h=48 gap=4 align=center role=tab
+      icon "user" size=22 color=$subtle
+      text "Profile" size=11 weight=500 color=$subtle

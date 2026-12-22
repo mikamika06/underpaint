@@ -11,3 +11,6 @@ node_modules/
 /oracle/out/
 /editor/public/underpaint.wasm
 /.box-out/
+/oracle/pixeldiff-out/
+/oracle/.react-deps/
+/oracle/reactbuild-out/

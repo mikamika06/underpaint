@@ -1,0 +1,43 @@
+tokens
+  bg #FFFFFF
+  surface #F4F4F5
+  ink #18181B
+  muted #71717A
+  line #E4E4E7
+  accent #4F46E5
+  onAccent #FFFFFF
+  radius.md 10
+  radius.lg 14
+  title 22/28/700
+  body 15/22
+
+component Button label="Button" tone=$accent ink=$onAccent
+  row root h=46 px=18 gap=8 radius=$radius.lg fill={tone} align=center justify=center role=button
+    text label "{label}" style=$body weight=600 color={ink}
+
+component Field label="Label" value=""
+  col gap=6 w=fill
+    text caption "{label}" size=13 weight=500 color=$muted
+    row box h=46 w=fill px=14 radius=$radius.md stroke=1,$line fill=$surface align=center role=input
+      text value "{value}" style=$body color=$ink
+
+screen Form w=390 h=hug fill=$bg
+  col page w=fill pad=24 gap=20
+    text title "Create account" style=$title color=$ink
+    row tabs w=fill h=40 pad=4 radius=$radius.md fill=$surface
+      row tab1 w=fill h=fill radius=8 fill=$bg align=center justify=center role=tab shadow=0,1,2,#0000001A
+        text "Personal" size=14 weight=600 color=$ink
+      row tab2 w=fill h=fill radius=8 align=center justify=center role=tab
+        text "Business" size=14 weight=500 color=$muted
+    Field name label="Full name" value="Maria Lopez"
+    Field email label="Email" value="maria@example.com"
+    row agree w=fill gap=10 align=center role=checkbox
+      stack box w=20 h=20 radius=6 fill=$accent align=center justify=center
+        icon "check" size=14 sw=3 color=#FFFFFF
+      text "I agree to the terms" size=14 color=$ink
+    Button submit label="Create account" w=fill
+    Button ghost label="I already have an account" tone=$surface ink=$ink w=fill
+    row foot w=fill justify=center gap=4
+      text "Need help?" size=13 color=$muted
+      row role=link
+        text "Contact support" size=13 weight=600 color=$accent underline=true

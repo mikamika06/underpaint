@@ -1,0 +1,27 @@
+screen Text w=390 h=hug fill=#FFFFFF
+  col page w=fill pad=24 gap=14
+    text display "Typography" size=40 weight=800 tracking=-1.2 lh=44 color=#0B0B0C
+    text lead "Every weight of Inter, from hairline to black, set at real sizes." size=17 lh=26 color=#52525B w=fill
+    row weights w=fill wrap=true gap=10 rowgap=4
+      text "Thin" size=18 weight=100
+      text "Light" size=18 weight=300
+      text "Regular" size=18
+      text "Medium" size=18 weight=500
+      text "Semi" size=18 weight=600
+      text "Bold" size=18 weight=700
+      text "Black" size=18 weight=900
+    text para "Line height, wrapping and measure all follow the canvas exactly. This paragraph wraps inside a fixed column and keeps its rhythm on a four pixel grid." size=15 lh=24 color=#27272A w=fill
+    col aligns w=fill gap=6 pad=12 radius=12 fill=#F4F4F5
+      text "Left aligned" size=14 w=fill
+      text "Centred text" size=14 w=fill align=center
+      text "Right aligned" size=14 w=fill align=right
+    row deco w=fill gap=16
+      text "UPPERCASE LABEL" size=12 weight=600 tracking=1.2 case=upper color=#71717A
+      text "Underlined" size=14 underline=true color=#4F46E5
+      text "Struck" size=14 strike=true color=#A1A1AA
+    text clamp "This description is clamped to two lines so that long copy never pushes the layout around, however much text the writer adds to it later on." size=14 lh=20 maxlines=2 w=fill color=#3F3F46
+    text multi "First line\nSecond line\n  Indented third" size=14 lh=20 color=#18181B
+    row prices w=fill justify=between align=baseline
+      text "$1,204.00" size=32 weight=700 tracking=-0.8
+      text "+12.5% this month" size=13 weight=500 color=#16A34A
+    text tiny "Fine print at eleven pixels stays legible." size=11 lh=16 color=#71717A

@@ -1,0 +1,58 @@
+screen Flex w=390 h=hug fill=#F8FAFC
+  col page w=fill pad=16 gap=12
+    row fixed w=fill gap=8 pad=8 radius=8 fill=#E2E8F0
+      rect a w=40 h=40 radius=6 fill=#93C5FD
+      rect b w=fill h=40 radius=6 fill=#60A5FA
+      rect c w=60 h=24 radius=6 fill=#3B82F6
+    row cross w=fill h=80 gap=8 align=center radius=8 fill=#E2E8F0
+      rect w=30 h=30 fill=#FCA5A5
+      rect w=30 h=60 fill=#F87171
+      rect w=30 h=fill fill=#EF4444
+    row between w=fill justify=between pad=8,12 radius=8 fill=#E2E8F0
+      rect w=40 h=20 fill=#86EFAC
+      rect w=40 h=20 fill=#4ADE80
+      rect w=40 h=20 fill=#22C55E
+    row evenly w=fill py=8 justify=evenly radius=8 fill=#E2E8F0
+      rect w=40 h=20 fill=#C4B5FD
+      rect w=40 h=20 fill=#A78BFA
+    row around w=fill py=8 justify=around radius=8 fill=#E2E8F0
+      rect w=40 h=20 fill=#FDE68A
+      rect w=40 h=20 fill=#FCD34D
+      rect w=40 h=20 fill=#FBBF24
+    row tail w=fill gap=4 pad=4 justify=end radius=8 fill=#E2E8F0
+      rect w=24 h=24 fill=#F9A8D4
+      rect w=24 h=24 fill=#F472B6
+    col center w=fill gap=6 pad=8 align=center radius=8 fill=#E2E8F0
+      rect w=100 h=10 fill=#5EEAD4
+      rect w=fill h=10 fill=#2DD4BF
+      rect w=50 h=10 fill=#14B8A6 self=end
+    row grow w=fill gap=8 pad=8 radius=8 fill=#E2E8F0
+      rect w=fill grow=2 h=16 fill=#FDBA74
+      rect w=fill h=16 fill=#FB923C
+      spacer
+      rect w=30 h=16 fill=#F97316
+    row chips w=fill wrap=true gap=8 rowgap=10 pad=8 radius=8 fill=#E2E8F0
+      row px=12 py=6 radius=full fill=#FFFFFF
+        text "Design" size=14
+      row px=12 py=6 radius=full fill=#FFFFFF
+        text "Engineering" size=14
+      row px=12 py=6 radius=full fill=#FFFFFF
+        text "Product management" size=14
+      row px=12 py=6 radius=full fill=#FFFFFF
+        text "Marketing" size=14
+      row px=12 py=6 radius=full fill=#FFFFFF
+        text "Customer success" size=14
+    row sizes w=fill gap=8 align=end
+      rect w=fill minw=40 maxw=120 h=24 fill=#A5B4FC
+      rect w=fill h=24 fill=#818CF8
+      col minh=60 w=48 fill=#6366F1
+      rect w=48 aspect=16:9 fill=#4F46E5
+    row pile gap=-10 overlap=ok
+      rect w=36 h=36 radius=full fill=#F87171 stroke=2,#FFFFFF
+      rect w=36 h=36 radius=full fill=#FBBF24 stroke=2,#FFFFFF
+      rect w=36 h=36 radius=full fill=#34D399 stroke=2,#FFFFFF
+      rect w=36 h=36 radius=full fill=#60A5FA stroke=2,#FFFFFF
+    row lines w=fill gap=8 align=center
+      divider w=fill
+      text "or" size=12 color=#64748B
+      divider w=fill

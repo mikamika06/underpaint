@@ -1,0 +1,36 @@
+screen Icons w=390 h=hug fill=#FFFFFF
+  col page w=fill pad=20 gap=16
+    row sizes w=fill gap=16 align=center
+      icon "heart" size=16 color=#E11D48
+      icon "heart" size=20 color=#E11D48
+      icon "heart" size=24 color=#E11D48
+      icon "heart" size=32 color=#E11D48
+      icon "heart" size=48 color=#E11D48
+    row strokes w=fill gap=16 align=center
+      icon "settings" size=28 sw=1 color=#0F172A
+      icon "settings" size=28 sw=1.5 color=#0F172A
+      icon "settings" size=28 sw=2 color=#0F172A
+      icon "settings" size=28 sw=2.5 color=#0F172A
+    row set w=fill gap=14 wrap=true rowgap=14
+      icon "search" color=#334155
+      icon "bell" color=#334155
+      icon "user" color=#334155
+      icon "house" color=#334155
+      icon "calendar" color=#334155
+      icon "camera" color=#334155
+      icon "check" color=#16A34A
+      icon "x" color=#DC2626
+      icon "plus" color=#334155
+      icon "arrow-right" color=#334155
+      icon "chevron-down" color=#334155
+      icon "star" color=#F59E0B
+      icon "mail" color=#334155
+      icon "lock" color=#334155
+    row buttons w=fill gap=10
+      row w=44 h=44 radius=12 fill=#EEF2FF align=center justify=center role=button label="Like"
+        icon "heart" size=20 color=#4F46E5
+      row w=44 h=44 radius=full fill=#0F172A align=center justify=center role=button label="Add"
+        icon "plus" size=22 color=#FFFFFF
+      row h=44 px=16 gap=8 radius=12 fill=#F1F5F9 align=center role=button
+        icon "search" size=18 color=#475569
+        text "Search" size=15 weight=500 color=#475569

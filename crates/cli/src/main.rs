@@ -18,7 +18,7 @@ lists every defect with a fix, and a human opens the same file in the editor.
 usage:
   underpaint render FILE [-o OUT.png|OUT.svg] [--screen A,B] [--page [NAME]] [--scale N] [--overlay] [--width W]
   underpaint check  FILE [--json] [--screen A,B] [--only a,b] [--png OUT.png] [--width W] [--strict]
-  underpaint export FILE --to html|react|swiftui [--screen A,B] [-o DIR]
+  underpaint export FILE --to html|react|css|tailwind [--screen A,B] [-o DIR] [--annotate] [--inline]
   underpaint open   FILE|DIR [--browser] [--serve] [--port N]
   underpaint patch  FILE OPS.json [--dry-run]
   underpaint fmt    FILE [--write]
@@ -264,7 +264,8 @@ fn cmd_export(a: &Args) {
     let all = doc::scenes(&eng, &loaded, a.num("--width"));
     let list = doc::pick_screens(&all, a.get(&["--screen"])).unwrap_or_else(|e| die(&e, 2));
     let dir = PathBuf::from(a.get(&["-o", "--out"]).unwrap_or("export"));
-    match export::export(&eng, &list, &target, &dir) {
+    let opts = underpaint_core::export::Options { annotate: a.has("--annotate"), inline_assets: a.has("--inline") };
+    match export::export_with(&eng, &loaded, &list, &target, &dir, &opts) {
         Ok(files) => {
             for f in files {
                 println!("{}", f.display());
