@@ -29,6 +29,8 @@ export interface NumberFieldProps {
   class?: string;
   name?: string;
   scrubPx?: number;
+  onRawText?: (text: string) => boolean;
+  tokenMenu?: (anchor: Element) => void;
 }
 
 export function NumberField(p: NumberFieldProps) {
@@ -62,6 +64,10 @@ export function NumberField(p: NumberFieldProps) {
   const commitText = () => {
     const cur = real == null ? null : real * scale;
     const raw = p.suffix && text.endsWith(p.suffix) ? text.slice(0, -p.suffix.length) : text;
+    if (p.onRawText && raw.trim().startsWith('$') && p.onRawText(raw.trim())) {
+      setText(shown);
+      return;
+    }
     const v = evalExpr(raw, cur);
     if (v == null) {
       setText(shown);
@@ -154,7 +160,7 @@ export function NumberField(p: NumberFieldProps) {
         {handle && (
           <span class="up-field-handle">{p.icon ? <Icon name={p.icon} size={14} /> : <span class="up-field-label">{p.label}</span>}</span>
         )}
-        <button type="button" class="up-token-chip" onClick={(e) => p.onTokenClick?.(e.currentTarget as Element)}>
+        <button type="button" class="up-token-chip" onClick={(e) => (p.onTokenClick ?? p.tokenMenu)?.(e.currentTarget as Element)}>
           <span class="up-token-glyph">$</span>
           <span class="up-token-name">{p.token}</span>
         </button>

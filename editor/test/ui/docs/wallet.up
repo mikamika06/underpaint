@@ -1,0 +1,74 @@
+tokens modes=light,dark
+  bg        #F6F6F8  #0B0B0C
+  surface   #FFFFFF  #17171A
+  surface2  #F0F0F3  #222226
+  ink       #0B0B0C  #F4F4F5
+  muted     #6B6B76  #A1A1AA
+  line      #E4E4E7  #2A2A2E
+  accent    #5B5BD6  #7C7CF0
+  onAccent  #FFFFFF  #FFFFFF
+  teal      #12A594
+  amber     #FFB224
+  rose      #E54666
+  space.4   16
+  space.6   24
+  radius.lg 16
+
+styles
+  card   fill=$surface radius=$radius.lg pad=20
+  label  size=13 weight=500 color=$muted
+
+component Button label="Button" variant=primary|secondary|ghost size=md|sm|lg icon=none
+  row root h=44 px=18 gap=8 radius=12 fill=$accent align=center justify=center role=button
+    icon lead "{icon}" size=18 color=$onAccent visible={icon!=none}
+    text label "{label}" size=15 weight=600 color=$onAccent
+  when variant=secondary
+    root.fill=$surface2 label.color=$ink lead.color=$ink
+  when variant=ghost
+    root.fill=transparent label.color=$accent
+
+component Row title="Title" amount="$0.00"
+  row root w=fill h=56 gap=12 align=center
+    ellipse dot w=36 h=36 fill=$surface2
+    text title "{title}" size=15 weight=500 color=$ink w=fill
+    text amount "{amount}" size=15 weight=600 color=$ink tabular=true
+
+page "Mobile" bg=#E9E9EC
+  screen Home w=393 h=852 x=0 y=0 fill=$bg
+    col page w=fill h=fill pad=24 gap=20
+      row top w=fill justify=between align=center
+        col greet gap=2
+          text hello "Good morning" size=13 color=$muted
+          text name "Maya Fischer" size=20 weight=650 color=$ink
+        row bell w=40 h=40 radius=full fill=$surface align=center justify=center role=button label="Notifications"
+          icon "bell" size=20 color=$ink
+      col balance w=fill gap=8 fill=$accent radius=24 pad=24
+        text label "Total balance" size=13 color=#FFFFFFB3
+        text amount "$12,480.20" size=36 weight=700 color=#FFFFFF tracking=-0.8
+        chart spend kind=area data="12,18,14,22,19,28,24,31" w=fill h=64 color=#FFFFFF fill=linear(180,#FFFFFF40,#FFFFFF00) smooth=true
+      row actions w=fill gap=12
+        Button send "Send" icon=arrow-up-right w=fill
+        Button request "Request" variant=secondary w=fill
+      col list w=fill gap=4 fill=$surface radius=$radius.lg pad=16,20
+        text heading "Recent" size=13 weight=600 color=$muted
+        Row coffee title="Blue Bottle" amount="-$6.40"
+        Row salary title="Salary" amount="+$4,200.00"
+        Row rent title="Rent" amount="-$1,850.00"
+  screen Settings w=393 h=852 x=473 y=0 fill=$bg
+    col page w=fill h=fill pad=24 gap=16
+      text title "Settings" size=28 weight=700 color=$ink
+      col card w=fill gap=0 fill=$surface radius=$radius.lg pad=4,16
+        row r1 w=fill h=52 align=center justify=between
+          text "Face ID" size=15 color=$ink
+          rect toggle w=44 h=26 radius=full fill=$accent
+        row r2 w=fill h=52 align=center justify=between
+          text "Notifications" size=15 color=$ink
+          rect toggle w=44 h=26 radius=full fill=$surface2
+      text hint "Signed in as maya@fischer.dev" size=13 color=#A9B2BF
+page "Desktop"
+  screen Dashboard w=1280 h=832 x=0 y=0 fill=$bg
+    row shell w=fill h=fill
+      col side w=240 h=fill fill=$surface pad=20 gap=8
+        text brand "Ledger" size=18 weight=700 color=$ink
+      col main w=fill h=fill pad=32 gap=24
+        text title "Overview" size=28 weight=700 color=$ink

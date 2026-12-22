@@ -1,0 +1,71 @@
+.up-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-toolbar);
+  z-index: 5;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.up-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-full);
+  color: var(--ink);
+}
+
+.up-tool:hover {
+  background: var(--fill-1);
+}
+
+.up-tool.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.up-tool-group {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--r-full);
+}
+
+.up-tool-group:hover {
+  background: var(--fill-1);
+}
+
+.up-tool-group .up-tool:hover {
+  background: transparent;
+}
+
+.up-tool-group .up-tool.is-on:hover {
+  background: var(--accent);
+}
+
+.up-tool-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 32px;
+  margin-left: -2px;
+  margin-right: 2px;
+  border-radius: var(--r-xs);
+  color: var(--ink-3);
+}
+
+.up-tool-more:hover,
+.up-tool-more.is-open {
+  color: var(--ink);
+}
