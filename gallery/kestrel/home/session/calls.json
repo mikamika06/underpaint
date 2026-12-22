@@ -1,0 +1,110 @@
+[
+  {
+    "id": "toolu_016uyPUuSTFwx6WRSnYoYtsr",
+    "name": "mcp__underpaint__guide",
+    "input": "{}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 12562,
+    "result_head": "# underpaint screen format (for agents)\n\nWrite a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).\nFix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.\nRender it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.\n\n## File shape\n\n```\ntokens                                  // optional: name value, used as $name\n  bg #F7F7F8\n  ink #0B0B0F\n  muted #5D5D66\n  accent #2457D6\n  title 28/34/700                       // type style: si"
+  },
+  {
+    "id": "toolu_015j2tRiUQ3ipKiXHq68ZMBt",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"taste\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5962,
+    "result_head": "# Taste: the rules the showcase was judged by\n\nA screen passes `check` when nothing overflows and every label can be read. That makes it correct, not good.\nThese rules are what separates the showcase screens (`kit/showcase/*.up`) from a bland first draft. Read them\nbefore you write, and walk the checklist at the end before you call a screen done.\n\n## Start from a reference, not from a blank file\n\nPick the product your screen should feel like and name it in your head: Revolut or Monzo for money, Apple Music\nor Spotify for players, Airbnb for listings, Linear or Vercel for developer tools, Strip"
+  },
+  {
+    "id": "toolu_014ZVVTJ8raTU6Rsf5Wt6Xsy",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"reference\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 18940,
+    "result_head": "# The `.up` format, version 2 (contract)\n\nThis is the reference every part of Underpaint builds against: the parser and printer, the editor, the\nexporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the\n`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by\n`underpaint guide`) is a shorter teaching version of this file.\n\nA document is a text file. Indentation is two spaces. `//` starts a comment. A line is\n\n```\nkind [name] [\"content\"] key=value key=\"value with spaces\" ...\n```\n\nValues never contain sp"
+  },
+  {
+    "id": "toolu_01Bymjbo8wWmgP99tQb821m6",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:contactless\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 558,
+    "result_head": "ph:contactless-payment (purchase credit card)\nph:user (person users profile)\nph:user-gear (person users profile)\nph:user-plus (person users profile)\nph:user-check (person users profile)\nph:user-minus (person users profile)\nph:user-circle (person users profile)\nph:user-square (person users profile)\nph:user-rectangle (person users profile)\nph:user-circle-gear (person users profile)\nph:user-circle-plus (person users profile)\nph:user-circle-check (person users profile)\nph:user-circle-minus (person users profile)\nph:user-circle-dashed (person users profile)"
+  },
+  {
+    "id": "toolu_01L28bz5f7CRUJFk6SrhKn8V",
+    "name": "mcp__underpaint__images",
+    "input": "{\"query\": \"portrait woman\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 2018,
+    "result_head": "lib:portrait-01  639x800  Woman in her late twenties with a short black bob and a cream knit sweater  (woman, young, asian, korean, bob, sweater, warm, beige, calm, avatar)\nlib:portrait-03  639x800  Woman in her sixties with silver hair and a white linen shirt by the sea  (woman, older, senior, grey, silver, hair, sea, coast, avatar)\nlib:portrait-05  639x800  Woman in her forties with dark curly hair and a terracotta blouse  (woman, latina, mexican, curly, terracotta, warm, avatar)\nlib:portrait-07  639x800  Young woman with long box braids and a mustard top under a blue sky  (woman, young, bla"
+  },
+  {
+    "id": "toolu_018iE8XaYJvhuDvYiyCaA5Po",
+    "name": "mcp__underpaint__write",
+    "input": "{\"path\": \"kestrel.up\", \"text\": \"// Kestrel: slate and rufous, taken from the bird's own plumage\\ntokens\\n  bg #0B0E12\\n  surface #171B21\\n  ink #F2F4F6\\n  muted #9BA5B1\\n  line #FFFFFF14\\n  accent #E88F5C\\n  onAccent #1E0E05\\n  positive #8CCBA4\\n\\ncomponent Action label=\\\"Send\\\" icon=\\\"ph:arrow-up-right\\\" tone=quiet|primary\\n  col root w=fill h=72 radius=16 gap=8 fill=$surface align=center justify=center role=button\\n    icon glyph \\\"{icon}\\\" size=24 color=$ink\\n    text label \\\"{label}\\\" size=13 lh=16 weight=500 color=$ink\\n  when tone=primary\\n    root.fill=$accent glyph.color=$onAccent label.color=$onAccent\\n\\ncomponent Txn name=\\\"Merchant\\\" detail=\\\"\\\" amount=\\\"\\\" icon=\\\"ph:coffee\\\" tone=out|in\\n  row root w=fill h=56 gap=12 align=center role=button\\n    row tile w=40 h=40 radius=12 fill=$surface align=center justify=center\\n      icon glyph \\\"{icon}\\\" size=20 color=$ink\\n    col body grow=1 gap=0\\n      text name \\\"{name}\\\" size=15 lh=20 weight=500 color=$ink\\n      text detail \\\"{detail}\\\" size=13 lh=16 color=$muted\\n    text amount \\\"{amount}\\\" size=15 lh=20 weight=500 color=$ink tabular=true\\n  when tone=in\\n    amount.color=$positive\\n\\ncomponent BankCard name=\\\"Everyday\\\" number=\\\"4092\\\" amount=\\\"\\\" ground=$accent feather=#C96F3E bar=#4A1F0C ink=$onAccent\\n  stack root w=272 h=152 radius=20 fill={ground} clip=true role=button overlap=ok\\n    free plumage w=272 h=152\\n      path f1 x=88 y=-20 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b1 x=88 y=-20 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{bar} dash=5,19\\n      path f2 x=122 y=-4 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b2 x=122 y=-4 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{bar} dash=7,19\\n      path f3 x=156 y=12 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b3 x=156 y=12 w=220 h=190 d=\\\"M0 190 C70 1... (5395 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 664,
+    "result_head": "Wrote kestrel.up (94 lines, 1 screen).\nHome 393x852: 2 errors, 0 warnings\n  D1 error syntax at Home/cards/everyday/plumage (line 32): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D2 error touch-target at Home/recent/head/all (line 82): link all is 41x44 px; touch targets need at least 44x44 px Fix: set w=44 (or minw/minh) on it\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c"
+  },
+  {
+    "id": "toolu_01BTdocw49V3R7Qm7JmVQeBZ",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"kestrel.up\", \"ops\": [{\"op\": \"replace\", \"find\": \"    root.fill=$accent glyph.color=$onAccent label.color=$onAccent\", \"with\": \"    root.fill=$ink glyph.color=$bg label.color=$bg\"}, {\"op\": \"replace\", \"find\": \"    free plumage w=272 h=152\\n      path f1 x=88 y=-20 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b1 x=88 y=-20 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{bar} dash=5,19\\n      path f2 x=122 y=-4 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b2 x=122 y=-4 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{bar} dash=7,19\\n      path f3 x=156 y=12 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{feather}\\n      path b3 x=156 y=12 w=220 h=190 d=\\\"M0 190 C70 170 160 110 220 0\\\" vw=220 vh=190 stroke=22,{bar} dash=9,19\", \"with\": \"    frame plumage w=272 h=152 ignore=overflow,outside\\n      path f1 pos=abs x=92 y=-52 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=28,{feather} opacity=0.45\\n      path b1 pos=abs x=92 y=-52 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=16,{bar} dash=8,24 opacity=0.55\\n      path f2 pos=abs x=116 y=-32 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=28,{feather} opacity=0.7\\n      path b2 pos=abs x=116 y=-32 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=18,{bar} dash=10,22 opacity=0.75\\n      path f3 pos=abs x=140 y=-12 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=28,{feather}\\n      path b3 pos=abs x=140 y=-12 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=20,{bar} dash=12,20\\n      path f4 pos=abs x=164 y=8 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=28,{feather}\\n      path b4 pos=abs x=164 y=8 w=220 h=220 d=\\\"M0 220 C30 130 110 40 220 0\\\" vw=220 vh=220 stroke=22,{bar} dash=14,18\"}, {\"op\": \"replace\", \"find\": \"Action \\... (2175 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 772,
+    "result_head": "Patched kestrel.up:\n  replaced \"root.fill=$accent glyph.color=$onAccent label.color=$onAc...\"\n  replaced \"free plumage w=272 h=152 path f1 x=88 y=-20 w=220 h=190 d...\"\n  replaced \"Action \\\"Add money\\\"\"\n  replaced \"row all h=44 align=center role=link\"\nHome 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component; D2 touch-target: link all is 41x44 px; touch targets need at least 44x44 px\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-"
+  },
+  {
+    "id": "toolu_01VRAcSGiAwWoGJ6rqg2NxjZ",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"kestrel.up\", \"render\": false, \"ops\": [{\"op\": \"replace\", \"find\": \"path f1 pos=abs x=92\", \"with\": \"path f1 pos=abs x=136\"}, {\"op\": \"replace\", \"find\": \"path b1 pos=abs x=92\", \"with\": \"path b1 pos=abs x=136\"}, {\"op\": \"replace\", \"find\": \"path f2 pos=abs x=116\", \"with\": \"path f2 pos=abs x=160\"}, {\"op\": \"replace\", \"find\": \"path b2 pos=abs x=116\", \"with\": \"path b2 pos=abs x=160\"}, {\"op\": \"replace\", \"find\": \"path f3 pos=abs x=140\", \"with\": \"path f3 pos=abs x=184\"}, {\"op\": \"replace\", \"find\": \"path b3 pos=abs x=140\", \"with\": \"path b3 pos=abs x=184\"}, {\"op\": \"replace\", \"find\": \"path f4 pos=abs x=164\", \"with\": \"path f4 pos=abs x=208\"}, {\"op\": \"replace\", \"find\": \"path b4 pos=abs x=164\", \"with\": \"path b4 pos=abs x=208\"}]}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 345,
+    "result_head": "Patched kestrel.up:\n  replaced \"path f1 pos=abs x=92\"\n  replaced \"path b1 pos=abs x=92\"\n  replaced \"path f2 pos=abs x=116\"\n  replaced \"path b2 pos=abs x=116\"\n  replaced \"path f3 pos=abs x=140\"\n  replaced \"path b3 pos=abs x=140\"\n  replaced \"path f4 pos=abs x=164\"\n  replaced \"path b4 pos=abs x=164\"\nHome 393x852: 0 errors, 0 warnings, no defects\n"
+  },
+  {
+    "id": "toolu_01L7SNZBpsojZ6hRSzDwvsfH",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"kestrel.up\", \"out\": \"kestrel-home.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 397,
+    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-home.png.\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714056-8g9bv6.png]"
+  },
+  {
+    "id": "toolu_01Vz1W3MrUQ1VdYZZw1KUkGR",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"kestrel.up\", \"width\": 620, \"node\": \"Home/cards\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 335,
+    "result_head": "Home 620x852: 0 errors, 0 warnings, no defects\nImage: Home/cards at 2.00x, box x=0 y=302 w=620 h=172.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714695-itlsdp.png]"
+  },
+  {
+    "id": "toolu_01Ddb7eifNEDDYWUTsm5DoqZ",
+    "name": "mcp__underpaint__check",
+    "input": "{\"path\": \"kestrel.up\", \"width\": 375}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 47,
+    "result_head": "Home 375x852: 0 errors, 0 warnings, no defects\n"
+  },
+  {
+    "id": "toolu_0174zzpZ1ut2cnr1m77ZaFpH",
+    "name": "mcp__underpaint__canvas",
+    "input": "{\"path\": \"kestrel.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 203,
+    "result_head": "Started the editor: http://127.0.0.1:60795/?file=kestrel.up\nOpen this URL in a browser to see and edit the file live. The server runs in the background and stops by itself after 2 hours without visitors."
+  }
+]

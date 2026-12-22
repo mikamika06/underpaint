@@ -1,0 +1,55 @@
+tokens
+  // sampled from the cover print: night window, paper, lamp
+  night #10303B
+  paper #F6ECDD
+  mist #A9C0C3
+  rail #5F838B
+  lamp #F58A72
+
+component Control icon=ph:queue label=Control size=24 tint=$paper
+  row root w=48 h=48 align=center justify=center role=button label={label}
+    icon glyph "{icon}" size={size} color={tint}
+
+screen NowPlaying w=393 h=852 fill=$night
+  col page w=fill h=fill
+    row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between
+      text time "9:41" font="DM Sans" size=16 lh=20 weight=600 color=$paper
+      row signals gap=4 align=center
+        icon "ph:cell-signal-full-fill" size=18 color=$paper
+        icon "ph:wifi-high-fill" size=18 color=$paper
+        icon "ph:battery-full-fill" size=24 color=$paper
+    row header w=fill h=48 px=8 align=center justify=between
+      Control close icon=ph:caret-down label="Close player"
+      text album "Rain Check" font="DM Sans" size=14 lh=20 weight=500 color=$mist
+      Control more icon=ph:dots-three label="More options"
+    col body w=fill px=20 pt=8
+      image cover "lib:album-08" w=fill aspect=1:1 radius=4 fit=cover alt="Rain Check album cover: a cat asleep on a rainy night windowsill beside a desk lamp"
+      row heading w=fill pt=24 gap=12 align=center
+        col names grow=1 gap=4
+          text title "Windowsill" font="DM Sans" size=32 lh=36 weight=600 tracking=-0.8 color=$paper
+          text artist "Small Hours Club" font="DM Sans" size=16 lh=24 color=$mist
+        row like w=48 h=48 align=center justify=end role=button label="Remove from liked songs"
+          icon glyph "ph:heart-fill" size=28 color=$lamp
+      col progress w=fill pt=16
+        row scrubber w=fill h=44 align=center role=slider label="Seek, 1 minute 33 of 3 minutes 48"
+          path hum d="M0 12 Q4 10 8 12 Q12 16 16 12 Q20 5 24 12 Q28 22 32 12 Q36 -1 40 12 Q44 27 48 12 Q52 -4 56 12 Q60 26 64 12 Q68 1 72 12 Q76 20 80 12 Q84 5 88 12 Q92 21 96 12 Q100 0 104 12 Q108 27 112 12 Q116 -5 120 12 Q124 26 128 12 Q132 3 136 12 Q140 16 144 12" vw=144 vh=24 w=144 h=24 stroke=2.5,$lamp,center cap=round join=round
+          rect playhead w=4 h=24 radius=full fill=$paper
+          rect still h=2 grow=1 radius=full fill=$rail
+        row times w=fill justify=between
+          text elapsed "1:33" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist
+          text remaining "−2:15" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist
+    row transport w=fill px=8 pt=20 align=center justify=between
+      Control shuffle icon=ph:shuffle label="Shuffle, off" tint=$mist
+      Control previous icon=ph:skip-back-fill label="Previous song" size=32
+      row pause w=76 h=76 radius=full fill=$lamp align=center justify=center role=button label=Pause
+        icon glyph "ph:pause-fill" size=36 color=$night
+      Control next icon=ph:skip-forward-fill label="Next song" size=32
+      Control repeat icon=ph:repeat label="Repeat, off" tint=$mist
+    row extras w=fill px=8 pt=20 align=center justify=between
+      row output h=48 px=12 gap=8 align=center role=button label="Playing on Kitchen speaker, change output"
+        icon glyph "ph:speaker-hifi" size=24 color=$mist
+        text device "Kitchen" font="DM Sans" size=14 lh=20 weight=500 color=$mist
+      row links align=center
+        Control lyrics icon=ph:quotes label=Lyrics tint=$mist
+        Control queue icon=ph:queue label="Up next" tint=$mist
+  rect homebar pos=abs x=129 y=839 w=135 h=5 radius=full fill=$paper ignore=safe-area,off-grid

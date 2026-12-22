@@ -1,0 +1,71 @@
+@font-face {
+  font-family: "Inter";
+  src: url("InterVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --color-bg: #0B0E12;
+  --color-surface: #171B21;
+  --color-ink: #F2F4F6;
+  --color-muted: #9BA5B1;
+  --color-line: #FFFFFF14;
+  --color-accent: #E88F5C;
+  --color-on-accent: #1E0E05;
+  --color-positive: #8CCBA4;
+  --color-slate: #6B7E92;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: #E9E9EC;
+  font-family: "Inter", system-ui, sans-serif;
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+p, h1, h2, h3 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+button, input {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  text-align: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+input {
+  min-width: 0;
+  outline: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img, svg {
+  display: block;
+}
+

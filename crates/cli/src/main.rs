@@ -314,7 +314,8 @@ fn cmd_patch(a: &Args) {
         o @ serde_json::Value::Object(_) => vec![o],
         _ => die("ops must be a JSON object or array", 2),
     };
-    let (out, log) = doc::apply_ops(&src, &ops).unwrap_or_else(|e| die(&e, 2));
+    let eng = Engine::new();
+    let (out, log) = doc::apply_ops_checked(&eng, &src, &ops, &doc::base_of(&file), &file).unwrap_or_else(|e| die(&format!("nothing was changed: {}", e), 2));
     if a.has("--dry-run") {
         print!("{}", out);
         return;
@@ -395,13 +396,14 @@ pub fn guide_text(topic: Option<&str>) -> Result<String, String> {
 }
 
 pub fn guide_topics() -> Vec<String> {
-    embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect()
+    let mut t: Vec<String> = embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect();
+    t.push("reference".into());
+    t
 }
 
 fn cmd_guide(a: &Args) {
     if a.has("--list") {
-        let mut t = guide_topics();
-        t.push("reference".into());
+        let t = guide_topics();
         println!("{}", t.join("\n"));
         return;
     }

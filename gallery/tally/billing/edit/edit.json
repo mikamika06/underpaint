@@ -1,0 +1,13 @@
+{
+  "screen": "Billing",
+  "type": "color",
+  "path": "Billing/app/main/body/left/plan/actions/change",
+  "value": "#1F7A5A",
+  "ms": 6736,
+  "removed": [
+    "              row change h=40 px=16 radius=8 fill=$accent align=center role=button"
+  ],
+  "added": [
+    "              row change h=40 px=16 radius=8 fill=#1F7A5A align=center role=button"
+  ]
+}

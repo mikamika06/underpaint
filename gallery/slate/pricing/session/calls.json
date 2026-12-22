@@ -1,0 +1,74 @@
+[
+  {
+    "id": "toolu_018L4ha3BFmfoZ4HaFXQgxau",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"slate.up\", \"ops\": [{\"op\": \"replace\", \"find\": \"component Busy\", \"with\": \"component PlanButton label=\\\"Start\\\" kind=main|quiet\\n  row root w=216 h=56 radius=8 fill=$open align=center justify=center role=button\\n    text label \\\"{label}\\\" style=ui color=$ink\\n  when kind=quiet\\n    root.fill=transparent root.stroke=1,#7D8D95 label.color=$chalk\\n\\ncomponent Busy\"}, {\"op\": \"insert\", \"parent\": \"Desktop\", \"source\": \"col pricing w=1440 px=48 pt=120 pb=120 gap=72 fill=$slate\\n  row intro w=fill align=end justify=between\\n    text heading \\\"Free for five people.\\\\nThen €6 each.\\\" style=display size=64 lh=72 tracking=-2.4\\n    text example \\\"A team of 12 pays €72 a month.\\\" style=lead\\n  col plans w=fill gap=0\\n    divider top color=$line\\n    row free w=fill py=40 align=start\\n      col name w=192 gap=4\\n        text title \\\"Free\\\" font=\\\"Manrope\\\" size=28 lh=36 weight=600 tracking=-0.8 color=$chalk\\n        text who \\\"Up to 5 people\\\" style=ui weight=500 color=$dust\\n      col cost w=384 gap=4\\n        text price \\\"€0\\\" style=display size=64 lh=72 tracking=-2.4\\n        text unit \\\"for as long as you like\\\" style=ui weight=500 color=$dust\\n      col includes w=552 gap=8\\n        text a \\\"Everyone’s day and week on one page\\\" style=lead color=$chalk\\n        text b \\\"Shared openings and protected focus time\\\" style=lead color=$chalk\\n        text c \\\"One note in the morning\\\" style=lead color=$chalk\\n      PlanButton start \\\"Start for free\\\" kind=quiet\\n    divider mid color=$line\\n    row team w=fill py=40 align=start\\n      col name w=192 gap=4\\n        text title \\\"Team\\\" font=\\\"Manrope\\\" size=28 lh=36 weight=600 tracking=-0.8 color=$chalk\\n        text who \\\"6 people or more\\\" style=ui weight=500 color=$dust\\n      col cost w=384 gap=4\\n        text price \\\"€6\\\" style=display size=64 lh=72 tracking=-2.4\\n        text unit \\\"per person, per month\\\" style=ui weight=500 color=$dust\\n      col includes w=552 gap=8\\n        text a \\\"Everything in Free\\\" style=lead co... (4348 chars)",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 2426,
+    "result_head": "Patched slate.up:\n  replaced \"component Busy\"\n  insert: changed Desktop; added Desktop/pricing\n  insert: changed Phone; added Phone/pricing\nDesktop 1440x2979: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 88): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 81): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with "
+  },
+  {
+    "id": "toolu_01AfftuVp5XvtHo5netPVxDb",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"node\": \"Desktop/pricing\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2039,
+    "result_head": "Desktop 1440x2979: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 88): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 81): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 89): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_01BXEy1rw6A9Qy2fqKdpKfzC",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"node\": \"Phone/pricing\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 830,
+    "result_head": "Phone 390x3366: 0 errors, 2 warnings\n  D1 warning spacing at Phone/page/sub (line 191): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\n  D2 warning hierarchy at Phone/page/day/open/time (line 221): 7 font sizes on one screen (13, 14, 16, 18, 24, 40, 44); a clear type scale uses at most 6 Fix: merge 14 into 13, 18 into 16\nImage: Phone/pricing at 1.57x, box x=0 y=2420 w=390 h=946.\n["
+  },
+  {
+    "id": "toolu_01BWmYLmLWLVyAug7XmoexbP",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"slate.up\", \"ops\": [{\"op\": \"delete\", \"path\": \"Desktop/pricing/intro\"}, {\"op\": \"insert\", \"parent\": \"Desktop/pricing\", \"index\": 0, \"source\": \"col intro w=fill gap=20\\n  text heading \\\"Free for small teams.\\\\n€6 a person for bigger ones.\\\" style=display size=64 lh=72 tracking=-2.4\\n  text example \\\"A team of 12 pays €72 a month.\\\" style=lead\"}, {\"op\": \"text\", \"path\": \"Phone/pricing/intro/heading\", \"value\": \"Free for small teams. €6 a person for bigger ones.\"}, {\"op\": \"delete\", \"path\": \"Desktop/pricing/plans/top\"}, {\"op\": \"delete\", \"path\": \"Desktop/pricing/plans/mid\"}, {\"op\": \"delete\", \"path\": \"Desktop/pricing/plans/end\"}, {\"op\": \"delete\", \"path\": \"Phone/pricing/plans/top\"}, {\"op\": \"delete\", \"path\": \"Phone/pricing/plans/mid\"}, {\"op\": \"set\", \"path\": \"Desktop/pricing/plans/free\", \"props\": {\"stroke\": \"1,#5A6970\", \"sides\": \"top\"}}, {\"op\": \"set\", \"path\": \"Desktop/pricing/plans/team\", \"props\": {\"stroke\": \"1,#5A6970\", \"sides\": \"top\", \"pb\": 0}}, {\"op\": \"set\", \"path\": \"Phone/pricing/plans/free\", \"props\": {\"stroke\": \"1,#5A6970\", \"sides\": \"top\"}}, {\"op\": \"set\", \"path\": \"Phone/pricing/plans/team\", \"props\": {\"stroke\": \"1,#5A6970\", \"sides\": \"top\"}}, {\"op\": \"text\", \"path\": \"Desktop/pricing/plans/team/includes/c\", \"value\": \"Openings shared outside your team\"}, {\"op\": \"text\", \"path\": \"Phone/pricing/plans/team/includes/c\", \"value\": \"Openings shared outside your team\"}], \"render\": false}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 3025,
+    "result_head": "Patched slate.up:\n  delete: changed Desktop/pricing; removed 3 node(s)\n  insert: changed Desktop/pricing; added Desktop/pricing/intro\n  text: changed Phone/pricing/intro/heading\n  delete: changed Desktop/pricing/plans; removed 1 node(s)\n  delete: changed Desktop/pricing/plans; removed 1 node(s)\n  delete: changed Desktop/pricing/plans; removed 1 node(s)\n  delete: changed Phone/pricing/plans; removed 1 node(s)\n  delete: changed Phone/pricing/plans; removed 1 node(s)\n  set: changed Desktop/pricing/plans/free\n  set: changed Desktop/pricing/plans/team\n  set: changed Phone/pricing/plans/free\n  set: "
+  },
+  {
+    "id": "toolu_01YTujua3qYVca7w46usEpCK",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"node\": \"Desktop/pricing\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2039,
+    "result_head": "Desktop 1440x2984: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 88): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 81): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 89): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_01FUqr5Nn6oB3yMyC9iDWt1U",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"node\": \"Phone/pricing\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 830,
+    "result_head": "Phone 390x3384: 0 errors, 2 warnings\n  D1 warning spacing at Phone/page/sub (line 188): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\n  D2 warning hierarchy at Phone/page/day/open/time (line 218): 7 font sizes on one screen (13, 14, 16, 18, 24, 40, 44); a clear type scale uses at most 6 Fix: merge 14 into 13, 18 into 16\nImage: Phone/pricing at 1.54x, box x=0 y=2420 w=390 h=964.\n["
+  },
+  {
+    "id": "toolu_0137Fzr7hEndSFKbMoHyusg7",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"overlay\": false, \"out\": \"slate-desktop.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2159,
+    "result_head": "Desktop 1440x2984: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 88): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 81): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 89): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_01FhNM3N2tPiuw3ta5QcpTxU",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"overlay\": false, \"out\": \"slate-phone.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 948,
+    "result_head": "Phone 390x3384: 0 errors, 2 warnings\n  D1 warning spacing at Phone/page/sub (line 188): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\n  D2 warning hierarchy at Phone/page/day/open/time (line 218): 7 font sizes on one screen (13, 14, 16, 18, 24, 40, 44); a clear type scale uses at most 6 Fix: merge 14 into 13, 18 into 16\nWrote the clean image (780x6768 px, no defect boxes) to slat"
+  }
+]

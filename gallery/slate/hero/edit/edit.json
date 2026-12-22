@@ -1,0 +1,13 @@
+{
+  "screen": "Desktop",
+  "type": "text",
+  "path": "Desktop/page/cta/label",
+  "value": "Try Slate free",
+  "ms": 3697,
+  "removed": [
+    "      text label \"Start a team calendar\" style=ui color=$ink"
+  ],
+  "added": [
+    "      text label \"Try Slate free\" style=ui color=$ink"
+  ]
+}

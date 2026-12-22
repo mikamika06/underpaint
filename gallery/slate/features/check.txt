@@ -1,0 +1,10 @@
+underpaint check on the document as the agent left it, screen Desktop
+
+warning spacing Desktop/page/day/l0: gap between "Thursday 14 January" and l0 is 12 px; the other gaps here are 15 px
+warning spacing Desktop/page/day/Hour[2]: gap between "9:00" and "10:00" is 116 px; the other gaps here are 108 px
+warning spacing Desktop/page/day/l1: gap between Person[1] and l1 is 16 px; the other gaps here are 15 px
+warning hierarchy Desktop/page/day/Event[1]/title: 8 font sizes on one screen (13, 14, 16, 18, 24, 28, 64, 96); a clear type scale uses at most 6
+warning spacing Desktop/page/day/l2: gap between Person[2] and l2 is 16 px; the other gaps here are 15 px
+warning spacing Desktop/page/day/l3: gap between Person[3] and l3 is 16 px; the other gaps here are 15 px
+warning spacing Desktop/page/day/l4: gap between Person[4] and l4 is 16 px; the other gaps here are 15 px
+warning spacing Desktop/features/pair/focus/plan/h12: gap between "11:00" and "12:00" is 113 px; the other gaps here are 111 px

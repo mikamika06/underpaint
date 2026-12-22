@@ -1,0 +1,13 @@
+{
+  "screen": "Album",
+  "type": "color",
+  "path": "Album/page/actions/pause",
+  "value": "#9AD0C2",
+  "ms": 2860,
+  "removed": [
+    "      row pause w=56 h=56 radius=full fill=$lamp align=center justify=center role=button label=Pause"
+  ],
+  "added": [
+    "      row pause w=56 h=56 radius=full fill=#9AD0C2 align=center justify=center role=button label=Pause"
+  ]
+}

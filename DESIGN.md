@@ -314,7 +314,7 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 - **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
   `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
   (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
-  served editor are written with `PUT /api/asset?path=images/NAME` (the live server needs this route).
+  served editor are written with `PUT /api/asset?path=images/NAME`.
 - **Static build**: `editor/dist` holds the bundle, `underpaint.wasm`, the demo documents (`demo/index.json`) and
   the fonts; documents save to `localStorage` and download as `.up`.
 
@@ -335,11 +335,11 @@ started with `--idle-exit MIN` stops by itself after MIN minutes with no event-s
 | `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (`.up` or `.json`, UTF-8; writes are atomic) |
 | `GET /api/events` | server-sent events: `hello` with the file list, then `{"type":"changed","path","text","by":"agent"\|"editor"}` and `{"type":"files","files"}`; `: ping` every 15 s |
 | `GET /api/asset?src=` | images, fonts (`font:Inter`) and files under the directory |
-| `PUT /api/asset?path=` | write an image dropped into the editor next to the document (`images/NAME`) |
+| `PUT /api/asset?path=` | write an image or font dropped into the editor under the root (png, jpg, webp, gif, svg, ttf, otf, woff, woff2; the folder is created; paths outside the root are refused) |
 | `GET /api/pages?path=` | `[{name, screens: [{name, w, h}]}]` |
 | `GET /api/render?path=&page=&screen=&scale=&overlay=&board=` | PNG of one screen, or a board of a page |
 | `GET /api/check?path=` | the check reports as JSON |
-| `POST /api/export?path=&node=\|screen=&target=` | write an export to `export/<screen>/` and return the file list |
+| `POST /api/export?path=&node=\|screen=&target=` | write an export to `export/<screen>/` and return the file list; `node` may be a numeric node id (its screen is exported) |
 
 Requests must carry a `Host` of 127.0.0.1, localhost or [::1] with the server's port; non-GET requests with an
 `Origin` from elsewhere are refused. `by` is `editor` when the bytes match the last `PUT`, else `agent`. The
@@ -368,7 +368,9 @@ underpaint kit | icons [Q] | images [Q] | fonts | guide [topic] | guide --list |
 `--width` lays a screen out again at another width (the screen and its root become that wide). `patch` runs
 the core ops (`crates/core/src/ops.rs`) in order, all or none; a `replace` op whose `find` matches the file
 text once is applied to the text as written (so it works while the file does not parse), otherwise to the
-canonical print.
+canonical print. If the file parsed before and the result would not, nothing is written and the parse errors
+come back. A file that parses is stored as the canonical print (`fmt`) by `patch` and by MCP `write`, so a
+later edit in the editor, which also saves the canonical print, diffs as the lines it really changed.
 
 MCP server (`underpaint mcp`, stdio JSON-RPC). It speaks both eras of the protocol: requests with
 `_meta["io.modelcontextprotocol/protocolVersion"]` are handled statelessly (2026-07-28: `server/discover`,
@@ -379,7 +381,7 @@ appends one JSON line per request with timing, arguments and result sizes.
 | tool | |
 |---|---|
 | `guide(topic?)` | the agent guide; topics from `docs/guide/*.md` |
-| `write(path, text, render=true)` | writes atomically; returns all parse errors with source lines, or the check summary and the image |
+| `write(path, text, render=true)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
 | `read(path)` | numbered lines and the screen list |
 | `patch(path, ops, render=true)` | core ops; returns what changed, defects fixed and new on the touched screens, and the image |
 | `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |

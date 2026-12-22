@@ -346,7 +346,29 @@ pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<St
         log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
         text = underpaint_core::ast::print_doc(&d);
     }
-    Ok((text, log))
+    Ok((canonical(&text), log))
+}
+
+pub fn canonical(text: &str) -> String {
+    match underpaint_core::ast::parse(text) {
+        Ok(d) => underpaint_core::ast::print_doc(&d),
+        Err(_) => text.to_string(),
+    }
+}
+
+pub fn apply_ops_checked(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path, file: &str) -> Result<(String, Vec<String>), String> {
+    let (out, log) = apply_ops(src, ops)?;
+    if parse_all(eng, src, base).is_ok() {
+        if let Err(errs) = parse_all(eng, &out, base) {
+            let mut m = format!("the edits would leave {} unparseable ({} error{}):", file, errs.len(), if errs.len() == 1 { "" } else { "s" });
+            for e in errs.iter().take(8) {
+                m.push('\n');
+                m.push_str(&e.show(file, Some(&out)));
+            }
+            return Err(m);
+        }
+    }
+    Ok((out, log))
 }
 
 fn short(s: &str) -> String {
