@@ -541,7 +541,7 @@ export class Interaction {
   }
 
   private startMove(start: Point, p: Point): void {
-    const nodes = this.topItems().filter((n) => !n.locked);
+    const nodes = this.topItems().filter((n) => !n.locked && !n.sub);
     if (!nodes.length) return;
     const items: MoveItem[] = nodes.map((n) => {
       const { mode, parent } = this.modeOf(n);
