@@ -436,6 +436,26 @@ yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid
   HTML and the built React app in Playwright Chromium at the same size and scale, and reports the share of
   pixels that differ by more than 10 % (per channel) and the mean difference.
 
+Share of pixels that differ by more than 10 % from the canvas render, in percent (`node oracle/pixeldiff.mjs`, Linux, Playwright Chromium):
+
+| case | html 1x | html 2x | react 1x | react 2x |
+|---|---|---|---|---|
+| 01-flex | 0.11 | 0.12 | 0.11 | 0.12 |
+| 02-text | 1.19 | 0.64 | 1.19 | 0.64 |
+| 03-paint | 0.21 | 0.12 | 0.21 | 0.12 |
+| 04-shadow | 0.11 | 0.09 | 0.11 | 0.09 |
+| 05-stack-abs | 0.23 | 0.13 | 0.23 | 0.13 |
+| 06-images | 0.22 | 0.16 | 0.22 | 0.16 |
+| 07-icons | 0.24 | 0.14 | 0.24 | 0.14 |
+| 08-semantic | 0.47 | 0.30 | 0.47 | 0.30 |
+| 09-grid | 0.26 | 0.11 | 0.26 | 0.11 |
+| 10-free | 0.08 | 0.03 | 0.08 | 0.03 |
+| 20-banking-home | 0.41 | 0.28 | 0.41 | 0.28 |
+| 21-music-player | 0.37 | 0.21 | 0.37 | 0.21 |
+| 22-dashboard | 0.18 | 0.12 | 0.18 | 0.12 |
+
+Also measured: the 40 corpus screens at 1x average 0.448 % (worst 1.147 %), React and HTML identical; `tsc` + `vite build`: 55/55 projects pass tsc + vite build; components 74 of 86 defined, 305 component calls. Boxes of `export --to html --annotate` against `underpaint layout` over export cases, corpora and demo: 3102 of 3116 within 1 px; the rest are rotated nodes (browser bounding box) and `visible=false` nodes.
+
 ## 10. Checks
 
 Version 1 checks stay (overflow, clipped, truncated, overlap, contrast, touch-target, off-grid, spacing,
