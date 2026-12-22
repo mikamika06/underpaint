@@ -47,6 +47,48 @@ impl Default for Engine {
     }
 }
 
+fn merge_kit(doc: &mut ast::Doc, use_line: &ast::Use, seen: &mut Vec<PathBuf>, errs: &mut Vec<ast::ParseError>) {
+    let list = match kit::sources(&use_line.path) {
+        Ok(list) => list,
+        Err(msg) => {
+            errs.push(ast::ParseError { line: use_line.line, msg });
+            return;
+        }
+    };
+    let mut layered: Option<ast::Doc> = None;
+    for (name, text) in list {
+        let p = PathBuf::from(&name);
+        if seen.contains(&p) {
+            continue;
+        }
+        seen.push(p);
+        let (mut other, inner) = ast::parse_all(text);
+        for e in inner {
+            errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", name, e.line, e.msg) });
+        }
+        if let Some(below) = layered.take() {
+            model::merge_docs(&mut other, below);
+        }
+        layered = Some(other);
+    }
+    if let Some(kit_doc) = layered {
+        model::merge_docs(doc, kit_doc);
+    }
+}
+
+pub fn expand_kit(doc: &ast::Doc) -> (std::borrow::Cow<'_, ast::Doc>, Vec<ast::ParseError>) {
+    if !doc.uses.iter().any(|u| !u.font && kit::is_kit(&u.path)) {
+        return (std::borrow::Cow::Borrowed(doc), Vec::new());
+    }
+    let mut out = doc.clone();
+    let mut errs = Vec::new();
+    let mut seen = Vec::new();
+    for use_line in doc.uses.iter().filter(|u| !u.font && kit::is_kit(&u.path)) {
+        merge_kit(&mut out, use_line, &mut seen, &mut errs);
+    }
+    (std::borrow::Cow::Owned(out), errs)
+}
+
 pub struct Loaded {
     pub doc: ast::Doc,
     pub base: Option<PathBuf>,
@@ -80,30 +122,7 @@ impl Engine {
         for use_line in uses.iter().filter(|u| !u.font) {
             let u = &use_line.path;
             if kit::is_kit(u) {
-                match kit::sources(u) {
-                    Ok(list) => {
-                        let mut layered: Option<ast::Doc> = None;
-                        for (name, text) in list {
-                            let p = PathBuf::from(&name);
-                            if seen.contains(&p) {
-                                continue;
-                            }
-                            seen.push(p);
-                            let (mut other, inner) = ast::parse_all(text);
-                            for e in inner {
-                                errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", name, e.line, e.msg) });
-                            }
-                            if let Some(below) = layered.take() {
-                                model::merge_docs(&mut other, below);
-                            }
-                            layered = Some(other);
-                        }
-                        if let Some(kit_doc) = layered {
-                            model::merge_docs(&mut doc, kit_doc);
-                        }
-                    }
-                    Err(msg) => errs.push(ast::ParseError { line: use_line.line, msg }),
-                }
+                merge_kit(&mut doc, use_line, &mut seen, &mut errs);
                 continue;
             }
             let p = match base {
@@ -239,6 +258,36 @@ pub fn pick_scene<'a>(scenes: &'a [Scene], name: Option<&str>) -> Result<&'a Sce
 #[cfg(test)]
 mod node_png_tests {
     use super::*;
+
+    #[test]
+    fn expand_kit_draws_like_the_native_parser_and_leaves_the_text_alone() {
+        let eng = Engine::new();
+        let none = |_: &str| Err("none".to_string());
+        for file in ["01-wallet", "06-sleep", "07-landing", "09-welcome"] {
+            let src = std::fs::read_to_string(format!("{}/../../kit/showcase/{}.up", env!("CARGO_MANIFEST_DIR"), file)).unwrap();
+            let (doc, errs) = ast::parse_all(&src);
+            assert!(errs.is_empty());
+            let before = ast::print_doc(&doc);
+            let (full, errs) = expand_kit(&doc);
+            assert!(errs.is_empty(), "{:?}", errs);
+            assert_eq!(ast::print_doc(&doc), before);
+            let native = eng.parse(&src, None).unwrap();
+            let png = |d: &ast::Doc| {
+                let scenes = rtree::frame_scenes(&eng, d, 0, Some(0), None, &none);
+                eng.render(&scenes[0].scene, 1.0, None)
+            };
+            assert!(png(&full).data() == png(&native.doc).data(), "{}", file);
+            assert!(png(&doc).data() != png(&native.doc).data(), "{}", file);
+        }
+    }
+
+    #[test]
+    fn expand_kit_reports_an_unknown_theme_and_skips_documents_without_it() {
+        let doc = ast::parse("use \"underpaint:kit/nope\"\nscreen A w=10 h=10\n").unwrap();
+        assert_eq!(expand_kit(&doc).1.len(), 1);
+        let plain = ast::parse("screen A w=10 h=10\n").unwrap();
+        assert!(matches!(expand_kit(&plain).0, std::borrow::Cow::Borrowed(_)));
+    }
 
     #[test]
     fn art_used_as_a_fill_is_drawn_at_device_size() {

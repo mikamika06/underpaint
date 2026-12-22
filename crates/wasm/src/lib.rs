@@ -200,6 +200,17 @@ pub unsafe extern "C" fn up_image_add(src_ptr: *const u8, src_len: usize, ptr: *
     }
 }
 
+fn parse_source(src: &str) -> (Doc, Vec<ast::ParseError>) {
+    let (doc, mut errs) = ast::parse_all(src);
+    errs.extend(underpaint_core::expand_kit(&doc).1);
+    errs.sort_by_key(|e| e.line);
+    (doc, errs)
+}
+
+fn shown(d: &Doc) -> std::borrow::Cow<'_, Doc> {
+    underpaint_core::expand_kit(d).0
+}
+
 fn pages_json(d: &Doc) -> Value {
     Value::Array(d.pages.iter().map(|p| json!({"id": p.id, "name": p.name, "frames": p.children.iter().map(|f| f.id).collect::<Vec<_>>()})).collect())
 }
@@ -211,7 +222,7 @@ fn undo_state(s: &Session) -> Value {
 #[no_mangle]
 pub unsafe extern "C" fn up_doc_open(ptr: *const u8, len: usize) -> u32 {
     let src = text(ptr, len);
-    let (doc, errs) = ast::parse_all(&src);
+    let (doc, errs) = parse_source(&src);
     if !errs.is_empty() {
         let list: Vec<Value> = errs.iter().map(|e| json!({"line": e.line, "msg": e.msg})).collect();
         out_json(&json!({"ok": false, "pages": [], "errors": list}));
@@ -300,7 +311,7 @@ pub extern "C" fn up_doc_redo(h: u32) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn up_doc_replace(h: u32, ptr: *const u8, len: usize) -> i32 {
     let src = text(ptr, len);
-    let (doc, errs) = ast::parse_all(&src);
+    let (doc, errs) = parse_source(&src);
     with_doc(h, |s, _| {
         if !errs.is_empty() {
             let list: Vec<Value> = errs.iter().map(|e| json!({"line": e.line, "msg": e.msg})).collect();
@@ -341,7 +352,7 @@ pub unsafe extern "C" fn up_doc_node(h: u32, id: u32, sub_ptr: *const u8, sub_le
     let sub = text(sub_ptr, sub_len);
     let sub = if sub.is_empty() { None } else { Some(sub) };
     with_doc(h, |s, st| {
-        let d = &s.doc;
+        let d = &*shown(&s.doc);
         if let Some(pi) = d.page_index(id) {
             let p = &d.pages[pi];
             out_json(&json!({"ok": true, "id": id, "kind": "page", "name": p.name, "props": p.props.iter().map(|(k, v)| json!([k, v])).collect::<Vec<_>>(), "children": p.children.iter().map(|c| c.id).collect::<Vec<_>>()}));
@@ -389,7 +400,7 @@ pub unsafe extern "C" fn up_render_tree(h: u32, page: u32, mode_ptr: *const u8, 
     with_doc(h, |s, st| {
         ENGINE.with(|eng| {
             let ld = loader(st);
-            match rtree::render_tree(eng, &s.doc, page, mode.as_deref(), &ld) {
+            match rtree::render_tree(eng, &shown(&s.doc), page, mode.as_deref(), &ld) {
                 Ok(t) => {
                     set_out(t.into_bytes());
                     1
@@ -423,7 +434,7 @@ fn frame_for(d: &Doc, id: u32) -> Option<(usize, usize)> {
 #[no_mangle]
 pub extern "C" fn up_render_png(h: u32, node: u32, scale: f32) -> i32 {
     with_doc(h, |s, st| {
-        let d = &s.doc;
+        let d = &*shown(&s.doc);
         let Some((pi, fi)) = frame_for(d, node) else { return fail(format!("no node with id {} on a page", node)) };
         ENGINE.with(|eng| {
             let ld = loader(st);
@@ -450,7 +461,7 @@ pub extern "C" fn up_render_png(h: u32, node: u32, scale: f32) -> i32 {
 #[no_mangle]
 pub extern "C" fn up_check(h: u32, node: u32) -> i32 {
     with_doc(h, |s, st| {
-        let d = &s.doc;
+        let d = &*shown(&s.doc);
         let Some((pi, fi)) = frame_for(d, node) else { return fail(format!("no node with id {} on a page", node)) };
         ENGINE.with(|eng| {
             let ld = loader(st);
@@ -581,4 +592,43 @@ pub unsafe extern "C" fn up_icons_add(ptr: *const u8, len: usize) -> i32 {
 #[no_mangle]
 pub extern "C" fn up_icons_missing() -> i32 {
     underpaint_core::icons::phosphor_missing() as i32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn out() -> Value {
+        OUT.with(|o| serde_json::from_slice(&o.borrow()).unwrap())
+    }
+
+    fn text_of(h: u32) -> String {
+        assert_eq!(up_doc_text(h), 1);
+        OUT.with(|o| String::from_utf8(o.borrow().clone()).unwrap())
+    }
+
+    #[test]
+    fn kit_is_drawn_but_never_written_into_the_document() {
+        let src = include_str!("../../../kit/showcase/06-sleep.up");
+        let h = unsafe { up_doc_open(src.as_ptr(), src.len()) };
+        assert_ne!(h, 0, "{}", out());
+        let original = text_of(h);
+        assert!(!original.contains("component ") && !original.contains("tokens"));
+        assert_eq!(up_render_png(h, out_frame(h), 1.0), 1);
+        let ops = r##"[{"op":"set","id":2,"props":{"name":"Renamed"}}]"##;
+        unsafe { up_doc_apply(h, ops.as_ptr(), ops.len()) };
+        assert!(!text_of(h).contains("component "));
+        up_doc_undo(h);
+        assert_eq!(text_of(h), original);
+        let target = "html";
+        assert_eq!(unsafe { up_export_code(h, out_frame(h), target.as_ptr(), target.len()) }, 1, "{}", out());
+        assert_eq!(text_of(h), original);
+        assert_eq!(unsafe { up_doc_replace(h, src.as_ptr(), src.len()) }, 1);
+        assert_eq!(text_of(h), original);
+        up_doc_close(h);
+    }
+
+    fn out_frame(h: u32) -> u32 {
+        STATE.with(|s| s.borrow().docs[h as usize - 1].as_ref().unwrap().doc.pages[0].children[0].id)
+    }
 }
