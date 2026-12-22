@@ -241,6 +241,20 @@ mod node_png_tests {
     use super::*;
 
     #[test]
+    fn art_used_as_a_fill_is_drawn_at_device_size() {
+        let eng = Engine::new();
+        let none = |_: &str| Err("none".to_string());
+        let png = |src: &str| {
+            let doc = ast::parse(src).unwrap();
+            let scenes = rtree::frame_scenes(&eng, &doc, 0, Some(0), None, &none);
+            eng.render(&scenes[0].scene, 1.0, None)
+        };
+        let fill = png("screen A w=600 h=400 fill=image(art:grid/3)\n");
+        let node = png("screen A w=600 h=400\n  image \"art:grid/3\" w=600 h=400\n");
+        assert_eq!(fill.data(), node.data());
+    }
+
+    #[test]
     fn a_node_that_is_not_a_frame_renders_on_transparency() {
         let eng = Engine::new();
         let doc = ast::parse("screen A w=100 h=100\n  row box w=40 h=20 radius=10 fill=#FF0000 opacity=0.5\n  row turned w=40 h=10 rotate=90 fill=#00FF00\n").unwrap();
