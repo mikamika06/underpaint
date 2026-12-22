@@ -1,0 +1,20 @@
+// about: phone profile header with an avatar pulled over the cover and a stack of member avatars
+tokens
+  ink #111827
+  muted #4B5563
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+
+screen Profile w=390 h=hug fill=#FFFFFF ignore=safe-area
+  col page w=fill gap=-44 align=center
+    rect cover w=fill h=160 fill=#93C5FD
+    row avatar w=88 h=88 radius=full fill=#1D4ED8 stroke=4,#FFFFFF align=center justify=center
+      text "AK" size=28 weight=700 color=#FFFFFF
+  col about w=fill pad=$space.4 gap=$space.2 align=center
+    text name "Alex Kim" size=20 weight=700 color=$ink
+    row members gap=-10 align=center
+      rect a w=32 h=32 radius=full fill=#F87171 stroke=2,#FFFFFF
+      rect b w=32 h=32 radius=full fill=#34D399 stroke=2,#FFFFFF
+      rect c w=32 h=32 radius=full fill=#FBBF24 stroke=2,#FFFFFF

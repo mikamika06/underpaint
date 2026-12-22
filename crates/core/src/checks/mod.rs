@@ -4,6 +4,7 @@ mod balance;
 mod basic;
 mod context;
 mod contrast;
+mod icons;
 mod hierarchy;
 mod measure;
 mod overlap;
@@ -100,6 +101,7 @@ pub const CHECKS: &[&str] = &[
     "outside",
     "alt-text",
     "missing-image",
+    "missing-icon",
     "align",
     "scale",
     "rhythm",
@@ -419,6 +421,9 @@ pub fn run_with(scene: &Scene, engine: &TextEngine, only: Option<&[String]>, cx:
     }
     if want("responsive") {
         responsive::check_responsive(&mut c);
+    }
+    if want("missing-icon") {
+        icons::check_icons(&mut c);
     }
     if want("alt-text") || want("missing-image") {
         access::check_alt(&mut c);

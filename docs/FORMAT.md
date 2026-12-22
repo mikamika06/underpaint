@@ -223,8 +223,8 @@ cubic (no overshoot) unless `smooth=false`. A chart without sizes is `w=fill h=1
   `name (tags)` lines, best first (`icons bank` gives `ph:bank`, `landmark`, `piggy-bank`).
 - Lucide 1.95 has 2,204 icons plus 329 older names kept as aliases (`home` draws `house`); Phosphor 2.1 has
   1,512 icons in each of the six weights.
-- An unknown name draws the closest icon by meaning and is a `syntax` warning that names what was drawn; when
-  nothing is close it is an error and nothing is drawn.
+- An unknown name draws the closest icon by meaning and is a `missing-icon` warning that names what was drawn; when
+  nothing is close it is a `missing-icon` error and nothing is drawn. Both list the three closest real names.
 
 ## 9. Components and variants
 

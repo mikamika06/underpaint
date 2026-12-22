@@ -30,6 +30,7 @@ pub(crate) fn emphasised(s: &Scene, k: usize, group: &[usize]) -> bool {
 
 pub(crate) fn check_rhythm(c: &mut Ctx) {
     mixed_gaps(c);
+    grid_cells(c);
     touching(c);
     card_radii(c);
     controls(c);
@@ -77,7 +78,7 @@ fn mixed_gaps(c: &mut Ctx) {
     let s = c.s;
     for p in 0..s.nodes.len() {
         let pn = &s.nodes[p];
-        if !s.visible(p) || !matches!(pn.el.kind, Kind::Frame | Kind::Screen) || pn.el.dir == Dir::Stack || pn.el.wrap {
+        if !s.visible(p) || !matches!(pn.el.kind, Kind::Frame | Kind::Screen) || matches!(pn.el.dir, Dir::Stack | Dir::Grid | Dir::None) || pn.el.wrap {
             continue;
         }
         if !matches!(pn.el.justify, Justify::Start | Justify::Center | Justify::End) {
@@ -183,13 +184,12 @@ fn touching(c: &mut Ctx) {
     let s = c.s;
     for p in 0..s.nodes.len() {
         let pn = &s.nodes[p];
-        if !s.visible(p) || !matches!(pn.el.kind, Kind::Frame | Kind::Screen) || pn.el.dir == Dir::Stack {
+        if !s.visible(p) || !matches!(pn.el.kind, Kind::Frame | Kind::Screen) || matches!(pn.el.dir, Dir::Stack | Dir::None) {
             continue;
         }
-        let row = pn.el.dir == Dir::Row;
-        let kids: Vec<usize> = flow_kids(s, p);
-        for w in kids.windows(2) {
-            let (a, b) = (w[0], w[1]);
+        let grid = pn.el.dir == Dir::Grid;
+        let pairs: Vec<(usize, usize, bool)> = if grid { grid_pairs(s, p) } else { flow_kids(s, p).windows(2).map(|w| (w[0], w[1], pn.el.dir == Dir::Row)).collect() };
+        for (a, b, row) in pairs {
             if is_spacer(s, a) || is_spacer(s, b) {
                 continue;
             }
@@ -218,10 +218,12 @@ fn touching(c: &mut Ctx) {
             if !facing_painted(s, blk, row, edge, a_text) {
                 continue;
             }
-            let others: Vec<f32> = main_gaps(s, p).iter().map(|g| g.0).filter(|g| (8.0..=48.0).contains(g)).collect();
+            let others: Vec<f32> = if grid { Vec::new() } else { main_gaps(s, p) }.iter().map(|g| g.0).filter(|g| (8.0..=48.0).contains(g)).collect();
             let want = mode_of(&others).map(|m| m.0).unwrap_or(if s.nodes[t].el.font_size <= 14.0 { 8.0 } else { 16.0 });
             let msg = format!("{} touches {} ({} px apart); text needs room from the block next to it", describe(s, t), describe(s, blk), fmt_px(gap.max(0.0)));
-            let fix = if pn.el.gap < 0.5 {
+            let fix = if grid {
+                format!("set {}={} on {}", if row { "colgap" } else { "rowgap" }, fmt_px(want), name_of(s, p))
+            } else if pn.el.gap < 0.5 {
                 format!("set gap={} on {} (now 0)", fmt_px(want), name_of(s, p))
             } else {
                 format!("add space between them: a spacer h={} or a larger gap on {}", fmt_px(want), name_of(s, p))
@@ -241,6 +243,118 @@ fn touching(c: &mut Ctx) {
             }
         }
     }
+}
+
+fn grid_pairs(s: &Scene, p: usize) -> Vec<(usize, usize, bool)> {
+    let kids: Vec<usize> = flow_kids(s, p).into_iter().filter(|&k| !is_spacer(s, k)).collect();
+    let mut out = Vec::new();
+    for &a in &kids {
+        let ra = s.nodes[a].rect;
+        for row in [true, false] {
+            let next = kids
+                .iter()
+                .copied()
+                .filter(|&b| {
+                    let rb = s.nodes[b].rect;
+                    if row {
+                        rb.x >= ra.x + ra.w / 2.0 && rb.y < ra.bottom() && rb.bottom() > ra.y
+                    } else {
+                        rb.y >= ra.y + ra.h / 2.0 && rb.x < ra.right() && rb.right() > ra.x
+                    }
+                })
+                .min_by(|&x, &y| {
+                    let (rx, ry) = (s.nodes[x].rect, s.nodes[y].rect);
+                    if row { rx.x.partial_cmp(&ry.x).unwrap() } else { rx.y.partial_cmp(&ry.y).unwrap() }
+                });
+            if let Some(b) = next {
+                out.push((a, b, row));
+            }
+        }
+    }
+    out
+}
+
+fn tracks(s: &Scene, cards: &[usize], horizontal: bool) -> Vec<Vec<usize>> {
+    let span = |k: usize| {
+        let r = s.nodes[k].rect;
+        if horizontal { (r.x, r.right()) } else { (r.y, r.bottom()) }
+    };
+    let mut sorted = cards.to_vec();
+    sorted.sort_by(|&a, &b| span(a).0.partial_cmp(&span(b).0).unwrap());
+    let mut out: Vec<Vec<usize>> = Vec::new();
+    let mut end = f32::NEG_INFINITY;
+    for k in sorted {
+        let (from, to) = span(k);
+        match out.last_mut() {
+            Some(t) if from < end - 0.5 => t.push(k),
+            _ => out.push(vec![k]),
+        }
+        end = end.max(to);
+    }
+    out
+}
+
+fn grid_cells(c: &mut Ctx) {
+    let s = c.s;
+    for p in 0..s.nodes.len() {
+        let pn = &s.nodes[p];
+        if !s.visible(p) || pn.el.dir != Dir::Grid {
+            continue;
+        }
+        let cards: Vec<usize> = flow_kids(s, p).into_iter().filter(|&k| is_card(s, k) && s.nodes[k].el.self_align.is_none() && s.nodes[k].el.span <= 1 && s.nodes[k].el.rowspan <= 1).collect();
+        if cards.len() < 2 || !same_kind(s, &cards) {
+            continue;
+        }
+        for row in tracks(s, &cards, false) {
+            let hug: Vec<usize> = row.into_iter().filter(|&k| matches!(s.nodes[k].el.h, SizeSpec::Hug)).collect();
+            if hug.len() < 2 {
+                continue;
+            }
+            let hs: Vec<f32> = hug.iter().map(|&k| s.nodes[k].rect.h).collect();
+            let lo = hs.iter().copied().fold(f32::INFINITY, f32::min);
+            let hi = hs.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            if hi - lo <= 2.0 || hi - lo > 0.25 * hi {
+                continue;
+            }
+            let short = hug[hs.iter().position(|h| same(*h, lo)).unwrap_or(0)];
+            let list = hs.iter().map(|h| fmt_px(*h)).collect::<Vec<_>>().join(", ");
+            let msg = format!("the cards in one row of {} have different heights ({} px) because they hug their content", describe(s, p), list);
+            let fix = format!("set h=fill on the cards in {} so each row shares the tallest height", name_of(s, p));
+            if let Some(d) = c.push(short, "rhythm", Severity::Warning, s.nodes[short].rect, msg, fix, Some(hi - lo)) {
+                d.other = Some(s.nodes[p].path.clone());
+                d.tag = format!("heights {}", list);
+                d.marks = hug.iter().map(|&k| Mark::Ref(s.nodes[k].rect)).collect();
+            }
+        }
+        let equal = pn.el.cols.windows(2).all(|w| format!("{:?}", w[0]) == format!("{:?}", w[1]));
+        let groups = if equal { vec![cards.clone()] } else { tracks(s, &cards, true) };
+        for g in groups {
+            let hi = g.iter().map(|&k| s.nodes[k].rect.w).fold(0.0, f32::max);
+            let Some(&wide) = g.iter().find(|&&k| same(s.nodes[k].rect.w, hi)) else { continue };
+            for &k in &g {
+                let w = s.nodes[k].rect.w;
+                if hi - w <= 2.0 {
+                    continue;
+                }
+                let gap = pn.el.col_gap.unwrap_or(pn.el.gap);
+                let msg = format!("{} is {} px narrower than {} in the same grid, so the gutter beside it looks wider than the {} px column gap", describe(s, k), fmt_px(hi - w), describe(s, wide), fmt_px(gap));
+                let fix = format!("set w=fill on {}", name_of(s, k));
+                if let Some(d) = c.push(k, "rhythm", Severity::Warning, s.nodes[k].rect, msg, fix, Some(hi - w)) {
+                    d.other = Some(s.nodes[wide].path.clone());
+                    d.tag = format!("width {} vs {}", fmt_px(w), fmt_px(hi));
+                    d.marks.push(Mark::Ref(s.nodes[wide].rect));
+                }
+            }
+        }
+    }
+}
+
+fn same_kind(s: &Scene, cards: &[usize]) -> bool {
+    let sig0 = super::spacing::signature_kinds(s, cards[0]);
+    let set0 = kind_set(s, cards[0]);
+    cards.iter().all(|&k| super::spacing::signature_kinds(s, k) == sig0)
+        || cards.iter().all(|&k| s.nodes[k].el.component.is_some() && s.nodes[k].el.component == s.nodes[cards[0]].el.component)
+        || cards.iter().all(|&k| flow_kids(s, k).len() >= 3 && kind_set(s, k) == set0)
 }
 
 fn eff_radius(s: &Scene, i: usize) -> f32 {
@@ -413,7 +527,7 @@ fn instance_heights(c: &mut Ctx) {
     let mut by_comp: HashMap<String, Vec<usize>> = HashMap::new();
     for i in 0..s.nodes.len() {
         if let Some(name) = &s.nodes[i].el.component {
-            if s.visible(i) && s.nodes[i].el.kind == Kind::Frame {
+            if s.visible(i) && s.nodes[i].el.kind == Kind::Frame && s.nodes[i].parent.map(|p| s.nodes[p].el.dir != Dir::None).unwrap_or(true) {
                 by_comp.entry(format!("{}\u{0}{}", name, s.nodes[i].parent.unwrap_or(0))).or_default().push(i);
             }
         }

@@ -402,6 +402,60 @@ pub fn search(query: &str, limit: usize) -> Vec<Hit> {
     out
 }
 
+pub fn closest(name: &str, limit: usize, skip: Option<&str>) -> Vec<String> {
+    let key = norm(name);
+    let (ph, rest) = match key.strip_prefix("ph:").or_else(|| key.strip_prefix("phosphor:")) {
+        Some(r) => (true, r.to_string()),
+        None => (false, key.strip_prefix("lucide:").unwrap_or(&key).to_string()),
+    };
+    let weight = WEIGHTS.iter().skip(1).find(|w| ph && rest.strip_suffix(*w).is_some_and(|b| b.ends_with('-'))).copied();
+    let base = weight.map(|w| rest[..rest.len() - w.len() - 1].to_string()).unwrap_or(rest);
+    let full = |n: &str| match (ph, weight) {
+        (false, _) => n.to_string(),
+        (true, None) => format!("ph:{}", n),
+        (true, Some(w)) => format!("ph:{}-{}", n, w),
+    };
+    let set = if ph { SetId::Phosphor } else { SetId::Lucide };
+    let mut out: Vec<String> = Vec::new();
+    for (n, _) in rank(set, &base).into_iter().filter(|(_, sc)| *sc >= 2.0) {
+        let n = full(&n);
+        if skip != Some(n.as_str()) && !out.contains(&n) && out.len() < limit {
+            out.push(n);
+        }
+    }
+    let order = match set {
+        SetId::Lucide => &lucide().order,
+        SetId::Phosphor => &phosphor().order,
+    };
+    let mut near: Vec<(usize, &String)> = order.iter().map(|n| (distance(&base, n), n)).collect();
+    near.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.len().cmp(&b.1.len())).then(a.1.cmp(b.1)));
+    for (_, n) in near {
+        if out.len() >= limit {
+            break;
+        }
+        let n = full(n);
+        if skip != Some(n.as_str()) && !out.contains(&n) {
+            out.push(n);
+        }
+    }
+    out
+}
+
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut prev = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let cost = if ca == *cb { prev } else { prev + 1 };
+            prev = row[j + 1];
+            row[j + 1] = cost.min(prev + 1).min(row[j] + 1);
+        }
+    }
+    row[b.len()]
+}
+
 pub fn listing(query: &str, limit: usize) -> String {
     let q = query.trim();
     if q.is_empty() {
