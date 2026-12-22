@@ -109,6 +109,10 @@ New:
 - **Responsive range.** `responsive=320..430` on a screen: the checker lays the screen out again at each end
   of the range and at 375 and reports what breaks. A screen with `w=fill` children is expected to stretch.
 - **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens inside it.
+- **Hidden nodes take no space.** `visible=false` (also when it comes from an expression such as
+  `visible={icon!=none}` or a `when` override) removes the node from auto layout, as in Figma: siblings close
+  up and gaps are not counted twice. `opacity=0` keeps the space. The kit relies on this for optional icons,
+  hints, counts and checkmarks.
 
 ## 4. Paint and effects
 
@@ -166,11 +170,18 @@ data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smo
 ## 7. Images
 
 - `image "photo.jpg"`: a PNG, JPEG or WebP path relative to the file. Always give `alt` (`alt=""` if decorative).
-- `image "lib:portrait-03"`: the built-in image library (`underpaint images` lists it with sizes and tags):
-  portraits, album covers, products, places, food, textures. Every file is our own, licensed with the project.
-- `image "art:aura/7"`: procedural artwork drawn by the engine, `name/seed`; names: `aura` (soft mesh
-  gradient), `grain` (gradient with film grain), `blobs`, `waves`, `rings`, `grid`, `noise`. Colours follow
-  `colors="$accent,$teal,#F5D0FE"` when given.
+- `image "lib:portrait-03"`: the built-in image library (`underpaint images [QUERY]` lists or searches it with
+  sizes, descriptions and tags): 12 portraits, 10 album covers, 6 products, 6 places, 4 food, 4 textures,
+  about 800 px on the long side. Every file was generated for the project and is licensed with it. A missing
+  name is a `missing-image` error that names the closest library images.
+- `image "art:aura/7"`: procedural artwork drawn by the engine at the node's real size and scale, `name/seed`
+  (seed defaults to 1); names: `aura` (soft light pools), `grain` (gradient with film grain), `blobs`, `waves`
+  (paper-cut bands), `rings` (contour lines), `grid` (lines for odd seeds, dots for even), `noise` (marble).
+  Aliases: `mesh` (aura), `gradient` (grain), `glow` (blobs), `wave`, `ripples`, `dots`, `marble`. Output is deterministic.
+- `colors="$bg,$accent,#F5D0FE"` on an art image: **the first colour is the ground, the others are lights**.
+  One colour derives a ground and a light from it; without `colors=` each kind has its own palette. Tokens
+  resolve per mode. The printer and the render tree carry the colours inside the source as
+  `art:aura/7?colors=0B0A24,2E2F94` (hex without `#`); both spellings are accepted on input.
 - `fit=cover|contain|fill`; a `hug` side follows the image's aspect ratio (version 1).
 
 ## 8. Icons
@@ -180,7 +191,12 @@ data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smo
 - Lucide (ISC), outline: `icon "heart"` or `icon "lucide:heart"`.
 - Phosphor (MIT): `icon "ph:heart"` (regular), `ph:heart-fill`, `ph:heart-duotone`, `ph:heart-bold`,
   `ph:heart-light`, `ph:heart-thin`.
-- `underpaint icons QUERY` searches names and tags in both sets.
+- `underpaint icons QUERY` searches names, tags and categories of both sets by meaning and prints
+  `name (tags)` lines, best first (`icons bank` gives `ph:bank`, `landmark`, `piggy-bank`).
+- Lucide 1.95 has 2,204 icons plus 329 older names kept as aliases (`home` draws `house`); Phosphor 2.1 has
+  1,512 icons in each of the six weights.
+- An unknown name draws the closest icon by meaning and is a `syntax` warning that names what was drawn; when
+  nothing is close it is an error and nothing is drawn.
 
 ## 9. Components and variants
 
