@@ -23,6 +23,7 @@ export function parseFiles(j: unknown): string[] {
 }
 
 export async function detectServed(): Promise<string[] | null> {
+  if (document.querySelector('meta[name="underpaint-static"]')) return null;
   try {
     const r = await fetch('/api/files', { cache: 'no-store' });
     if (!r.ok || !(r.headers.get('content-type') ?? '').includes('json')) return null;

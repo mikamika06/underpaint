@@ -517,7 +517,7 @@ that every check passes.
 
 Corpora: `tests/corpus-tuning` (planted defects, tuned on), `tests/corpus-holdout` (written blind before the
 first run), `tests/corpus-clean` (real-app-like screens that must give no errors and few warnings),
-`tests/corpus-real` (screens agents produced in the mockline critique runs). `tools/eval.py FOLDER` scores a
+`tests/corpus-real` (screens agents produced in review runs of an earlier version of the renderer). `tools/eval.py FOLDER` scores a
 folder against its `// expect: check path` lines.
 
 ## 11. Built-in kit
@@ -546,7 +546,7 @@ Core modules owned by the kit:
   for raster, `svg_group(...)` and `svg_element(...)` for SVG and HTML. An icon is a list of parts with a view
   box (24 or 256), stroke or fill, and opacity (Phosphor duotone).
 - `art.rs`: `parse(src)`, `with_colors(src, colors)`, `render_src(src, w, h, scale)`; seven kinds drawn on
-  low-resolution OKLab fields upsampled with grain and dithering. Measured on the box at 786x1704 px (a phone
+  low-resolution OKLab fields upsampled with grain and dithering. Measured on a shared AMD EPYC Linux machine at 786x1704 px (a phone
   at 2x), release build, load average about 109: aura 81 ms, grain 72, blobs 89, waves 100, rings 220, grid 139, noise 129. The renderer
   draws art, on an image node or as a paint fill, at the node's device size (capped at 4096 px a side); layout uses a 256 px placeholder.
 - `library.rs`: `assets/library/manifest.json` (name, size, alt, tags) plus 42 JPEGs embedded with
@@ -570,10 +570,9 @@ records each method and result as they are made.
 
 ### Core milestone 1 (2026-12-22)
 
-Machine: the Linux build box (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
+Machine: a shared AMD EPYC Linux machine (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
 release wasm built with `cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm` (Rust
-1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs, results in
-`.box-out/smoke{1,2,3}/result.json`.
+1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs.
 
 | measure | run 1 | run 2 | run 3 |
 |---|---|---|---|
@@ -587,7 +586,7 @@ release wasm built with `cargo build --release --target wasm32-unknown-unknown -
 | drag step on that page: `apply` with a merge key + render tree + parse, median of 30 | 15.2 ms | 13.0 ms | 16.8 ms |
 | `png` of the login frame at 2x | 99.0 ms | 85.3 ms | 108.4 ms |
 
-Native, same box, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
+Native, same machine, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
 screen page takes 10.1 ms median (resolve 2.2 ms, layout 4.5 ms, the rest JSON output). Before decoded images
 were cached it took 93.6 ms, 88 ms of it decoding the same JPEGs on every call.
 
@@ -631,7 +630,7 @@ embedded; the other 20 font files (6.0 MB) and the 42 library photos (2.5 MB) lo
 | drag step (`apply` with a merge key + render tree + parse), median of 30 | 11.8 ms | 12.2 ms | 12.0 ms |
 | `png` of the login frame at 2x | 43.6 ms | 43.0 ms | 41.2 ms |
 
-Script: `node tools/wasm-smoke/run.mjs --wasm .box-out/m2.wasm`, all 14 checks pass in each run. For comparison,
+Script: `node tools/wasm-smoke/run.mjs --wasm m2.wasm`, all 14 checks pass in each run. For comparison,
 the default features (every font and photo embedded) gave 10,296,801 B before the kit landed. A build with
 `opt-level = "s"` for the wasm crate alone came out larger (5,435,354 B) and slower (render tree 12.2 ms), so
 it was dropped.

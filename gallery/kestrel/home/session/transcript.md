@@ -124,7 +124,7 @@ screen Home w=393 h=852 fill=$bg
 
 ```
 
-> **result** mcp__underpaint__write: Wrote kestrel.up (94 lines, 1 screen).\nHome 393x852: 2 errors, 0 warnings\n  D1 error syntax at Home/cards/everyday/plumage (line 32): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D2 error touch-target at Home/recent/head/all (line 82): link all is 41x44 px; touch targets need at least 44x44 px Fix: set w=44 (or minw/minh) on it\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954684986-vf7xdd.png] [+1 image]
+> **result** mcp__underpaint__write: Wrote kestrel.up (94 lines, 1 screen).\nHome 393x852: 2 errors, 0 warnings\n  D1 error syntax at Home/cards/everyday/plumage (line 32): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D2 error touch-target at Home/recent/head/all (line 82): link all is 41x44 px; touch targets need at least 44x44 px Fix: set w=44 (or minw/minh) on it\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954684986-vf7xdd.png] [+1 image]
 
 ![seen 01-write.png](seen/01-write.png)
 
@@ -132,7 +132,7 @@ screen Home w=393 h=852 fill=$bg
 
 **call mcp__underpaint__patch** `{"path": "kestrel.up", "ops": [{"op": "replace", "find": "    root.fill=$accent glyph.color=$onAccent label.color=$onAccent", "with": "    root.fill=$ink glyph.color=$bg label.color=$bg"}, {"op": "replace", "find": "    free plumage w=272 h=152\n      path f1 x=88 y=-20 w=220 h=190 d=\"M0 190 C70 170 160 110 220 0\" vw=220 vh=190 stroke=22,{feather}\n      path b1 x=88 y=-20 w=220 h=190 d=\"M0 190 C70 170 160 110 220 0\" vw=220 vh=190 stroke=22,{bar} dash=5,19\n      path f2 x=122 y=-4 w=220 h=190 d=\"M0 190 C70 170 160 110 220 0\" vw=220 vh=190 stroke=22,{feather}\n      path b2 x=122 y=-4 w=... (2175 chars)`
 
-> **result** mcp__underpaint__patch: Patched kestrel.up:\n  replaced "root.fill=$accent glyph.color=$onAccent label.color=$onAc..."\n  replaced "free plumage w=272 h=152 path f1 x=88 y=-20 w=220 h=190 d..."\n  replaced "Action \"Add money\""\n  replaced "row all h=44 align=center role=link"\nHome 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component; D2 touch-target: link all is 41x44 px; touch targets need at least 44x44 px\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954706138-lhk4sa.png] [+1 image]
+> **result** mcp__underpaint__patch: Patched kestrel.up:\n  replaced "root.fill=$accent glyph.color=$onAccent label.color=$onAc..."\n  replaced "free plumage w=272 h=152 path f1 x=88 y=-20 w=220 h=190 d..."\n  replaced "Action \"Add money\""\n  replaced "row all h=44 align=center role=link"\nHome 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component; D2 touch-target: link all is 41x44 px; touch targets need at least 44x44 px\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954706138-lhk4sa.png] [+1 image]
 
 ![seen 02-patch.png](seen/02-patch.png)
 
@@ -144,13 +144,13 @@ screen Home w=393 h=852 fill=$bg
 
 **call mcp__underpaint__render** `{"path": "kestrel.up", "out": "kestrel-home.png"}`
 
-> **result** mcp__underpaint__render: Home 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-home.png.\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714056-8g9bv6.png] [+1 image]
+> **result** mcp__underpaint__render: Home 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-home.png.\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714056-8g9bv6.png] [+1 image]
 
 ![seen 03-render.png](seen/03-render.png)
 
 **call mcp__underpaint__render** `{"path": "kestrel.up", "width": 620, "node": "Home/cards"}`
 
-> **result** mcp__underpaint__render: Home 620x852: 0 errors, 0 warnings, no defects\nImage: Home/cards at 2.00x, box x=0 y=302 w=620 h=172.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714695-itlsdp.png] [+1 image]
+> **result** mcp__underpaint__render: Home 620x852: 0 errors, 0 warnings, no defects\nImage: Home/cards at 2.00x, box x=0 y=302 w=620 h=172.\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714695-itlsdp.png] [+1 image]
 
 ![seen 04-render.png](seen/04-render.png)
 

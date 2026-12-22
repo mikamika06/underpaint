@@ -285,13 +285,13 @@ screen Overview w=1440 h=hug fill=$bg
 
 **call mcp__underpaint__render** `{"path": "tally.up", "node": "Overview/app/main/hero"}`
 
-> **result** mcp__underpaint__render: Overview 1440x1316: 0 errors, 0 warnings, no defects\nImage: Overview/app/main/hero at 1.28x, box x=232 y=80 w=1176 h=340.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906126-jpgckf.png] [+1 image]
+> **result** mcp__underpaint__render: Overview 1440x1316: 0 errors, 0 warnings, no defects\nImage: Overview/app/main/hero at 1.28x, box x=232 y=80 w=1176 h=340.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906126-jpgckf.png] [+1 image]
 
 ![seen 03-render.png](seen/03-render.png)
 
 **call mcp__underpaint__render** `{"path": "tally.up", "out": "tally-overview.png"}`
 
-> **result** mcp__underpaint__render: Overview 1440x1316: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x2632 px, no defect boxes) to tally-overview.png.\nImage: screen Overview at 0.77x (1109x1014 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906687-43g64j.png] [+1 image]
+> **result** mcp__underpaint__render: Overview 1440x1316: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x2632 px, no defect boxes) to tally-overview.png.\nImage: screen Overview at 0.77x (1109x1014 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955906687-43g64j.png] [+1 image]
 
 ![seen 04-render.png](seen/04-render.png)
 

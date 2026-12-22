@@ -15,7 +15,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 323,
-    "result_head": "Send 393x852: 0 errors, 0 warnings, no defects\nImage: screen Send at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954835671-tjcoqv.png]"
+    "result_head": "Send 393x852: 0 errors, 0 warnings, no defects\nImage: screen Send at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954835671-tjcoqv.png]"
   },
   {
     "id": "toolu_01GkxQDqRvSfK1Hv63PfVGNn",
@@ -33,7 +33,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 397,
-    "result_head": "Send 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-send.png.\nImage: screen Send at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954841371-mq6hgp.png]"
+    "result_head": "Send 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-send.png.\nImage: screen Send at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954841371-mq6hgp.png]"
   },
   {
     "id": "toolu_01StDQmhxB95RLgKLaoE2zcA",
@@ -42,7 +42,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 488,
-    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nInsights 393x852: 0 errors, 0 warnings, no defects\nSend 393x852: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.87x (1291x893 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954841700-1gvlwu.png]"
+    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nInsights 393x852: 0 errors, 0 warnings, no defects\nSend 393x852: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.87x (1291x893 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954841700-1gvlwu.png]"
   },
   {
     "id": "toolu_01KLNFiHFkDVDumTtxF35EBA",

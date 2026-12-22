@@ -39,6 +39,7 @@ function copyFonts() {
   const out = join(dist, 'fonts');
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(src)) if (/\.(ttf|otf|woff2|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
+  cpSync(join(src, 'licenses'), join(out, 'licenses'), { recursive: true });
 }
 
 function copyLibrary() {
@@ -52,7 +53,13 @@ function copyLibrary() {
 function copyIcons() {
   const out = join(dist, 'icons');
   mkdirSync(out, { recursive: true });
-  for (const f of ['phosphor.z', 'LICENSE-phosphor.txt']) cpSync(join(repo, 'assets', 'icons', f), join(out, f));
+  for (const f of ['phosphor.z', 'LICENSE-phosphor.txt', 'LICENSE-lucide.txt']) cpSync(join(repo, 'assets', 'icons', f), join(out, f));
+}
+
+function copyLicenses() {
+  const out = join(dist, 'licenses');
+  mkdirSync(out, { recursive: true });
+  for (const name of ['preact', '@preact/signals', '@preact/signals-core']) cpSync(join(here, 'node_modules', name, 'LICENSE'), join(out, `${name.replace(/^@/, '').replace('/', '-')}.txt`));
 }
 
 async function copyWasm() {
@@ -81,6 +88,7 @@ copyDemos();
 copyFonts();
 copyLibrary();
 copyIcons();
+copyLicenses();
 await copyWasm();
 
 const opts = {

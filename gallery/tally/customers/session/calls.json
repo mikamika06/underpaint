@@ -33,7 +33,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 470,
-    "result_head": "Customers 1440x968: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x1936 px, no defect boxes) to tally-customers.png.\nImage: screen Customers at 0.90x (1296x872 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955982302-sgh5vm.png]"
+    "result_head": "Customers 1440x968: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x1936 px, no defect boxes) to tally-customers.png.\nImage: screen Customers at 0.90x (1296x872 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797955982302-sgh5vm.png]"
   },
   {
     "id": "toolu_01PEdtoAMfDQ3qWhfpE1ZqZC",

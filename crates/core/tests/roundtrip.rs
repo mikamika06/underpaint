@@ -11,7 +11,7 @@ fn up_files(dir: &Path, out: &mut Vec<PathBuf>) {
         let p = e.path();
         let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
         if p.is_dir() {
-            if !matches!(name, "target" | "node_modules" | ".git" | "dist" | ".box-out") {
+            if !matches!(name, "target" | "node_modules" | ".git" | "dist" | "out") {
                 up_files(&p, out);
             }
         } else if name.ends_with(".up") {
