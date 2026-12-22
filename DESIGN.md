@@ -450,6 +450,7 @@ Share of pixels that differ by more than 10 % from the canvas render, in percent
 | 08-semantic | 0.47 | 0.30 | 0.47 | 0.30 |
 | 09-grid | 0.26 | 0.11 | 0.26 | 0.11 |
 | 10-free | 0.08 | 0.03 | 0.08 | 0.03 |
+| 11-phosphor | 0.21 | 0.07 | 0.21 | 0.07 |
 | 20-banking-home | 0.41 | 0.28 | 0.41 | 0.28 |
 | 21-music-player | 0.37 | 0.21 | 0.37 | 0.21 |
 | 22-dashboard | 0.18 | 0.12 | 0.18 | 0.12 |

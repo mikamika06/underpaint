@@ -175,25 +175,30 @@ pub fn rich_text(e: &crate::model::El) -> String {
 }
 
 pub struct Icons {
-    pub used: BTreeMap<String, String>,
+    pub used: BTreeMap<String, (String, String)>,
 }
 
 impl Icons {
     pub fn component(&mut self, name: &str) -> Option<String> {
         let icon = crate::icons::resolve(name)?;
         let comp = format!("Icon{}", pascal(&icon.name));
-        self.used.insert(comp.clone(), icon.svg.clone());
+        let attrs = if icon.outline {
+            "viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth={2} strokeLinecap=\"round\" strokeLinejoin=\"round\"".to_string()
+        } else {
+            format!("viewBox=\"0 0 {v} {v}\" fill=\"currentColor\" stroke=\"none\"", v = num(icon.view))
+        };
+        self.used.insert(comp.clone(), (attrs, icon.svg.clone()));
         Some(comp)
     }
 
     fn file(&self) -> String {
         let mut out = String::from("import type { SVGProps } from \"react\";\n\ntype IconProps = SVGProps<SVGSVGElement>;\n");
-        for (comp, svg) in &self.used {
+        for (comp, (attrs, svg)) in &self.used {
             let body = svg.replace("/><", " />\n      <").replace("\"/>", "\" />");
             let _ = write!(
                 out,
-                "\nexport function {}(props: IconProps) {{\n  return (\n    <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth={{2}} strokeLinecap=\"round\" strokeLinejoin=\"round\" aria-hidden=\"true\" {{...props}}>\n      {}\n    </svg>\n  );\n}}\n",
-                comp, body
+                "\nexport function {}(props: IconProps) {{\n  return (\n    <svg {} aria-hidden=\"true\" {{...props}}>\n      {}\n    </svg>\n  );\n}}\n",
+                comp, attrs, body
             );
         }
         out

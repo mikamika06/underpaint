@@ -42,3 +42,12 @@ fn grid_and_free_frames_export_css_grid_and_constraints() {
     assert!(css.contains("left: calc(50% - 20px)"));
     assert!(css.contains("left: 10%") && css.contains("width: 20%"));
 }
+
+#[test]
+fn phosphor_icons_keep_their_viewbox_and_fill() {
+    let src = "screen S w=100 h=100\n  icon p \"ph:pause-fill\" size=32\n";
+    let react = files(src, Target::React);
+    assert!(text(&react, "src/icons.tsx").contains("viewBox=\"0 0 256 256\" fill=\"currentColor\""));
+    let html = files(src, Target::Html);
+    assert!(text(&html, "S/index.html").contains("viewBox=\"0 0 256 256\" fill=\"currentColor\""));
+}
