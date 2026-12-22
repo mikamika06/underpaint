@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 use underpaint_core::image::{b64_encode, encode_png};
 use underpaint_core::tiny_skia;
-use underpaint_core::{checks, diff, icons, layout_json, patch, Engine, Loaded, Rect, Report, Scene};
+use underpaint_core::{checks, diff, icons, layout_json, Engine, Loaded, Rect, Report, Scene};
 
 pub const MODERN: &str = "2026-07-28";
 pub const LEGACY: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -75,7 +75,7 @@ pub fn tools() -> Value {
         tool(
             "patch",
             "Edit a document",
-            "Edits a .up file in place by node path, then re-checks it: returns what changed, which defects were fixed, which are new, and the image of the edited screens. ops run in order: {\"op\":\"set\",\"path\":P,\"props\":{\"w\":120,\"fill\":\"#111\"}} (props.text sets a text's content); {\"op\":\"unset\",\"path\":P,\"props\":[\"shadow\"]}; {\"op\":\"text\",\"path\":P,\"text\":\"New\"}; {\"op\":\"remove\",\"path\":P}; {\"op\":\"insert\",\"parent\":P,\"index\":0,\"source\":\".up lines\"} (index -1 appends); {\"op\":\"token\",\"name\":\"accent\",\"value\":\"#5B5BD6\"}; {\"op\":\"replace\",\"find\":\"exact text\",\"with\":\"new text\"} (must match once; the only op that works while the file does not parse). A path is Screen/name/name as in the defect list; an unnamed node is its kind, numbered when siblings share it: Home/list/row[2]. Inside a component instance, set inner layers by path too (Home/pay/label).",
+            "Edits a .up file in place, then re-checks it: returns what changed, which defects were fixed, which are new, and the image of the edited screens. ops run in order, all or none: {\"op\":\"set\",\"path\":P,\"props\":{\"w\":120,\"fill\":\"#111\",\"shadow\":null}} (null removes a prop); {\"op\":\"text\",\"path\":P,\"value\":\"New\"}; {\"op\":\"insert\",\"parent\":P,\"index\":0,\"source\":\".up lines\"} (no index appends); {\"op\":\"delete\",\"path\":P}; {\"op\":\"move\",\"path\":P,\"parent\":P2,\"index\":0}; {\"op\":\"rename\",\"path\":P,\"name\":\"title\"}; {\"op\":\"token\",\"name\":\"accent\",\"value\":\"#5B5BD6\"}; {\"op\":\"replace\",\"find\":\"exact text\",\"with\":\"new text\"} (must match once; works even while the file does not parse). A path is Screen/name/name as in the defect list; an unnamed node is its kind, numbered when siblings share it: Home/list/row[2]. Inside a component instance, set inner layers by path too (Home/pay/label).",
             json!({
                 "path": path,
                 "ops": {"type": "array", "items": {"type": "object"}, "description": "Edits, applied in order; all or none."},
@@ -92,6 +92,7 @@ pub fn tools() -> Value {
                 "path": path,
                 "text": {"type": "string", "description": "Draw this .up source instead of a file; nothing is saved."},
                 "screen": screen,
+                "page": {"type": "string", "description": "Draw this page of the file as a board (default: the first page)."},
                 "node": {"type": "string", "description": "Zoom into this node (a path from the defect list)."},
                 "overlay": {"type": "boolean", "description": "Box defects in red on the returned image (default true)."},
                 "scale": {"type": "number", "description": "Pixel density wanted (default 2); lowered to fit the image limit."},
@@ -412,7 +413,7 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
     let eng = &ctx.eng;
     let base = doc::base_of(&file);
     let before: Option<Vec<Scene>> = doc::parse_all(eng, &src, &base).ok().map(|l| doc::scenes(eng, &l, None));
-    let (out_text, log) = match patch::apply(&src, &ops) {
+    let (out_text, log) = match doc::apply_ops(&src, &ops) {
         Ok(r) => r,
         Err(e) => return Out::fail(format!("Nothing was changed. {}", e)),
     };
@@ -489,7 +490,7 @@ fn tool_render(ctx: &Ctx, args: &Value) -> Out {
         Err(o) => return o,
     };
     let scenes = doc::scenes(eng, &loaded, arg_num(args, "width"));
-    let list = match doc::pick_screens(&scenes, arg_str(args, "screen")) {
+    let (list, page_note) = match doc::pick_view(&loaded, &scenes, arg_str(args, "page"), arg_str(args, "screen")) {
         Ok(l) => l,
         Err(e) => return Out::fail(e),
     };
@@ -497,6 +498,10 @@ fn tool_render(ctx: &Ctx, args: &Value) -> Out {
     let want = arg_num(args, "scale").unwrap_or(2.0).clamp(0.1, 8.0);
     let reports: Vec<Report> = list.iter().map(|s| eng.check(s)).collect();
     let mut t = String::new();
+    if !page_note.is_empty() {
+        t.push_str(&page_note);
+        t.push('\n');
+    }
     for r in &reports {
         t.push_str(&report_block(r));
     }

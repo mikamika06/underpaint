@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 use std::time::Instant;
-use underpaint_core::{checks, diff, icons, layout_json, patch, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
+use underpaint_core::{checks, diff, icons, layout_json, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
 
 const HELP: &str = "underpaint: Figma for AI agents. An agent writes screens in the .up format, underpaint draws them,
 lists every defect with a fix, and a human opens the same file in the editor.
@@ -144,7 +144,7 @@ fn cmd_render(a: &Args) {
     let all = doc::scenes(&eng, &loaded, a.num("--width"));
     let scale = a.num("--scale").unwrap_or(2.0);
     if a.has("--page") || a.has("--board") {
-        let pages = doc::pages(&all);
+        let pages = doc::pages(&loaded, &all);
         let page = doc::pick_page(&pages, a.get(&["--page"])).unwrap_or_else(|e| die(&e, 2));
         let chosen = doc::pick_screens(&all, a.get(&["--screen"])).unwrap_or_else(|e| die(&e, 2));
         let list: Vec<&Scene> = page.screens.iter().map(|&i| &all[i]).filter(|s| chosen.iter().any(|c| std::ptr::eq(*c, *s))).collect();
@@ -313,7 +313,7 @@ fn cmd_patch(a: &Args) {
         o @ serde_json::Value::Object(_) => vec![o],
         _ => die("ops must be a JSON object or array", 2),
     };
-    let (out, log) = patch::apply(&src, &ops).unwrap_or_else(|e| die(&e, 2));
+    let (out, log) = doc::apply_ops(&src, &ops).unwrap_or_else(|e| die(&e, 2));
     if a.has("--dry-run") {
         print!("{}", out);
         return;

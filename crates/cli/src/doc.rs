@@ -119,8 +119,59 @@ pub fn scenes(eng: &Engine, loaded: &Loaded, width: Option<f32>) -> Vec<Scene> {
         .collect()
 }
 
-pub fn pages(scenes: &[Scene]) -> Vec<Page> {
-    vec![Page { name: "Page 1".into(), screens: (0..scenes.len()).collect() }]
+pub fn pages(loaded: &Loaded, scenes: &[Scene]) -> Vec<Page> {
+    let mut out = Vec::new();
+    let mut used = vec![false; scenes.len()];
+    for p in &loaded.doc.pages {
+        let mut screens = Vec::new();
+        for f in &p.children {
+            let Some(name) = f.name.as_deref() else { continue };
+            if let Some(i) = scenes.iter().enumerate().position(|(i, s)| !used[i] && s.name == name) {
+                used[i] = true;
+                screens.push(i);
+            }
+        }
+        out.push(Page { name: p.name.clone(), screens });
+    }
+    let rest: Vec<usize> = (0..scenes.len()).filter(|i| !used[*i]).collect();
+    if !rest.is_empty() {
+        match out.first_mut() {
+            Some(first) => first.screens.extend(rest),
+            None => out.push(Page { name: "Page 1".into(), screens: rest }),
+        }
+    }
+    out.retain(|p| !p.screens.is_empty());
+    out
+}
+
+pub fn pick_view<'a>(loaded: &Loaded, scenes: &'a [Scene], page: Option<&str>, screens: Option<&str>) -> Result<(Vec<&'a Scene>, String), String> {
+    let pages = pages(loaded, scenes);
+    let page = page.filter(|p| !p.is_empty());
+    let screens = screens.filter(|s| !s.is_empty());
+    if screens.is_some() && page.is_none() {
+        return Ok((pick_screens(scenes, screens)?, String::new()));
+    }
+    let pg = pick_page(&pages, page)?;
+    let mut list: Vec<&Scene> = pg.screens.iter().map(|&i| &scenes[i]).collect();
+    if screens.is_some() {
+        let chosen = pick_screens(scenes, screens)?;
+        list.retain(|s| chosen.iter().any(|c| std::ptr::eq(*c, *s)));
+    }
+    if list.is_empty() {
+        return Err(format!("page {} has none of those screens", pg.name));
+    }
+    let note = if pages.len() > 1 {
+        format!(
+            "Page {} ({} of {} pages: {}).",
+            pg.name,
+            pages.iter().position(|p| std::ptr::eq(p, pg)).unwrap_or(0) + 1,
+            pages.len(),
+            pages.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
+        )
+    } else {
+        String::new()
+    };
+    Ok((list, note))
 }
 
 pub fn pick_page<'a>(pages: &'a [Page], name: Option<&str>) -> Result<&'a Page, String> {
@@ -283,4 +334,54 @@ pub fn report_line(r: &Report) -> String {
         w,
         if w == 1 { "" } else { "s" }
     )
+}
+
+pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<String>), String> {
+    let mut text = src.to_string();
+    let mut log = Vec::new();
+    for (i, op) in ops.iter().enumerate() {
+        let kind = op.get("op").and_then(|v| v.as_str()).unwrap_or("");
+        let at = |m: String| format!("op {} ({}): {}", i + 1, if kind.is_empty() { "?" } else { kind }, m);
+        if kind == "replace" {
+            let find = op.get("find").and_then(|v| v.as_str()).unwrap_or("");
+            let with = op.get("with").or_else(|| op.get("replace")).and_then(|v| v.as_str());
+            if let (false, Some(with)) = (find.is_empty(), with) {
+                let n = text.matches(find).count();
+                if n == 1 {
+                    text = text.replacen(find, with, 1);
+                    log.push(format!("replaced {:?}", short(find)));
+                    continue;
+                }
+                if n > 1 {
+                    return Err(at(format!("\"find\" matched {} times; include more of the surrounding text so it matches once", n)));
+                }
+            }
+        }
+        let mut d = underpaint_core::ast::parse(&text).map_err(|e| at(format!("the file does not parse at line {}: {}; fix it with replace first", e.line, e.msg)))?;
+        let paths_before: Vec<(u32, String)> = d.all_ids().into_iter().filter_map(|id| d.path_of(id).map(|p| (id, p))).collect();
+        let applied = underpaint_core::ops::apply(&mut d, std::slice::from_ref(op)).map_err(|errs| at(errs.iter().map(|e| e.msg.clone()).collect::<Vec<_>>().join("; ")))?;
+        let name = |id: u32| d.path_of(id).or_else(|| paths_before.iter().find(|(i, _)| *i == id).map(|(_, p)| p.clone())).unwrap_or_else(|| format!("#{}", id));
+        let mut parts = Vec::new();
+        if !applied.changed.is_empty() {
+            parts.push(format!("changed {}", applied.changed.iter().map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
+        }
+        if !applied.created.is_empty() {
+            parts.push(format!("added {}", applied.created.iter().take(6).map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
+        }
+        if !applied.removed.is_empty() {
+            parts.push(format!("removed {} node(s)", applied.removed.len()));
+        }
+        log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
+        text = underpaint_core::ast::print_doc(&d);
+    }
+    Ok((text, log))
+}
+
+fn short(s: &str) -> String {
+    let one: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if one.chars().count() > 60 {
+        format!("{}...", one.chars().take(57).collect::<String>())
+    } else {
+        one
+    }
 }

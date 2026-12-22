@@ -475,3 +475,33 @@ fn figma_import_maps_layout_components_and_paint() {
         assert!(up.contains(want), "missing {:?} in\n{}", want, up);
     }
 }
+
+#[test]
+fn pages_pick_their_own_screens_and_patch_uses_core_ops() {
+    let dir = scratch("pages");
+    let f = dir.join("two.up");
+    std::fs::write(
+        &f,
+        "page \"Mobile\"\n  screen A w=200 h=100 fill=#FFFFFF\n    text title \"One\" size=14\n\npage \"Desktop\"\n  screen B w=400 h=100 fill=#FFFFFF\n    text title \"Two\" size=14\n  screen C w=300 h=100 fill=#FFFFFF\n    text title \"Three\" size=14\n",
+    )
+    .unwrap();
+    let out = dir.join("desk.png");
+    let o = run(&["render", f.to_str().unwrap(), "--page", "Desktop", "--scale", "1", "-o", out.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let png = std::fs::read(&out).unwrap();
+    let w = u32::from_be_bytes([png[16], png[17], png[18], png[19]]);
+    assert_eq!(w, 72 * 2 + 400 + 300 + 80);
+    let ops = dir.join("ops.json");
+    std::fs::write(
+        &ops,
+        r#"[{"op":"set","path":"B/title","props":{"size":20,"weight":600}},{"op":"rename","path":"C/title","name":"heading"},{"op":"replace","find":"\"One\"","with":"\"Uno\""}]"#,
+    )
+    .unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let text = std::fs::read_to_string(&f).unwrap();
+    assert!(text.contains("text title \"Two\" size=20 weight=600"), "{}", text);
+    assert!(text.contains("text heading \"Three\""), "{}", text);
+    assert!(text.contains("\"Uno\""), "{}", text);
+    assert!(text.contains("page \"Desktop\""), "{}", text);
+}
