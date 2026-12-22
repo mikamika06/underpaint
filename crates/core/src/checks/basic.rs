@@ -20,6 +20,7 @@ pub(crate) fn check_syntax(c: &mut Ctx) {
             ratio: None,
             needed: None,
             tag: "syntax".into(),
+            marks: Vec::new(),
         });
     }
 }

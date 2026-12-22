@@ -1,8 +1,18 @@
 mod access;
+mod align;
+mod balance;
 mod basic;
+mod context;
 mod contrast;
+mod hierarchy;
+mod measure;
 mod overlap;
 mod overlay;
+mod palette;
+mod responsive;
+mod rhythm;
+mod safe_area;
+mod scale;
 mod spacing;
 
 use crate::layout::{line_x, Rect, Scene};
@@ -12,6 +22,7 @@ use crate::value::{fmt_px, Paint};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 
+pub use context::{parse_range, token_kind, Context};
 pub use contrast::background_pixmap;
 pub use overlay::{content_rects, draw_overlay};
 
@@ -45,6 +56,25 @@ pub struct Defect {
     pub ratio: Option<f32>,
     pub needed: Option<f32>,
     pub tag: String,
+    pub marks: Vec<Mark>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Mark {
+    Measure { from: (f32, f32), to: (f32, f32), label: String },
+    Guide { from: (f32, f32), to: (f32, f32) },
+    Ref(Rect),
+}
+
+impl Mark {
+    pub fn to_json(&self) -> Value {
+        let p = |v: (f32, f32)| json!([round1(v.0), round1(v.1)]);
+        match self {
+            Mark::Measure { from, to, label } => json!({"t": "measure", "from": p(*from), "to": p(*to), "label": label}),
+            Mark::Guide { from, to } => json!({"t": "guide", "from": p(*from), "to": p(*to)}),
+            Mark::Ref(r) => json!({"t": "ref", "rect": [round1(r.x), round1(r.y), round1(r.w), round1(r.h)]}),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -70,6 +100,15 @@ pub const CHECKS: &[&str] = &[
     "outside",
     "alt-text",
     "missing-image",
+    "align",
+    "scale",
+    "rhythm",
+    "responsive",
+    "hierarchy",
+    "palette",
+    "measure",
+    "safe-area",
+    "balance",
 ];
 
 impl Report {
@@ -107,6 +146,9 @@ impl Report {
                 if let Some(n) = d.needed {
                     v["needed"] = json!(n);
                 }
+                if !d.marks.is_empty() {
+                    v["marks"] = json!(d.marks.iter().map(|m| m.to_json()).collect::<Vec<_>>());
+                }
                 v
             })
             .collect();
@@ -132,7 +174,7 @@ impl Report {
             if e == 1 { "" } else { "s" },
             w,
             if w == 1 { "" } else { "s" },
-            if e + w == 0 { ", all checks pass" } else { "" }
+            if e + w == 0 { ", 0 defects found" } else { "" }
         ));
         for d in &self.defects {
             out.push_str(&format!(
@@ -168,6 +210,7 @@ pub(crate) fn grid_up(v: f32, grid: f32) -> f32 {
 
 pub(crate) struct Ctx<'a> {
     pub(crate) s: &'a Scene,
+    pub(crate) cx: &'a Context<'a>,
     pub(crate) out: Vec<Defect>,
     pub(crate) reported: HashSet<(usize, &'static str)>,
 }
@@ -196,6 +239,7 @@ impl<'a> Ctx<'a> {
             ratio: None,
             needed: None,
             tag: String::new(),
+            marks: Vec::new(),
         });
         self.out.last_mut()
     }
@@ -313,7 +357,11 @@ pub(crate) fn mode_of(vals: &[f32]) -> Option<(f32, usize)> {
 }
 
 pub fn run(scene: &Scene, engine: &TextEngine, only: Option<&[String]>) -> Report {
-    let mut c = Ctx { s: scene, out: Vec::new(), reported: HashSet::new() };
+    run_with(scene, engine, only, &Context::default())
+}
+
+pub fn run_with(scene: &Scene, engine: &TextEngine, only: Option<&[String]>, cx: &Context) -> Report {
+    let mut c = Ctx { s: scene, cx, out: Vec::new(), reported: HashSet::new() };
     let want = |name: &str| only.map(|o| o.iter().any(|x| x == name)).unwrap_or(true);
     if want("syntax") {
         basic::check_syntax(&mut c);
@@ -345,6 +393,33 @@ pub fn run(scene: &Scene, engine: &TextEngine, only: Option<&[String]>) -> Repor
     if want("outside") {
         basic::check_outside(&mut c);
     }
+    if want("align") {
+        align::check_align(&mut c);
+    }
+    if want("rhythm") {
+        rhythm::check_rhythm(&mut c);
+    }
+    if want("scale") {
+        scale::check_scale(&mut c);
+    }
+    if want("hierarchy") {
+        hierarchy::check_hierarchy(&mut c);
+    }
+    if want("palette") {
+        palette::check_palette(&mut c);
+    }
+    if want("measure") {
+        measure::check_measure(&mut c);
+    }
+    if want("safe-area") {
+        safe_area::check_safe_area(&mut c);
+    }
+    if want("balance") {
+        balance::check_balance(&mut c);
+    }
+    if want("responsive") {
+        responsive::check_responsive(&mut c);
+    }
     if want("alt-text") || want("missing-image") {
         access::check_alt(&mut c);
     }
@@ -369,4 +444,112 @@ pub fn run(scene: &Scene, engine: &TextEngine, only: Option<&[String]>) -> Repor
 
 pub fn paint_used(p: &Option<Paint>) -> bool {
     p.as_ref().map(|x| x.is_visible()).unwrap_or(false)
+}
+
+pub(crate) fn has_paint(s: &Scene, i: usize) -> bool {
+    let e = &s.nodes[i].el;
+    paint_used(&e.fill) || e.stroke.is_some() || !e.shadows.is_empty()
+}
+
+pub(crate) fn has_fill_or_stroke(s: &Scene, i: usize) -> bool {
+    let e = &s.nodes[i].el;
+    paint_used(&e.fill) || e.stroke.is_some()
+}
+
+pub(crate) fn is_text(s: &Scene, i: usize) -> bool {
+    let n = &s.nodes[i];
+    n.el.kind == Kind::Text && n.el.text.as_deref().map(|t| !t.trim().is_empty()).unwrap_or(false) && n.text.is_some()
+}
+
+pub(crate) fn is_content(s: &Scene, i: usize) -> bool {
+    match s.nodes[i].el.kind {
+        Kind::Text => is_text(s, i),
+        Kind::Icon | Kind::Image => true,
+        _ => false,
+    }
+}
+
+pub(crate) fn flow_kids(s: &Scene, p: usize) -> Vec<usize> {
+    s.nodes[p].children.iter().copied().filter(|&k| s.visible(k) && !s.nodes[k].el.abs).collect()
+}
+
+pub(crate) fn leaf_name(path: &str) -> &str {
+    let last = path.rsplit('/').next().unwrap_or(path);
+    last.split('[').next().unwrap_or(last)
+}
+
+pub(crate) fn line_boxes(s: &Scene, i: usize) -> Vec<Rect> {
+    let n = &s.nodes[i];
+    let Some(t) = &n.text else { return vec![] };
+    t.lines
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| !l.glyphs.is_empty())
+        .map(|(li, l)| Rect::new(line_x(n.rect, l.width, n.el.text_align), n.rect.y + li as f32 * t.line_height, l.width, t.line_height))
+        .collect()
+}
+
+pub(crate) fn first_line_centre(s: &Scene, i: usize) -> Option<f32> {
+    let t = s.nodes[i].text.as_ref()?;
+    Some(s.nodes[i].rect.y + t.line_height / 2.0)
+}
+
+pub(crate) fn baseline(s: &Scene, i: usize) -> Option<f32> {
+    let t = s.nodes[i].text.as_ref()?;
+    Some(s.nodes[i].rect.y + t.baseline)
+}
+
+pub(crate) fn content_box(s: &Scene, i: usize) -> Option<Rect> {
+    if !s.visible(i) {
+        return None;
+    }
+    let n = &s.nodes[i];
+    match n.el.kind {
+        Kind::Text if is_text(s, i) => line_boxes(s, i).into_iter().reduce(|a, b| a.union(&b)),
+        Kind::Icon | Kind::Image => Some(n.rect),
+        _ => None,
+    }
+}
+
+pub(crate) fn subtree(s: &Scene, i: usize) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut stack = vec![i];
+    while let Some(k) = stack.pop() {
+        out.push(k);
+        for &c in s.nodes[k].children.iter().rev() {
+            stack.push(c);
+        }
+    }
+    out
+}
+
+pub(crate) fn first_text(s: &Scene, i: usize) -> Option<usize> {
+    subtree(s, i).into_iter().find(|&k| s.visible(k) && is_text(s, k))
+}
+
+pub(crate) fn round_to(v: f32, step: f32) -> f32 {
+    if step <= 0.0 {
+        return v.round();
+    }
+    (v / step).round() * step
+}
+
+pub(crate) fn same(a: f32, b: f32) -> bool {
+    (a - b).abs() < 0.5
+}
+
+pub(crate) fn rel_path<'p>(member: &str, path: &'p str) -> Option<&'p str> {
+    path.strip_prefix(member).and_then(|r| r.strip_prefix('/'))
+}
+
+pub(crate) fn is_chrome(s: &Scene, i: usize) -> bool {
+    let mut cur = Some(i);
+    while let Some(k) = cur {
+        let n = leaf_name(&s.nodes[k].path).to_ascii_lowercase();
+        if n.contains("status") || n.contains("homeindicator") || n.contains("home-indicator") {
+            return true;
+        }
+        cur = s.nodes[k].parent;
+    }
+    false
 }

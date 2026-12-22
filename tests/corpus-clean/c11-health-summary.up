@@ -1,0 +1,157 @@
+// about: health summary in the style of Apple Health with pinned activity, steps, heart rate and sleep cards, mini charts and a three-tab bar
+tokens
+  bg #F2F2F7
+  surface #FFFFFF
+  ink #000000
+  ink.muted #6C6C70
+  ink.faint #0000004D
+  chev #8E8E93
+  tabbar #F9F9F9F0
+  accent #0A66D6
+  move #D70015
+  move.track #D7001522
+  exercise #15803D
+  exercise.track #15803D22
+  stand #0369A1
+  stand.track #0369A122
+  steps #C2410C
+  steps.soft #C2410C47
+  heart #D1004F
+  heart.soft #D1004F40
+  sleep #4F46E5
+  sleep.soft #4F46E547
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  radius.sm 2
+  radius.card 12
+  large 34/40/700
+  metric 28/34/700
+  label 17/24/600
+  small 15/20
+  tab 10/12/500
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component CardHead glyph="flame" title="Activity" tone=$move time="9:38"
+  row w=fill gap=$space.2 align=center
+    icon glyph "{glyph}" size=16 color={tone}
+    text title "{title}" style=$small weight=600 color={tone} w=fill
+    text time "{time}" style=$small color=$ink.muted
+    icon "chevron-right" size=16 sw=2.5 color=$chev
+
+component Ring label="Move" value="486" unit="of 600 kcal" tone=$move track=$move.track bar=72
+  col w=fill gap=$space.1
+    text label "{label}" style=$small weight=600 color={tone}
+    text value "{value}" style=$metric color=$ink
+    text unit "{unit}" style=$small color=$ink.muted
+    row track w=fill h=6 radius=full fill={track}
+      rect fillbar w={bar} h=6 radius=full fill={tone}
+
+component Spark h=24 tone=$steps.soft
+  rect w=6 h={h} radius=$radius.sm fill={tone}
+
+component Tab label="Summary" glyph="heart" ink=$ink.muted
+  col w=fill h=48 gap=2 align=center justify=center role=tab
+    icon glyph "{glyph}" size=24 color={ink}
+    text label "{label}" style=$tab color={ink}
+
+screen Health w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    StatusBar status
+    col content w=fill h=fill px=$space.4 gap=$space.3
+      row header w=fill h=52 align=center justify=between
+        text title "Summary" style=$large color=$ink
+        image me "img/avatar4.jpg" w=36 h=36 radius=full alt="Health profile for Daria Kovalenko"
+      row pinnedhead w=fill h=44 align=center justify=between
+        text "Pinned" style=$label color=$ink
+        row edit h=44 minw=44 align=center justify=end role=button
+          text "Edit" style=$small color=$accent
+      col activity w=fill pad=$space.4 gap=$space.3 radius=$radius.card fill=$surface role=button
+        CardHead activityhead glyph="flame" title="Activity" tone=$move time="9:38"
+        row rings w=fill gap=$space.4
+          Ring move label="Move" value="486" unit="of 600 kcal" tone=$move track=$move.track bar=82
+          Ring exercise label="Exercise" value="24" unit="of 30 min" tone=$exercise track=$exercise.track bar=81
+          Ring stand label="Stand" value="8" unit="of 12 hr" tone=$stand track=$stand.track bar=67
+      col stepscard w=fill pad=$space.4 gap=$space.3 radius=$radius.card fill=$surface role=button
+        CardHead stepshead glyph="activity" title="Steps" tone=$steps time="9:36"
+        row body w=fill align=end justify=between
+          row reading gap=$space.1 align=baseline
+            text "8,412" style=$metric color=$ink
+            text "steps" style=$small weight=600 color=$ink.muted
+          row chart h=40 gap=$space.1 align=end
+            Spark h=8
+            Spark h=4
+            Spark h=4
+            Spark h=12
+            Spark h=28
+            Spark h=20
+            Spark h=16
+            Spark h=36
+            Spark h=24
+            Spark h=12
+            Spark h=32 tone=$steps
+      col heartcard w=fill pad=$space.4 gap=$space.3 radius=$radius.card fill=$surface role=button
+        CardHead hearthead glyph="heart" title="Heart Rate" tone=$heart time="9:20"
+        row body w=fill align=end justify=between
+          row reading gap=$space.1 align=baseline
+            text "62" style=$metric color=$ink
+            text "BPM · resting" style=$small weight=600 color=$ink.muted
+          row chart h=40 gap=$space.1 align=end
+            Spark h=20 tone=$heart.soft
+            Spark h=16 tone=$heart.soft
+            Spark h=24 tone=$heart.soft
+            Spark h=20 tone=$heart.soft
+            Spark h=28 tone=$heart.soft
+            Spark h=36 tone=$heart.soft
+            Spark h=24 tone=$heart.soft
+            Spark h=20 tone=$heart.soft
+            Spark h=16 tone=$heart.soft
+            Spark h=20 tone=$heart.soft
+            Spark h=16 tone=$heart
+      col sleepcard w=fill pad=$space.4 gap=$space.3 radius=$radius.card fill=$surface role=button
+        CardHead sleephead glyph="moon" title="Sleep" tone=$sleep time="7:02"
+        row body w=fill align=end justify=between
+          row reading gap=$space.1 align=baseline
+            text "7" style=$metric color=$ink
+            text "hr" style=$small weight=600 color=$ink.muted
+            text "24" style=$metric color=$ink
+            text "min" style=$small weight=600 color=$ink.muted
+          row chart h=40 gap=$space.1 align=end
+            Spark h=24 tone=$sleep.soft
+            Spark h=36 tone=$sleep.soft
+            Spark h=36 tone=$sleep.soft
+            Spark h=16 tone=$sleep.soft
+            Spark h=24 tone=$sleep.soft
+            Spark h=36 tone=$sleep.soft
+            Spark h=8 tone=$sleep.soft
+            Spark h=24 tone=$sleep.soft
+            Spark h=36 tone=$sleep.soft
+            Spark h=24 tone=$sleep.soft
+            Spark h=16 tone=$sleep
+      row showall w=fill h=52 px=$space.4 gap=$space.2 radius=$radius.card fill=$surface align=center role=button
+        text "Show All Health Data" style=$small weight=600 color=$accent w=fill
+        icon "chevron-right" size=16 sw=2.5 color=$chev
+    col tabbar w=fill pb=34 fill=$tabbar
+      divider
+      row tabs w=fill h=48 px=$space.6
+        Tab summary label="Summary" glyph="heart" ink=$accent
+        Tab sharing label="Sharing" glyph="users"
+        Tab browse label="Browse" glyph="layout-grid"

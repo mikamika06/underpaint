@@ -528,7 +528,7 @@ const KNOWN: &[&str] = &[
     "weight", "font-weight", "lh", "line-height", "leading", "color", "fg", "text-align", "maxlines", "lines",
     "clamp", "tracking", "letter-spacing", "ls", "underline", "strike", "case", "src", "fit", "alt", "icon", "role",
     "label", "aria-label", "overlap", "ignore", "style", "font", "__component", "grid", "target", "tap", "text",
-    "name",
+    "name", "responsive",
 ];
 
 fn to_align(v: &str) -> Result<Align, String> {
@@ -916,7 +916,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "name" => e.name = Some(v.to_string()),
             "__component" => e.component = Some(v.to_string()),
-            "style" | "font" | "grid" | "target" => {}
+            "style" | "font" | "grid" | "target" | "responsive" => {}
             _ => {
                 let _ = n;
             }

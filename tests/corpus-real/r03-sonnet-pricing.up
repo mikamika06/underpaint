@@ -1,0 +1,260 @@
+// about: Sonnet's desktop pricing page from agent run b (the best-looking run; the taller highlighted plan is intended)
+tokens
+  bg #FFFFFF
+  soft #F7F7FB
+  ink #14142B
+  body #4B4B63
+  muted #66667E
+  line #E6E6EF
+  primary #4F46E5
+  tint #EEF0FF
+  night #17163A
+  nightline #34335E
+  nightbody #C9C8E6
+  ok #15803D
+  h1 52/60/700
+  h2 32/40/700
+
+component Button label="Button" bg=$bg fg=$ink edge=$line
+  row h=48 px=20 gap=8 radius=10 fill={bg} stroke={edge} align=center justify=center role=button
+    text label "{label}" size=15 lh=20 weight=600 color={fg}
+
+component Feature label="Feature" fg=$body mark=$primary
+  row w=fill gap=12 align=start
+    icon "check" size=20 color={mark} sw=2.25
+    text label "{label}" size=15 lh=20 color={fg} w=fill
+
+component NavLink label="Link" fg=$body
+  row h=44 px=12 align=center role=link
+    text "{label}" size=15 lh=20 weight=500 color={fg}
+
+component FootLink label="Link"
+  row h=44 minw=44 align=center justify=center role=link
+    text "{label}" size=14 lh=20 color=$muted
+
+screen Pricing w=1440 h=hug fill=$bg
+  col page w=1440
+    row nav w=fill h=76 px=120 align=center justify=between
+      row brand gap=8 align=center
+        stack mark w=32 h=32 radius=9 fill=$primary align=center justify=center
+          icon "compass" size=20 color=white
+        text "Tideline" size=20 lh=28 weight=700 color=$ink
+      row links gap=8
+        NavLink "Product"
+        NavLink "Solutions"
+        NavLink "Customers"
+        NavLink "Docs"
+        NavLink "Pricing" fg=$primary
+      row actions gap=12 align=center
+        NavLink "Sign in"
+        Button "Start free" h=44 bg=$night fg=#FFFFFF edge=$night
+    divider w=fill color=$line
+    col hero w=fill pt=64 pb=40 gap=16 align=center fill=$soft
+      text eyebrow "PRICING" size=13 lh=16 weight=700 tracking=1.5 color=$primary
+      text title "Plans that grow with your team" style=$h1 tracking=-1 color=$ink
+      text sub "Start free, upgrade when you need more. Every paid plan includes a 14-day trial, no card required." size=18 lh=28 color=$body
+      row toggle pad=4 gap=4 radius=14 fill=$bg stroke=$line align=center
+        row monthly h=44 px=20 radius=10 align=center role=tab
+          text "Monthly" size=14 lh=20 weight=600 color=$body
+        row annual h=44 pl=20 pr=8 gap=12 radius=10 fill=$night align=center role=tab
+          text "Annual" size=14 lh=20 weight=600 color=#FFFFFF
+          row save h=28 px=8 radius=8 fill=#DCFCE7 align=center
+            text "Save 20%" size=12 lh=16 weight=700 color=#166534
+    row plans w=fill px=120 pt=24 pb=48 gap=24 align=center fill=$soft
+      col starter w=fill px=32 py=32 gap=24 radius=20 fill=$bg stroke=$line shadow=0,4,16,#14142B0A
+        col intro w=fill gap=8
+          row head w=fill h=28 align=center justify=between
+            text name "Starter" size=20 lh=28 weight=700 color=$ink
+          text desc "For individuals and small teams trying out Tideline." size=15 lh=24 color=$body w=fill
+        col pricing w=fill gap=4
+          row amount gap=8 align=baseline
+            text price "$0" size=52 lh=64 weight=700 tracking=-1.5 color=$ink
+            text unit "per month" size=15 lh=20 color=$muted
+          text note "Free forever for up to 5 members" size=13 lh=20 color=$muted
+        Button cta "Get started free" w=fill edge=#C9C9DA
+        divider w=fill color=$line
+        col features w=fill gap=16
+          text head "Includes:" size=14 lh=20 weight=600 color=$ink
+          Feature "Up to 3 active projects"
+          Feature "Kanban and list views"
+          Feature "1 GB file storage"
+          Feature "100 automation runs a month"
+          Feature "Community support"
+          Feature "7-day activity history"
+      col pro w=fill px=32 py=48 gap=24 radius=20 fill=$night stroke=2,$primary shadow=0,16,32,-8,#17163A4D
+        col intro w=fill gap=8
+          row head w=fill h=28 align=center justify=between
+            text name "Pro" size=20 lh=28 weight=700 color=#FFFFFF
+            row badge h=28 px=12 radius=full fill=$primary align=center
+              text "Most popular" size=12 lh=16 weight=700 color=#FFFFFF
+          text desc "For growing teams that ship on a regular schedule." size=15 lh=24 color=$nightbody w=fill
+        col pricing w=fill gap=4
+          row amount gap=8 align=baseline
+            text price "$16" size=52 lh=64 weight=700 tracking=-1.5 color=#FFFFFF
+            text unit "per user / month" size=15 lh=20 color=$nightbody
+          text note "Billed annually, or $20 month to month" size=13 lh=20 color=$nightbody
+        Button cta "Start 14-day free trial" w=fill bg=$primary fg=#FFFFFF edge=$primary
+        divider w=fill color=$nightline
+        col features w=fill gap=16
+          text head "Everything in Starter, plus:" size=14 lh=20 weight=600 color=#FFFFFF
+          Feature "Unlimited projects" fg=$nightbody mark=#A5B4FC
+          Feature "Timeline and workload views" fg=$nightbody mark=#A5B4FC
+          Feature "100 GB file storage" fg=$nightbody mark=#A5B4FC
+          Feature "10,000 automation runs a month" fg=$nightbody mark=#A5B4FC
+          Feature "GitHub, Slack and Figma sync" fg=$nightbody mark=#A5B4FC
+          Feature "Priority email support" fg=$nightbody mark=#A5B4FC
+      col business w=fill px=32 py=32 gap=24 radius=20 fill=$bg stroke=$line shadow=0,4,16,#14142B0A
+        col intro w=fill gap=8
+          row head w=fill h=28 align=center justify=between
+            text name "Business" size=20 lh=28 weight=700 color=$ink
+          text desc "For organizations that need control and security." size=15 lh=24 color=$body w=fill
+        col pricing w=fill gap=4
+          row amount gap=8 align=baseline
+            text price "$32" size=52 lh=64 weight=700 tracking=-1.5 color=$ink
+            text unit "per user / month" size=15 lh=20 color=$muted
+          text note "Billed annually, or $40 month to month" size=13 lh=20 color=$muted
+        Button cta "Contact sales" w=fill edge=#C9C9DA
+        divider w=fill color=$line
+        col features w=fill gap=16
+          text head "Everything in Pro, plus:" size=14 lh=20 weight=600 color=$ink
+          Feature "SAML SSO and SCIM provisioning"
+          Feature "Advanced roles and permissions"
+          Feature "Audit log with 1-year history"
+          Feature "Unlimited file storage"
+          Feature "Dedicated success manager"
+          Feature "99.9% uptime SLA"
+    col trust w=fill pt=8 pb=56 gap=20 align=center fill=$soft
+      text "Trusted by 4,000+ product teams" size=14 lh=20 weight=500 color=$muted
+      row logos gap=64 align=center
+        row logo0 gap=8 align=center
+          icon "package" size=24 color=$muted
+          text "Northwind" size=20 lh=28 weight=700 color=$muted
+        row logo1 gap=8 align=center
+          icon "sparkles" size=24 color=$muted
+          text "Lumen Labs" size=20 lh=28 weight=700 color=$muted
+        row logo2 gap=8 align=center
+          icon "flame" size=24 color=$muted
+          text "Basecraft" size=20 lh=28 weight=700 color=$muted
+        row logo3 gap=8 align=center
+          icon "zap" size=24 color=$muted
+          text "Orbital" size=20 lh=28 weight=700 color=$muted
+        row logo4 gap=8 align=center
+          icon "leaf" size=24 color=$muted
+          text "Fernway" size=20 lh=28 weight=700 color=$muted
+    col compare w=fill px=120 pt=80 pb=40 gap=32 align=center
+      text "Compare plans" style=$h2 color=$ink
+      col table w=fill
+        row r0 w=fill h=64 align=center
+          text label "Features" w=360 size=16 lh=24 weight=700 color=$ink
+          row c0 w=fill h=fill align=center justify=center
+            text "Starter" size=16 lh=24 weight=700 color=$ink
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            text "Pro" size=16 lh=24 weight=700 color=$ink
+          row c2 w=fill h=fill align=center justify=center
+            text "Business" size=16 lh=24 weight=700 color=$ink
+        divider w=fill color=$line
+        row r1 w=fill h=52 align=center
+          text label "Members" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            text "Up to 5" size=15 lh=24 weight=500 color=$ink
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            text "Unlimited" size=15 lh=24 weight=500 color=$ink
+          row c2 w=fill h=fill align=center justify=center
+            text "Unlimited" size=15 lh=24 weight=500 color=$ink
+        divider w=fill color=$line
+        row r2 w=fill h=52 align=center
+          text label "Active projects" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            text "3" size=15 lh=24 weight=500 color=$ink
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            text "Unlimited" size=15 lh=24 weight=500 color=$ink
+          row c2 w=fill h=fill align=center justify=center
+            text "Unlimited" size=15 lh=24 weight=500 color=$ink
+        divider w=fill color=$line
+        row r3 w=fill h=52 align=center
+          text label "Timeline view" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            icon "minus" size=20 color=#7A7A94
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            icon "check" size=20 color=$primary sw=2.25
+          row c2 w=fill h=fill align=center justify=center
+            icon "check" size=20 color=$primary sw=2.25
+        divider w=fill color=$line
+        row r4 w=fill h=52 align=center
+          text label "Automation runs per month" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            text "100" size=15 lh=24 weight=500 color=$ink
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            text "10,000" size=15 lh=24 weight=500 color=$ink
+          row c2 w=fill h=fill align=center justify=center
+            text "50,000" size=15 lh=24 weight=500 color=$ink
+        divider w=fill color=$line
+        row r5 w=fill h=52 align=center
+          text label "Integrations" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            icon "minus" size=20 color=#7A7A94
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            icon "check" size=20 color=$primary sw=2.25
+          row c2 w=fill h=fill align=center justify=center
+            icon "check" size=20 color=$primary sw=2.25
+        divider w=fill color=$line
+        row r6 w=fill h=52 align=center
+          text label "SAML SSO and SCIM" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            icon "minus" size=20 color=#7A7A94
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            icon "minus" size=20 color=#7A7A94
+          row c2 w=fill h=fill align=center justify=center
+            icon "check" size=20 color=$primary sw=2.25
+        divider w=fill color=$line
+        row r7 w=fill h=52 align=center
+          text label "Audit log" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            icon "minus" size=20 color=#7A7A94
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            icon "minus" size=20 color=#7A7A94
+          row c2 w=fill h=fill align=center justify=center
+            icon "check" size=20 color=$primary sw=2.25
+        divider w=fill color=$line
+        row r8 w=fill h=52 align=center
+          text label "Uptime SLA" w=360 size=15 lh=24 weight=400 color=$body
+          row c0 w=fill h=fill align=center justify=center
+            icon "minus" size=20 color=#7A7A94
+          row c1 w=fill h=fill align=center justify=center fill=$tint
+            icon "minus" size=20 color=#7A7A94
+          row c2 w=fill h=fill align=center justify=center
+            text "99.9%" size=15 lh=24 weight=500 color=$ink
+        divider w=fill color=$line
+    col faq w=fill px=120 pt=48 pb=80 gap=32 align=center
+      text "Frequently asked questions" style=$h2 color=$ink
+      row cols w=fill gap=48 align=start
+        col col0 w=fill gap=32
+          col q0 w=fill gap=8
+            text "Can I change plans later?" size=17 lh=24 weight=600 color=$ink w=fill
+            text "Yes. Upgrade or downgrade at any time. We prorate the difference on your next invoice." size=15 lh=24 color=$body w=fill
+          col q1 w=fill gap=8
+            text "What happens after the trial?" size=17 lh=24 weight=600 color=$ink w=fill
+            text "Your workspace moves to Starter unless you add a payment method. Nothing is deleted." size=15 lh=24 color=$body w=fill
+        col col1 w=fill gap=32
+          col q0 w=fill gap=8
+            text "Who counts as a user?" size=17 lh=24 weight=600 color=$ink w=fill
+            text "Anyone who can create or edit work. Guests who only view and comment are free." size=15 lh=24 color=$body w=fill
+          col q1 w=fill gap=8
+            text "Do you offer discounts?" size=17 lh=24 weight=600 color=$ink w=fill
+            text "Nonprofits and education teams get 50% off Pro and Business after a quick verification." size=15 lh=24 color=$body w=fill
+    col closing w=fill px=120 pb=64
+      row band w=fill pad=48 radius=20 fill=$night align=center justify=between
+        col copy gap=8
+          text "Still deciding?" size=28 lh=36 weight=700 color=#FFFFFF
+          text "Talk to our team and we will help you pick the right plan." size=16 lh=24 color=$nightbody
+        row btns gap=12
+          Button "Book a demo" bg=$night fg=#FFFFFF edge=#6D6C99
+          Button "Start free" bg=#FFFFFF edge=#FFFFFF
+    divider w=fill color=$line
+    row footer w=fill h=80 px=120 align=center justify=between
+      text "© 2026 Tideline, Inc." size=14 lh=20 color=$muted
+      row legal gap=32
+        FootLink "Privacy"
+        FootLink "Terms"
+        FootLink "Security"
+        FootLink "Status"

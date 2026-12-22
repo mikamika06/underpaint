@@ -87,6 +87,24 @@ impl Engine {
         checks::run(scene, &self.text, None)
     }
 
+    pub fn check_loaded(&self, loaded: &Loaded, scene: &Scene, only: Option<&[String]>) -> Report {
+        let screens = model::resolve(&loaded.doc);
+        let screen = screens.iter().find(|s| s.name == scene.name);
+        let props: Vec<(String, String)> = loaded.doc.screens.iter().find(|n| n.name.as_deref().unwrap_or("screen") == scene.name).map(|n| n.props.clone()).unwrap_or_default();
+        let base = loaded.base.clone();
+        let loader = move |src: &str| -> Result<Vec<u8>, String> {
+            let p = match &base {
+                Some(b) => b.join(src),
+                None => PathBuf::from(src),
+            };
+            std::fs::read(&p).map_err(|e| format!("{}: {}", src, e))
+        };
+        let ctx = layout::LayoutCtx { text: &self.text, loader: &loader };
+        let relayout = |w: f32| screen.map(|s| layout::layout_at_width(s, &ctx, w));
+        let cx = checks::Context::new(&loaded.doc.tokens, &props).with_relayout(&relayout);
+        checks::run_with(scene, &self.text, only, &cx)
+    }
+
     pub fn fit_scale(&self, scene: &Scene, scale: f32) -> f32 {
         render::fit_scale(scene.w, scene.h, scale)
     }

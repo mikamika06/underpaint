@@ -159,7 +159,7 @@ fn call(eng: &Engine, name: &str, args: &Value) -> Result<Vec<Value>, String> {
             let scenes = eng.scenes(&loaded);
             let s = one_scene(&scenes, args)?;
             let only: Option<Vec<String>> = args.get("only").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect());
-            let r = checks::run(s, &eng.text, only.as_deref());
+            let r = eng.check_loaded(&loaded, s, only.as_deref());
             Ok(vec![text_content(serde_json::to_string_pretty(&r.to_json()).unwrap())])
         }
         "defect" => {
@@ -167,7 +167,7 @@ fn call(eng: &Engine, name: &str, args: &Value) -> Result<Vec<Value>, String> {
             let scenes = eng.scenes(&loaded);
             let s = one_scene(&scenes, args)?;
             let id = args.get("id").and_then(|v| v.as_str()).ok_or("id is required")?;
-            let r = eng.check(s);
+            let r = eng.check_loaded(&loaded, s, None);
             let d = r.defects.iter().find(|d| d.id.eq_ignore_ascii_case(id)).ok_or_else(|| format!("no defect {}; there are {}", id, r.defects.len()))?;
             let one = checks::Report { defects: vec![d.clone()], ..r.clone() };
             let scale = 2.0;

@@ -1,0 +1,216 @@
+// about: SaaS revenue analytics dashboard in the style of Stripe with sidebar, KPI cards, monthly MRR bar chart, plan breakdown and a payments table
+tokens
+  bg #F7F8FA
+  surface #FFFFFF
+  ink #0B1220
+  ink.muted #5A6478
+  line #E4E7EC
+  accent #635BFF
+  accent.soft #EFEEFF
+  accent.ink #4F46E5
+  accent.bar #C7C3FF
+  positive #067647
+  positive.soft #ECFDF3
+  negative #B42318
+  negative.soft #FEF3F2
+  warning #B54708
+  warning.soft #FFFAEB
+  on.accent #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  space.8 32
+  radius.sm 6
+  radius.md 8
+  radius.lg 12
+  kpi 28/36/600
+  h1 24/32/600
+  h2 16/24/600
+  body 14/20
+  caption 12/16/500
+
+component NavItem label="Overview" glyph="house" fill=transparent ink=$ink.muted
+  row w=fill h=36 px=$space.3 gap=$space.3 radius=$radius.md fill={fill} align=center role=link
+    icon glyph "{glyph}" size=16 color={ink}
+    text label "{label}" style=$body weight=500 color={ink}
+
+component Kpi label="Metric" value="0" change="+0%" note="vs November" tint=$positive.soft tone=$positive glyph="trending-up"
+  col w=fill pad=$space.5 gap=$space.3 radius=$radius.lg fill=$surface stroke=$line
+    text label "{label}" style=$body weight=500 color=$ink.muted
+    text value "{value}" style=$kpi color=$ink
+    row foot gap=$space.2 align=center
+      row delta h=24 px=$space.2 gap=$space.1 radius=$radius.sm fill={tint} align=center
+        icon glyph "{glyph}" size=12 color={tone}
+        text pct "{change}" style=$caption color={tone}
+      text note "{note}" style=$caption color=$ink.muted
+
+component GridLine label="$0"
+  row w=fill h=16 gap=$space.3 align=center
+    text label "{label}" style=$caption color=$ink.muted w=44 align=right
+    divider w=fill
+
+component Bar h=100 tone=$accent.bar
+  rect w=fill h={h} radius=4,4,0,0 fill={tone}
+
+component Plan name="Plan" amount="$0" share="0%" bar=100
+  col w=fill gap=$space.2
+    row w=fill align=baseline gap=$space.2
+      text name "{name}" style=$body weight=500 color=$ink w=fill
+      text amount "{amount}" style=$body weight=600 color=$ink
+      text share "{share}" style=$caption color=$ink.muted w=32 align=right
+    row track w=fill h=8 radius=full fill=$accent.soft
+      rect fillbar w={bar} h=8 radius=full fill=$accent
+
+component Payment who="Name" email="" img="img/avatar1.jpg" plan="Team" amount="$0" status="Paid" tint=$positive.soft tone=$positive date="Dec 22"
+  row w=fill h=52 px=$space.5 gap=$space.4 align=center
+    row customer w=fill gap=$space.3 align=center
+      image avatar "{img}" w=28 h=28 radius=full alt="{who}"
+      col
+        text name "{who}" style=$body weight=500 color=$ink
+        text email "{email}" style=$caption color=$ink.muted
+    text plan "{plan}" style=$body color=$ink w=140
+    text amount "{amount}" style=$body weight=500 color=$ink w=120 align=right
+    row statuscell w=140 pl=$space.8
+      row pill h=24 px=$space.2 radius=$radius.sm fill={tint} align=center
+        text status "{status}" style=$caption color={tone}
+    text date "{date}" style=$body color=$ink.muted w=100 align=right
+
+screen Analytics w=1440 h=900 fill=$bg
+  row app w=fill h=fill
+    col sidebar w=248 h=fill pad=$space.4 gap=$space.6 fill=$surface
+      row workspace w=fill h=44 px=$space.2 gap=$space.3 radius=$radius.md align=center role=button
+        row logo w=28 h=28 radius=$radius.sm fill=$accent align=center justify=center
+          icon "zap" size=16 color=$on.accent
+        col org w=fill
+          text "Lumen Cloud" style=$body weight=600 color=$ink
+          text "Production" style=$caption color=$ink.muted
+        icon "chevrons-up-down" size=16 color=$ink.muted
+      row search w=fill h=36 px=$space.3 gap=$space.2 radius=$radius.md fill=$bg stroke=$line align=center role=input
+        icon "search" size=16 color=$ink.muted
+        text "Search" style=$body color=$ink.muted w=fill
+        row kbd h=20 px=$space.1 radius=4 stroke=$line fill=$surface align=center
+          text "⌘K" style=$caption color=$ink.muted
+      col nav w=fill gap=$space.1
+        NavItem home label="Home" glyph="house"
+        NavItem analytics label="Analytics" glyph="chart-column" fill=$accent.soft ink=$accent.ink
+        NavItem payments label="Payments" glyph="credit-card"
+        NavItem customers label="Customers" glyph="users"
+        NavItem subscriptions label="Subscriptions" glyph="refresh-cw"
+        NavItem invoices label="Invoices" glyph="receipt"
+      col workspacenav w=fill gap=$space.1
+        row section w=fill h=28 px=$space.3 align=center
+          text "WORKSPACE" style=$caption color=$ink.muted tracking=0.6
+        NavItem integrations label="Integrations" glyph="layout-grid"
+        NavItem developers label="Developers" glyph="code"
+        NavItem settings label="Settings" glyph="settings"
+      spacer
+      row user w=fill h=44 px=$space.2 gap=$space.3 radius=$radius.md align=center role=button
+        image me "img/avatar2.jpg" w=32 h=32 radius=full alt="Marta Lewandowska"
+        col who w=fill
+          text "Marta Lewandowska" style=$body weight=500 color=$ink
+          text "marta@lumencloud.io" style=$caption color=$ink.muted
+    divider h=fill
+    col main w=fill h=fill pad=$space.8 gap=$space.6
+      row header w=fill align=center justify=between
+        col heading gap=$space.1
+          text title "Revenue analytics" style=$h1 color=$ink
+          text sub "All plans · Updated 2 minutes ago" style=$body color=$ink.muted
+        row actions gap=$space.3 align=center
+          row range h=36 pad=$space.1 gap=$space.1 radius=$radius.md fill=$surface stroke=$line align=center
+            row h=28 px=$space.3 radius=$radius.sm align=center role=tab
+              text "7D" style=$body weight=500 color=$ink.muted
+            row h=28 px=$space.3 radius=$radius.sm align=center role=tab
+              text "30D" style=$body weight=500 color=$ink.muted
+            row h=28 px=$space.3 radius=$radius.sm align=center role=tab
+              text "90D" style=$body weight=500 color=$ink.muted
+            row h=28 px=$space.3 radius=$radius.sm fill=$accent.soft align=center role=tab
+              text "12M" style=$body weight=600 color=$accent.ink
+          row export h=36 px=$space.4 gap=$space.2 radius=$radius.md fill=$surface stroke=$line align=center role=button
+            icon "download" size=16 color=$ink
+            text "Export" style=$body weight=500 color=$ink
+          row create h=36 px=$space.4 gap=$space.2 radius=$radius.md fill=$accent align=center role=button
+            icon "plus" size=16 color=$on.accent
+            text "New report" style=$body weight=600 color=$on.accent
+      row kpis w=fill gap=$space.4
+        Kpi mrr label="Monthly recurring revenue" value="$184,320" change="+8.2%"
+        Kpi subs label="Active subscriptions" value="6,482" change="+3.1%"
+        Kpi churn label="Churn rate" value="1.84%" change="+0.3 pts" tint=$negative.soft tone=$negative
+        Kpi arpu label="Revenue per customer" value="$28.44" change="+4.9%"
+      row middle w=fill gap=$space.4
+        col chart w=fill pad=$space.6 gap=$space.4 radius=$radius.lg fill=$surface stroke=$line
+          row chead w=fill align=center justify=between
+            col gap=$space.1
+              text "MRR by month" style=$h2 color=$ink
+              text "January – December 2026" style=$caption color=$ink.muted
+            row legend gap=$space.4 align=center
+              row gap=$space.2 align=center
+                rect w=8 h=8 radius=2 fill=$accent.bar
+                text "Previous months" style=$caption color=$ink.muted
+              row gap=$space.2 align=center
+                rect w=8 h=8 radius=2 fill=$accent
+                text "December" style=$caption color=$ink.muted
+          stack plot w=fill h=216
+            col grid w=fill h=fill justify=between
+              GridLine label="$200k"
+              GridLine label="$150k"
+              GridLine label="$100k"
+              GridLine label="$50k"
+              GridLine label="$0"
+            row bars w=fill h=fill pl=56 pr=$space.2 pt=$space.2 pb=$space.2 gap=$space.4 align=end
+              Bar h=128
+              Bar h=134
+              Bar h=139
+              Bar h=143
+              Bar h=149
+              Bar h=152
+              Bar h=158
+              Bar h=163
+              Bar h=167
+              Bar h=172
+              Bar h=178
+              Bar h=184 tone=$accent
+          row months w=fill pl=56 pr=$space.2 gap=$space.4
+            text "Jan" style=$caption color=$ink.muted w=fill align=center
+            text "Feb" style=$caption color=$ink.muted w=fill align=center
+            text "Mar" style=$caption color=$ink.muted w=fill align=center
+            text "Apr" style=$caption color=$ink.muted w=fill align=center
+            text "May" style=$caption color=$ink.muted w=fill align=center
+            text "Jun" style=$caption color=$ink.muted w=fill align=center
+            text "Jul" style=$caption color=$ink.muted w=fill align=center
+            text "Aug" style=$caption color=$ink.muted w=fill align=center
+            text "Sep" style=$caption color=$ink.muted w=fill align=center
+            text "Oct" style=$caption color=$ink.muted w=fill align=center
+            text "Nov" style=$caption color=$ink.muted w=fill align=center
+            text "Dec" style=$caption color=$ink w=fill align=center
+        col plans w=360 h=fill pad=$space.6 gap=$space.3 justify=between radius=$radius.lg fill=$surface stroke=$line
+          col gap=$space.1
+            text "Revenue by plan" style=$h2 color=$ink
+            text "Share of December MRR" style=$caption color=$ink.muted
+          Plan enterprise name="Enterprise" amount="$72,410" share="39%" bar=204
+          Plan business name="Business" amount="$58,980" share="32%" bar=168
+          Plan team name="Team" amount="$38,610" share="21%" bar=110
+          Plan starter name="Starter" amount="$14,320" share="8%" bar=42
+          divider
+          row total w=fill align=baseline justify=between
+            text "Total MRR" style=$body weight=500 color=$ink.muted
+            text "$184,320" style=$h2 color=$ink
+      col table w=fill h=fill radius=$radius.lg fill=$surface stroke=$line clip=true
+        row thead w=fill h=56 px=$space.5 align=center justify=between
+          text "Recent payments" style=$h2 color=$ink
+          row viewall h=32 px=$space.3 radius=$radius.md stroke=$line align=center role=link
+            text "View all" style=$body weight=500 color=$ink
+        divider
+        row cols w=fill h=36 px=$space.5 gap=$space.4 align=center fill=$bg
+          text "Customer" style=$caption color=$ink.muted w=fill
+          text "Plan" style=$caption color=$ink.muted w=140
+          text "Amount" style=$caption color=$ink.muted w=120 align=right
+          row w=140 pl=$space.8
+            text "Status" style=$caption color=$ink.muted
+          text "Date" style=$caption color=$ink.muted w=100 align=right
+        divider
+        Payment p1 who="Northwind Traders" email="billing@northwind.com" img="img/avatar1.jpg" plan="Enterprise · Annual" amount="$12,400.00" date="Dec 22, 2026"
+        divider
+        Payment p2 who="Fernhill Studio" email="ops@fernhill.studio" img="img/avatar3.jpg" plan="Business · Monthly" amount="$1,180.00" status="Pending" tint=$warning.soft tone=$warning date="Dec 21, 2026"

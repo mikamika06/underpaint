@@ -1,6 +1,6 @@
 mod mcp;
 
-use underpaint_core::{checks, diff, html, icons, layout_json, patch, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
+use underpaint_core::{diff, html, icons, layout_json, patch, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::exit;
@@ -121,7 +121,7 @@ fn cmd_render(a: &Args) {
     let scale: f32 = a.get(&["--scale"]).and_then(|s| s.parse().ok()).unwrap_or(2.0);
     let multi = list.len() > 1;
     for s in list {
-        let report = if a.has("--overlay") { Some(eng.check(s)) } else { None };
+        let report = if a.has("--overlay") { Some(eng.check_loaded(&loaded, s, None)) } else { None };
         let svg_out = a.get(&["-o", "--out"]).map(|o| o.ends_with(".svg")).unwrap_or(false);
         let out = out_path(&file, a, s, multi, if svg_out { "svg" } else { "png" });
         let t = Instant::now();
@@ -163,7 +163,7 @@ fn cmd_check(a: &Args) {
     let mut reports = Vec::new();
     let multi = list.len() > 1;
     for s in &list {
-        let r = checks::run(s, &eng.text, only.as_deref());
+        let r = eng.check_loaded(&loaded, s, only.as_deref());
         errors += r.errors();
         warnings += r.warnings();
         if let Some(png) = a.get(&["--png"]) {

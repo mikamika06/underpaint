@@ -9,12 +9,24 @@ pub(crate) fn check_grid(c: &mut Ctx) {
         return;
     }
     let mut seen: HashSet<(usize, String, i64)> = HashSet::new();
+    let token_spacing = c.cx.spacing.len() >= 3;
     for i in 1..s.nodes.len() {
         let n = &s.nodes[i];
+        if is_chrome(s, i) {
+            continue;
+        }
+        let leaf_shape = n.el.kind == Kind::Rect && n.children.is_empty();
         let mut bad: Vec<(String, f32)> = Vec::new();
         for (k, v) in &n.el.authored {
             let a = v.abs();
             if a <= 2.0 {
+                continue;
+            }
+            let size_key = matches!(k.as_str(), "w" | "h" | "minw" | "maxw" | "minh" | "maxh");
+            if (leaf_shape && (size_key || matches!(k.as_str(), "x" | "y" | "right" | "bottom"))) || (size_key && a <= 8.0) {
+                continue;
+            }
+            if token_spacing && super::scale::SPACING_KEYS.contains(&k.as_str()) {
                 continue;
             }
             let screen_side = matches!(k.as_str(), "w" | "minw" | "maxw") && (a - s.w).abs() < 0.01 || matches!(k.as_str(), "h" | "minh" | "maxh") && (a - s.h).abs() < 0.01;
@@ -55,7 +67,13 @@ pub(crate) fn check_grid(c: &mut Ctx) {
     }
 }
 
-fn signature(s: &Scene, i: usize) -> String {
+pub(crate) fn signature_kinds(s: &Scene, i: usize) -> String {
+    let n = &s.nodes[i];
+    let kids: Vec<String> = n.children.iter().map(|&k| s.nodes[k].el.kind.as_str().to_string()).collect();
+    format!("{}:{:?}:{}", n.el.kind.as_str(), n.el.dir, kids.join(","))
+}
+
+pub(crate) fn signature(s: &Scene, i: usize) -> String {
     let n = &s.nodes[i];
     let kids: Vec<String> = n.children.iter().map(|&k| s.nodes[k].el.kind.as_str().to_string()).collect();
     format!("{}:{:?}:{}:h{}", n.el.kind.as_str(), n.el.dir, kids.join(","), (n.rect.h - n.el.pad[0] - n.el.pad[2]).round())
@@ -81,7 +99,7 @@ fn compare_group(c: &mut Ctx, g: &[usize], what: &str) {
             continue;
         }
         for (&k, &v) in g.iter().zip(vals.iter()) {
-            if (v - mode).abs() > 0.5 {
+            if (v - mode).abs() > 0.5 && !super::rhythm::emphasised(s, k, g) {
                 let msg = format!("{} uses {} {} px where {} {} use {} px", describe(s, k), pname, fmt_px(v), cnt, what, fmt_px(mode));
                 let key = match *pname {
                     "gap" => "gap".to_string(),

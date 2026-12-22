@@ -18,7 +18,7 @@ fn checks(r: &Report) -> Vec<String> {
 #[test]
 fn clean_screen_has_no_defects() {
     let r = report(
-        "screen A w=390 h=844\n  col page w=fill pad=24 gap=16\n    text title \"Hello\" size=24 weight=700\n    text body \"A paragraph of text that wraps nicely inside the column.\" w=fill\n    row btn h=48 px=16 align=center justify=center fill=#2563EB radius=8 role=button\n      text \"Continue\" color=#FFFFFF weight=600\n",
+        "screen A w=390 h=300\n  col page w=fill pad=24 gap=16\n    text title \"Hello\" size=24 weight=700\n    text body \"A paragraph of text that wraps nicely inside the column.\" w=fill\n    row btn h=48 px=16 align=center justify=center fill=#2563EB radius=8 role=button\n      text \"Continue\" color=#FFFFFF weight=600\n",
     );
     assert!(r.defects.is_empty(), "{:?}", checks(&r));
 }

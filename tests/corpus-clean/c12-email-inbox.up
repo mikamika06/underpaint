@@ -1,0 +1,150 @@
+// about: desktop mail client in the style of Apple Mail and Superhuman with folder sidebar, message list and a reading pane with attachment and quick reply
+tokens
+  bg #FFFFFF
+  side #F6F7F9
+  ink #111318
+  ink.muted #5B606B
+  line #E5E7EB
+  field #F1F2F4
+  accent #2457D6
+  accent.soft #EBF0FD
+  unread #2457D6
+  label.green #16A34A
+  label.amber #D97706
+  label.violet #7C3AED
+  on.accent #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  space.8 32
+  radius.sm 6
+  radius.md 8
+  radius.lg 12
+  h1 22/28/600
+  reading 16/26
+  body 14/20
+  strong 14/20/600
+  meta 12/16
+
+component Folder label="Inbox" glyph="inbox" count="" tone=transparent ink=$ink weight=500
+  row w=fill h=32 px=$space.2 gap=$space.3 radius=$radius.md fill={tone} align=center role=link
+    icon glyph "{glyph}" size=16 color={ink}
+    text label "{label}" style=$body weight={weight} color={ink} w=fill
+    text count "{count}" style=$meta color=$ink.muted
+
+component Tag label="Clients" tone=$label.green
+  row w=fill h=32 px=$space.2 gap=$space.3 align=center role=link
+    row h=16 w=16 align=center justify=center
+      rect w=8 h=8 radius=full fill={tone}
+    text label "{label}" style=$body weight=500 color=$ink
+
+component Mail who="Sender" time="9:41" subject="Subject" preview="Preview" dot=$unread tone=transparent weight=600
+  row w=fill px=$space.4 py=$space.3 gap=$space.2 fill={tone} align=start role=button
+    row mark w=8 h=20 align=center
+      rect w=8 h=8 radius=full fill={dot}
+    col body w=fill gap=2
+      row top w=fill gap=$space.2 align=baseline
+        text sender "{who}" style=$body weight={weight} color=$ink w=fill
+        text time "{time}" style=$meta color=$ink.muted
+      text subject "{subject}" style=$body weight=500 color=$ink
+      text preview "{preview}" style=$body color=$ink.muted w=fill
+
+component Tool glyph="archive" label="Archive"
+  row w=32 h=32 radius=$radius.md align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=18 color=$ink.muted
+
+screen Mail w=1280 h=800 fill=$bg
+  row app w=fill h=fill
+    col sidebar w=240 h=fill px=$space.3 pt=$space.5 pb=$space.4 gap=$space.5 fill=$side
+      row account w=fill h=36 px=$space.2 gap=$space.2 radius=$radius.md align=center role=button
+        image me "img/avatar2.jpg" w=24 h=24 radius=full alt="Marta Lewandowska"
+        text "Marta Lewandowska" style=$strong color=$ink w=fill
+        icon "chevron-down" size=16 color=$ink.muted
+      row compose w=fill h=36 gap=$space.2 radius=$radius.md fill=$accent align=center justify=center role=button
+        icon "square-pen" size=16 color=$on.accent
+        text "New message" style=$strong color=$on.accent
+      col folders w=fill gap=2
+        Folder inbox label="Inbox" glyph="inbox" count="3" tone=$accent.soft ink=$accent weight=600
+        Folder starred label="Starred" glyph="star"
+        Folder snoozed label="Snoozed" glyph="clock"
+        Folder sent label="Sent" glyph="send"
+        Folder drafts label="Drafts" glyph="file-text" count="2"
+        Folder archive label="Archive" glyph="archive"
+        Folder trash label="Trash" glyph="trash"
+      col tags w=fill gap=2
+        row h=24 px=$space.2 align=center
+          text "Labels" style=$meta weight=600 color=$ink.muted
+        Tag clients label="Clients" tone=$label.green
+        Tag finance label="Finance" tone=$label.amber
+        Tag travel label="Travel" tone=$label.violet
+      spacer
+      col storage w=fill px=$space.2 gap=$space.2
+        row track w=fill h=4 radius=full fill=$line
+          rect used w=92 h=4 radius=full fill=$accent
+        text "6.1 GB of 15 GB used" style=$meta color=$ink.muted
+    divider h=fill
+    col list w=380 h=fill
+      col listhead w=fill px=$space.4 pt=$space.5 pb=$space.3 gap=$space.3
+        row w=fill align=baseline justify=between
+          text "Inbox" style=$h1 color=$ink
+          text "3 unread" style=$meta color=$ink.muted
+        row search w=fill h=36 px=$space.3 gap=$space.2 radius=$radius.md fill=$field align=center role=input
+          icon "search" size=16 color=$ink.muted
+          text "Search mail" style=$body color=$ink.muted w=fill
+      divider
+      col messages w=fill h=fill
+        Mail anna who="Anna Kowalczyk" time="9:14" subject="Q1 roadmap: final draft" preview="Attached the version we agreed on Friday." tone=$accent.soft
+        divider
+        Mail air who="Northwind Air" time="8:52" subject="Your trip to Lisbon, 12 March" preview="Check-in opens 23 hours before departure."
+        divider
+        Mail tomas who="Tomás Herrera" time="8:30" subject="Invoice #2026-114" preview="Thanks for the quick turnaround on this."
+        divider
+        Mail figma who="Linnea Berg" time="Yesterday" subject="Checkout flow, round 3" preview="Left comments on the payment step frames." dot=transparent weight=500
+        divider
+        Mail github who="Oleh Savchenko" time="Yesterday" subject="Re: Staging deploy is red" preview="Fixed in #482, the migration ran twice." dot=transparent weight=500
+        divider
+        Mail mia who="Mia Andersen" time="Mon" subject="Coffee next week?" preview="I am in Kraków from the 5th to the 9th." dot=transparent weight=500
+        divider
+        Mail bank who="Nordwave Bank" time="Mon" subject="Your December statement" preview="Your statement for account ••4821 is ready." dot=transparent weight=500
+    divider h=fill
+    col reader w=fill h=fill
+      row toolbar w=fill h=56 px=$space.6 gap=$space.1 align=center
+        Tool archive glyph="archive" label="Archive"
+        Tool trash glyph="trash" label="Delete"
+        Tool move glyph="folder" label="Move to folder"
+        Tool snooze glyph="clock" label="Snooze"
+        spacer
+        Tool star glyph="star" label="Star"
+        Tool more glyph="ellipsis" label="More actions"
+      divider
+      col message w=fill h=fill px=$space.8 pt=$space.6 gap=$space.6
+        text subject "Q1 roadmap: final draft" style=$h1 color=$ink
+        row from w=fill gap=$space.3 align=center
+          image avatar "img/avatar1.jpg" w=40 h=40 radius=full alt="Anna Kowalczyk"
+          col who w=fill gap=2
+            row gap=$space.2 align=baseline
+              text "Anna Kowalczyk" style=$strong color=$ink
+              text "anna@tandem.app" style=$meta color=$ink.muted
+            text "To: Marta Lewandowska, Product team" style=$meta color=$ink.muted
+          text "Tue, 22 Dec 2026, 9:14" style=$meta color=$ink.muted
+        col prose w=fill gap=$space.4
+          text "Hi Marta," style=$reading color=$ink
+          text "Attached is the roadmap we agreed on Friday. I moved offline mode to February so the checkout redesign can ship first, and split the reporting work into two smaller releases." style=$reading color=$ink w=fill maxw=560
+          text "Could you look over the dates in the second half before Thursday? If they work for you, I will share it with the wider team on Monday." style=$reading color=$ink w=fill maxw=560
+          text "Thanks,\nAnna" style=$reading color=$ink
+        row attachment h=56 pl=$space.3 pr=$space.4 gap=$space.3 radius=$radius.lg stroke=$line align=center role=button
+          row icontile w=32 h=32 radius=$radius.md fill=$accent.soft align=center justify=center
+            icon "file-text" size=16 color=$accent
+          col gap=2
+            text "Q1-roadmap-final.pdf" style=$strong color=$ink
+            text "PDF · 2.4 MB" style=$meta color=$ink.muted
+        spacer
+      row replybar w=fill px=$space.8 pb=$space.6
+        row reply w=fill h=48 pl=$space.4 pr=$space.2 gap=$space.3 radius=$radius.lg stroke=$line align=center role=input
+          text "Reply to Anna" style=$body color=$ink.muted w=fill
+          row send h=32 px=$space.3 gap=$space.2 radius=$radius.md fill=$accent align=center role=button
+            text "Send" style=$strong color=$on.accent
+            icon "send" size=14 color=$on.accent

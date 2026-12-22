@@ -8,6 +8,7 @@ tokens
   h1 28/36/700
   body 16/24
   small 14/20
+  button 18/24/600
 
 component Field label="Label" placeholder=""
   col gap=8 w=fill
@@ -16,7 +17,7 @@ component Field label="Label" placeholder=""
       text value "{placeholder}" style=$body color=#64748B
 
 screen Login w=390 h=844 fill=$bg
-  col page w=fill h=fill pad=24 gap=24
+  col page w=fill h=fill pad=24 pt=56 gap=24
     row top w=fill justify=between align=center
       row back w=44 h=44 align=center role=button label="Back"
         icon "arrow-left" size=24 color=$ink

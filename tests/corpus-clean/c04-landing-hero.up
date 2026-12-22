@@ -1,0 +1,92 @@
+// about: product landing page in the style of Linear with navigation, a split hero with product screenshot and a three-column feature row
+tokens
+  bg #FFFFFF
+  hero.bg linear(180,#F4F5FF,#FFFFFF)
+  ink #0A0A0B
+  ink.muted #565A63
+  line #E6E7EB
+  accent #5E6AD2
+  accent.ink #4B55B8
+  accent.soft #EEF0FC
+  dark #111114
+  shot.shadow #1B1F4A24
+  on.accent #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  space.10 40
+  space.12 48
+  space.16 64
+  space.20 80
+  space.24 96
+  radius.sm 8
+  radius.md 12
+  radius.lg 16
+  display 64/72/700
+  lead 20/32
+  wordmark 18/28/700
+  h3 18/28/600
+  body 16/24
+  small 14/20/500
+
+component NavLink label="Product"
+  row h=40 px=$space.3 align=center role=link
+    text label "{label}" style=$body weight=500 color=$ink.muted
+
+component Feature glyph="zap" title="Title" copy="Copy"
+  col w=fill gap=$space.4
+    row tile w=40 h=40 radius=$radius.sm fill=$accent.soft align=center justify=center
+      icon glyph "{glyph}" size=20 color=$accent.ink
+    col gap=$space.2 w=fill
+      text title "{title}" style=$h3 color=$ink
+      text copy "{copy}" style=$body color=$ink.muted w=fill maxw=380
+
+screen Landing w=1440 h=1000 fill=$bg
+  col page w=fill h=fill
+    col hero w=fill fill=$hero.bg
+      row nav w=fill h=72 px=$space.20 align=center justify=between
+        row brand w=200 gap=$space.2 align=center
+          row mark w=28 h=28 radius=$radius.sm fill=$dark align=center justify=center
+            icon "zap" size=16 color=$on.accent
+          text "Tandem" style=$wordmark color=$ink
+        row links gap=$space.2 align=center
+          NavLink "Product"
+          NavLink "Customers"
+          NavLink "Pricing"
+          NavLink "Changelog"
+          NavLink "Docs"
+        row auth w=200 gap=$space.2 align=center justify=end
+          NavLink login label="Log in"
+          row signup h=40 px=$space.4 radius=$radius.sm fill=$dark align=center role=button
+            text "Sign up" style=$body weight=600 color=$on.accent
+      row main w=fill px=$space.20 pt=$space.20 pb=$space.24 gap=$space.16 align=center
+        col copy w=620 gap=$space.6
+          row pill h=32 pl=$space.1 pr=$space.3 gap=$space.2 radius=full fill=$bg stroke=$line align=center role=link
+            row tag h=24 px=$space.2 radius=full fill=$accent.soft align=center
+              text "New" style=$small color=$accent.ink
+            text "Cycles 2.0 is live" style=$small color=$ink
+            icon "arrow-right" size=16 color=$ink.muted
+          text headline "Ship software\nwithout the busywork" style=$display tracking=-1.5 color=$ink w=fill
+          text lede "Tandem brings issues, roadmaps and sprint cycles into one fast workspace, so your team spends less time updating tickets and more time shipping." style=$lead color=$ink.muted w=fill maxw=520
+          row ctas gap=$space.3 pt=$space.4 align=center
+            row start h=48 px=$space.6 gap=$space.2 radius=$radius.sm fill=$accent align=center role=button
+              text "Start for free" style=$body weight=600 color=$on.accent
+              icon "arrow-right" size=16 color=$on.accent
+            row demo h=48 px=$space.6 radius=$radius.sm fill=$bg stroke=$line align=center role=button
+              text "Book a demo" style=$body weight=600 color=$ink
+          row trust gap=$space.6 align=center
+            row gap=$space.2 align=center
+              icon "check" size=16 color=$accent.ink
+              text "Free for teams up to 10" style=$small color=$ink.muted
+            row gap=$space.2 align=center
+              icon "check" size=16 color=$accent.ink
+              text "No credit card required" style=$small color=$ink.muted
+        image shot "img/app-shot.jpg" w=fill aspect=8:5 fit=cover radius=$radius.md stroke=$line shadow=0,24,64,$shot.shadow alt="Tandem workspace with a sprint overview, burn-up chart and cycle statistics"
+    divider
+    row features w=fill h=fill px=$space.20 pt=$space.16 gap=$space.16
+      Feature fast glyph="zap" title="Built for speed" copy="Every view loads in under 50 ms and works offline. Keyboard shortcuts cover every action, from triage to release."
+      Feature cycles glyph="refresh-cw" title="Cycles that run themselves" copy="Unfinished work rolls over automatically and scope changes are tracked, so planning takes minutes, not an afternoon."
+      Feature insights glyph="chart-line" title="Progress you can trust" copy="Live burn-up charts and cycle reports pull straight from your issues. No spreadsheets, no status meetings."

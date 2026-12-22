@@ -2,7 +2,7 @@ use super::*;
 
 pub(crate) fn check_targets(c: &mut Ctx) {
     let s = c.s;
-    let t = s.target;
+    let t = if !c.cx.target_set && is_desktop(s) && (s.target - 44.0).abs() < 0.01 { 24.0 } else { s.target };
     for i in 0..s.nodes.len() {
         let n = &s.nodes[i];
         if !s.visible(i) || !n.el.is_interactive() {
@@ -55,4 +55,9 @@ pub(crate) fn check_alt(c: &mut Ctx) {
             }
         }
     }
+}
+
+pub(crate) fn is_desktop(s: &Scene) -> bool {
+    let hug = !matches!(s.nodes[0].el.h, crate::value::SizeSpec::Fixed(_));
+    s.w >= 1280.0 || (s.w >= 1024.0 && (hug || s.w / s.h.max(1.0) >= 1.5))
 }

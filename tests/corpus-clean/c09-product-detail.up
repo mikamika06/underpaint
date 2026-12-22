@@ -1,0 +1,105 @@
+// about: e-commerce product page in the style of the Nike and Apple Store apps with a full-bleed photo, floating controls, price, colour picker, delivery note and a sticky add-to-bag bar
+tokens
+  bg #FFFFFF
+  photo.bg #E7E5E3
+  surface #FFFFFF
+  ink #111111
+  ink.muted #5F5F64
+  ink.faint #11111159
+  line #E8E8EA
+  sale #C2261C
+  sale.soft #FDECEA
+  star #B76E00
+  swatch.graphite #2B2A29
+  swatch.sand #D8C7AE
+  swatch.sage #9AAE97
+  swatch.clay #B9644A
+  on.ink #FFFFFF
+  scrim #11111199
+  float.shadow #0000001A
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  radius.sm 8
+  radius.md 14
+  title 24/32/700
+  body 16/24
+  label 16/24/600
+  small 14/20
+  caption 12/16/600
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component RoundButton glyph="heart" label="Save"
+  row w=44 h=44 radius=full fill=$surface align=center justify=center role=button label="{label}" shadow=0,2,8,$float.shadow
+    icon glyph "{glyph}" size=20 color=$ink
+
+component Swatch tone=$ink name="Colour" ring=transparent
+  row w=44 h=44 radius=full stroke=2,{ring} align=center justify=center role=radio label="{name}"
+    rect chip w=34 h=34 radius=full fill={tone}
+
+screen Product w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    stack hero w=fill h=368 fill=$photo.bg
+      image photo "img/product.jpg" w=fill h=fill fit=cover alt="Orbit Mini speaker in Graphite, front view"
+      col chrome w=fill h=fill pb=$space.4
+        StatusBar status
+        row nav w=fill h=52 px=$space.4 align=center justify=between
+          RoundButton back glyph="chevron-left" label="Back"
+          row right gap=$space.3 align=center
+            RoundButton share glyph="share" label="Share"
+            RoundButton save glyph="heart" label="Save to wishlist"
+        spacer
+        row pager w=fill justify=center
+          row counter h=24 px=$space.3 radius=full fill=$scrim align=center
+            text "1 / 5" style=$caption color=$on.ink
+    col details w=fill h=fill px=$space.5 pt=$space.5 gap=$space.5
+      col heading w=fill gap=$space.2
+        row eyebrow w=fill align=center justify=between
+          text brand "ORBIT AUDIO" style=$caption tracking=0.8 color=$ink.muted
+          row rating gap=$space.1 align=center
+            icon "star" size=14 color=$star
+            text "4.8" style=$small weight=600 color=$ink
+            text "(2,314 reviews)" style=$small color=$ink.muted
+        text name "Orbit Mini Bluetooth Speaker" style=$title color=$ink
+        row price gap=$space.2 align=baseline
+          text now "$79.00" style=$title color=$ink
+          text was "$99.00" style=$body color=$ink.muted strike=true
+          row off h=24 px=$space.2 radius=$radius.sm fill=$sale.soft align=center self=center
+            text "−20%" style=$caption color=$sale
+      col colour w=fill gap=$space.2
+        row w=fill gap=$space.1 align=baseline
+          text "Colour" style=$small weight=600 color=$ink
+          text "· Graphite" style=$small color=$ink.muted
+        row swatches gap=$space.2 align=center
+          Swatch graphite tone=$swatch.graphite name="Graphite" ring=$ink
+          Swatch sand tone=$swatch.sand name="Sand"
+          Swatch sage tone=$swatch.sage name="Sage"
+          Swatch clay tone=$swatch.clay name="Clay"
+      text blurb "Room-filling 360° sound in a body the size of a passport, with 18 hours of battery life." style=$body color=$ink.muted w=fill
+      row delivery w=fill gap=$space.2 align=center
+        icon "truck" size=16 color=$ink
+        text "Free delivery Thu, 8 Jan · 30-day returns" style=$small color=$ink
+    col buybar w=fill pb=34 fill=$surface
+      divider
+      row actions w=fill px=$space.5 pt=$space.3 pb=$space.2 gap=$space.3 align=center
+        row bag w=fill h=52 radius=$radius.md fill=$ink align=center justify=center gap=$space.2 role=button
+          icon "shopping-bag" size=20 color=$on.ink
+          text "Add to bag" style=$label color=$on.ink
