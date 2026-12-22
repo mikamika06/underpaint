@@ -317,6 +317,56 @@ await test('creation tools: rectangle, ellipse, text, frame, line, pen', async (
   expect(/path x=\d+ y=\d+ w=\d+ h=\d+ d="M[^"]*C[^"]*"/.test(t) || /path .*d=/.test(t), `pen: ${line(t, /path/)}`);
 });
 
+await test('dropping an image file inserts an image node', async () => {
+  const b = await nodeBox('board');
+  const at = { x: b.x + 300 * 1, y: b.y + 150 };
+  await page.evaluate(async ({ x, y }) => {
+    const c = document.createElement('canvas');
+    c.width = 120;
+    c.height = 80;
+    const g = c.getContext('2d');
+    g.fillStyle = '#22C55E';
+    g.fillRect(0, 0, 120, 80);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'Green Tile.png', { type: 'image/png' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const host = window.__up.view.host;
+    host.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    host.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  }, at);
+  await page.waitForFunction(() => window.__up.store.text().includes('green-tile.png'), null, { timeout: 3000 }).catch(() => {});
+  const t = await text();
+  expect(/image "green-tile\.png" x=\d+ y=\d+ w=120 h=80/.test(t), `image: ${line(t, /green-tile/)}`);
+  await settle(page, 400);
+  const drawn = await page.evaluate(() => {
+    const n = window.__up.store.tree.value.nodes.find((x) => x.kind === 'image');
+    return n?.image ?? null;
+  });
+  expect(drawn && !drawn.error, `core has the image bytes: ${JSON.stringify(drawn)}`);
+  await page.screenshot({ path: join(outDir, 'image-drop.png') });
+});
+
+await test('alt shows distances to the hovered layer', async () => {
+  await selectNode('box1');
+  const p2 = await at('box2');
+  await page.keyboard.down('Alt');
+  await page.mouse.move(p2[0], p2[1]);
+  await settle(page, 80);
+  const shot = join(outDir, 'alt-distances.png');
+  await page.screenshot({ path: shot });
+  const red = await page.evaluate(() => {
+    const c = window.__up.view.overlay;
+    const g = c.getContext('2d');
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 80 && d[i + 3] > 200) n++;
+    return n;
+  });
+  await page.keyboard.up('Alt');
+  expect(red > 200, `red measurement pixels on the overlay: ${red}`);
+});
+
 await test('viewport: zoom keys, fit, wheel pan and pinch zoom', async () => {
   await page.keyboard.press('Shift+1');
   await settle(page, 450);

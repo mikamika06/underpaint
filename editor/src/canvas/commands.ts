@@ -6,7 +6,7 @@ import { printNode, dedent } from '../state/print';
 import { insertAt, idsOf, newIds, uniqueName, containerAt } from './create';
 import { fmtNum } from './overlay';
 import { invert, apply, type Mat } from './geom';
-import { setAssetSource } from './assets';
+import { addAssetSource } from './assets';
 import { save as saveServed } from '../state/live';
 import { saveLocal, download } from '../state/local';
 
@@ -15,12 +15,42 @@ const TOOL_KEYS: Record<string, Tool> = { v: 'move', h: 'hand', f: 'frame', a: '
 let seq = 0;
 const localImages = new Map<string, Uint8Array>();
 
+const ASSET = 'underpaint:asset:';
+
+function toB64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function fromB64(b: string): Uint8Array {
+  const bin = atob(b);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 export function addLocalImage(src: string, bytes: Uint8Array): void {
   localImages.set(src, bytes);
   store.core.value?.addImage?.(src, bytes);
+  if (store.live.peek().mode === 'served') return;
+  try {
+    localStorage.setItem(ASSET + src, toB64(bytes));
+  } catch {
+    store.emit('error', { message: `${src} is too large to keep in local storage; download the document with its image` });
+  }
 }
 
-setAssetSource(async (src) => localImages.get(src) ?? null);
+addAssetSource(async (src) => {
+  const hit = localImages.get(src);
+  if (hit) return hit;
+  try {
+    const b = localStorage.getItem(ASSET + src);
+    return b ? fromB64(b) : null;
+  } catch {
+    return null;
+  }
+});
 
 export function nodeSource(n: RNode): string {
   const info = store.node(n.id, n.sub ?? null) as (Record<string, unknown> & { source?: string; text?: string; ast?: AstNode }) | null;

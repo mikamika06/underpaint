@@ -3,13 +3,17 @@ import { loadImageUrl, loadImageBytes } from './images';
 
 export type AssetSource = (src: string) => Promise<Uint8Array | null>;
 
-let extra: AssetSource | null = null;
+const sources: AssetSource[] = [];
 let base: string | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const fed = new Set<string>();
 
-export function setAssetSource(fn: AssetSource | null): void {
-  extra = fn;
+export function addAssetSource(fn: AssetSource): () => void {
+  sources.push(fn);
+  return () => {
+    const i = sources.indexOf(fn);
+    if (i >= 0) sources.splice(i, 1);
+  };
 }
 
 export function setAssetBase(url: string | null): void {
@@ -46,7 +50,11 @@ function feedCore(src: string, bytes: Uint8Array): void {
 
 export async function resolveImage(src: string): Promise<CanvasImageSource | null> {
   if (src.startsWith('data:') || src.startsWith('blob:') || src.startsWith('http:') || src.startsWith('https:')) return loadImageUrl(src);
-  let bytes = extra ? await extra(src) : null;
+  let bytes: Uint8Array | null = null;
+  for (const fn of sources) {
+    bytes = await fn(src);
+    if (bytes) break;
+  }
   if (!bytes && store.live.peek().mode === 'served') bytes = await fetchBytes(`/api/asset?src=${encodeURIComponent(src)}`);
   if (!bytes && base) bytes = await fetchBytes(new URL(src, new URL(base, document.baseURI)).toString());
   if (!bytes) return null;

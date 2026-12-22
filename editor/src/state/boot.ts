@@ -5,7 +5,7 @@ import { loadCore } from '../core/wasm';
 import { detectServed, openServedFile, startLive } from './live';
 import { wireLocal, lastLocal, readLocal } from './local';
 import type { RenderTree } from './types';
-import { setAssetBase, setAssetSource } from '../canvas/assets';
+import { setAssetBase, addAssetSource } from '../canvas/assets';
 
 export interface BootResult {
   mode: 'fixture' | 'served' | 'static' | 'blank' | 'none';
@@ -91,7 +91,7 @@ export async function boot(): Promise<BootResult> {
 }
 
 export function registerAssets(map: Record<string, string>): void {
-  setAssetSource(async (src) => {
+  addAssetSource(async (src) => {
     const b = map[src];
     if (!b) return null;
     const bin = atob(b);
