@@ -883,6 +883,23 @@ impl TextEngine {
         out
     }
 
+    pub fn missing_in_el(&self, e: &El) -> Vec<char> {
+        let mut out: Vec<char> = Vec::new();
+        let base = e.font_family.clone().unwrap_or_default();
+        let mut parts: Vec<(String, String)> = vec![(e.text.clone().unwrap_or_default(), base.clone())];
+        for sp in &e.spans {
+            parts.push((sp.text.clone(), sp.family.clone().unwrap_or_else(|| base.clone())));
+        }
+        for (t, fam) in parts {
+            for ch in self.missing_chars_in(&t, &fam) {
+                if !out.contains(&ch) {
+                    out.push(ch);
+                }
+            }
+        }
+        out
+    }
+
     pub fn x_height(&self, size: f32) -> f32 {
         let inst = self.fonts.select("Inter", 400.0, false, 14.0);
         inst.x_height * size / inst.upem
@@ -909,6 +926,29 @@ fn justify_line(p: &Para, a: usize, line: &mut TLine, max: f32) {
         }
     }
     line.width = max;
+}
+
+pub fn missing_note(missing: &[char]) -> (String, String) {
+    let list: Vec<String> = missing.iter().take(6).map(|c| c.to_string()).collect();
+    let mut scripts: Vec<&str> = Vec::new();
+    for ch in missing {
+        let h = script_hint(*ch).unwrap_or("other symbols");
+        if !scripts.contains(&h) {
+            scripts.push(h);
+        }
+    }
+    let msg = format!(
+        "characters no bundled font can draw ({}: {}); Inter covers Latin, Greek and Cyrillic and Noto Sans Symbols 2 covers arrows and symbols, so these render as empty boxes",
+        scripts.join(", "),
+        list.join(" ")
+    );
+    let only_emoji = scripts.iter().all(|s| *s == "emoji" || *s == "other symbols");
+    let fix = if only_emoji {
+        "use an icon (icon \"...\") instead of emoji or symbols, or remove the characters".to_string()
+    } else {
+        format!("add a font that covers {} with use font \"File.ttf\" and set font=\"Its Family\" on the text", scripts.iter().filter(|s| **s != "emoji" && **s != "other symbols").copied().collect::<Vec<_>>().join(" and "))
+    };
+    (msg, fix)
 }
 
 pub fn script_hint(ch: char) -> Option<&'static str> {
