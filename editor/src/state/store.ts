@@ -3,6 +3,12 @@ import type { Op, RenderTree, RNode, Selection, Tool, Viewport, Defect } from '.
 import type { CoreApi, CoreDoc, PageInfo, ApplyResult, NodeInfo, ExportResult } from './backend';
 import { keyOf, parentKeyOf, normalizeTree } from './tree';
 
+export type Flow = 'row' | 'col' | 'free' | null;
+const FREE_KINDS = new Set(['free', 'stack', 'zstack', 'layers', 'overlay']);
+const FREE_DIRS = new Set(['none', 'free', 'stack', 'z']);
+const ABS_KEYS = new Set(['x', 'y', 'left', 'top', 'right', 'bottom']);
+const ABS_POS = new Set(['abs', 'absolute', 'fixed']);
+
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
 export type Ref = { id: number; sub?: string | null };
@@ -350,6 +356,45 @@ class Store {
     if (!n) return undefined;
     const k = this.parentKey(n);
     return k == null ? undefined : this.index.value.get(k);
+  }
+
+  private flowCache = new Map<string, Flow>();
+  private flowVersion = -1;
+
+  flow(r: Ref | null): Flow {
+    if (!r) return 'free';
+    const n = this.rnode(r);
+    if (!n || !n.layout || n.kind === 'text' || n.instance) return null;
+    const v = this.version.value;
+    if (v !== this.flowVersion) {
+      this.flowCache.clear();
+      this.flowVersion = v;
+    }
+    const k = keyOf(n);
+    const hit = this.flowCache.get(k);
+    if (hit !== undefined) return hit;
+    let f: Flow = n.layout.dir === 'row' ? 'row' : n.layout.dir === 'col' ? 'col' : 'free';
+    const info = this.node(n.id, n.sub ?? null);
+    if (info) {
+      const kind = String(info.kind ?? '');
+      const props = (info.props ?? []) as [string, string][];
+      const get = (key: string) => props.find(([a]) => a === key)?.[1]?.toLowerCase();
+      if (FREE_KINDS.has(kind)) f = 'free';
+      const lay = get('layout') ?? get('dir') ?? get('direction');
+      if (lay && FREE_DIRS.has(lay)) f = 'free';
+    }
+    this.flowCache.set(k, f);
+    return f;
+  }
+
+  placedFree(r: Ref): boolean {
+    const n = this.rnode(r);
+    if (!n) return false;
+    const p = this.parentOf(n);
+    if (!p || this.flow(p) === 'free') return true;
+    const info = this.node(n.id, n.sub ?? null);
+    const props = (info?.props ?? []) as [string, string][];
+    return props.some(([k, v]) => ABS_KEYS.has(k) || ((k === 'pos' || k === 'position') && ABS_POS.has(v.toLowerCase())));
   }
 
   childrenOf(r: Ref | null): RNode[] {

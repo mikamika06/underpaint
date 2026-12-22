@@ -391,7 +391,8 @@ export class Commands {
     const parent = store.parentOf(items[0]) ?? null;
     const sibs = store.childrenOf(parent);
     const index = parent ? sibs.findIndex((s) => sameRef(s, items[0])) : -1;
-    const pAuto = !!parent?.layout && parent.layout.dir !== 'none' && parent.layout.dir !== 'free';
+    const pf = store.flow(parent);
+    const pAuto = !!parent && (pf === 'row' || pf === 'col') && !items.some((n) => store.placedFree(n));
     const b = unionRect(items.map(nodeRect))!;
     const merge = `wrap-${++seq}`;
     let dir: 'row' | 'col' = dirHint ?? 'col';
@@ -422,7 +423,7 @@ export class Commands {
       props.push(`x=${fmtNum(lx)}`, `y=${fmtNum(ly)}`);
       if (!auto) props.push(`w=${fmtNum(Math.round(b.w))}`, `h=${fmtNum(Math.round(b.h))}`);
     } else if (!auto) {
-      kind = parent?.layout?.dir === 'row' ? 'row' : 'col';
+      kind = pf === 'row' ? 'row' : 'col';
       props.push(`gap=${fmtNum(parent?.layout?.gap ?? 0)}`);
     }
     const name = uniqueName(auto ? 'Auto' : 'Frame');
@@ -448,8 +449,7 @@ export class Commands {
     if (sel.length === 1) {
       const n = sel[0];
       const kids = store.childrenOf(n);
-      const isFrame = !!n.layout && n.kind !== 'text' && !n.instance;
-      if (isFrame && (n.layout?.dir === 'none' || n.layout?.dir === 'free' || n.kind === 'free')) {
+      if (store.flow(n) === 'free') {
         const rs = kids.map(nodeRect);
         const b = unionRect(rs);
         let dir: 'row' | 'col' = 'col';

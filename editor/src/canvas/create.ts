@@ -8,7 +8,6 @@ import { BLUE, pill, fmtNum, UI_FONT } from './overlay';
 
 type Anchor = { x: number; y: number; hx: number; hy: number; smooth: boolean };
 
-const CONTAINER_KINDS = new Set(['screen', 'frame', 'row', 'col', 'grid', 'stack', 'free', 'component']);
 
 export const FRAME_PRESETS: { name: string; w: number; h: number; group: string }[] = [
   { name: 'iPhone 16', w: 393, h: 852, group: 'Phone' },
@@ -52,14 +51,14 @@ export function containerAt(p: Point): RNode | null {
   if (!deep) return null;
   for (const c of chainOf(tree, deep)) {
     if (c.sub || c.instance) continue;
-    if (CONTAINER_KINDS.has(c.kind) || (c.layout && c.kind !== 'text')) return c;
+    if (store.flow(c)) return c;
   }
   return null;
 }
 
 export function insertIndexAt(cont: RNode, p: Point): number {
-  const dir = cont.layout?.dir;
-  if (!dir || dir === 'none' || dir === 'free') return -1;
+  const dir = store.flow(cont);
+  if (dir !== 'row' && dir !== 'col') return -1;
   const sibs = store.childrenOf(cont).filter((s) => s.visible);
   let i = 0;
   for (const s of sibs) {
@@ -71,7 +70,8 @@ export function insertIndexAt(cont: RNode, p: Point): number {
 
 export function insertAt(p: Point, kind: string, name: string | null, content: string | null, props: [string, string | number][], size: { w: number; h: number } | null, opts: { center?: boolean } = {}): number[] {
   const cont = containerAt(p);
-  const auto = !!cont && !!cont.layout && cont.layout.dir !== 'none' && cont.layout.dir !== 'free';
+  const fl = store.flow(cont);
+  const auto = !!cont && (fl === 'row' || fl === 'col');
   const parts: string[] = [kind];
   if (name) parts.push(name);
   if (content != null) parts.push(`"${content.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`);

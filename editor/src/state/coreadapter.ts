@@ -98,7 +98,8 @@ class WasmDoc implements CoreDoc {
     }
     if (!n) return null;
     const b = n.box as number[] | null | undefined;
-    return {
+    const self = this;
+    const out = {
       ...n,
       id,
       sub: (n.sub as string | null) ?? null,
@@ -108,8 +109,9 @@ class WasmDoc implements CoreDoc {
       props: (n.props as [string, string][]) ?? [],
       box: Array.isArray(b) ? { x: b[0], y: b[1], w: b[2], h: b[3] } : undefined,
       children: (n.child_ids as number[]) ?? (Array.isArray(n.children) && typeof n.children[0] === 'number' ? (n.children as number[]) : []),
-      source: this.source(id),
     } as NodeInfo;
+    Object.defineProperty(out, 'source', { get: () => (sub ? undefined : self.source(id)), enumerable: false });
+    return out;
   }
 
   source(id: number): string | undefined {

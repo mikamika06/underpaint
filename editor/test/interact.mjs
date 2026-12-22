@@ -108,8 +108,9 @@ await test('shift-click adds, marquee selects inside a free frame', async () => 
   await page.keyboard.up('Shift');
   const s = await sel();
   expect(s.length === 2 && s.includes('box1') && s.includes('box2'), `shift: ${s}`);
-  await page.mouse.click(5, 400);
-  expect((await sel()).length === 0, 'click on empty canvas clears');
+  const host = await page.evaluate(() => { const r = window.__up.view.host.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  await page.mouse.click(host.x + 1000, host.y + 720);
+  expect((await sel()).length === 0, `click on empty canvas clears: ${await sel()}`);
   const b = await nodeBox('board');
   await page.keyboard.down('Meta');
   await page.mouse.click(b.x + 4, b.y + 4);
@@ -324,12 +325,16 @@ await test('viewport: zoom keys, fit, wheel pan and pinch zoom', async () => {
   await settle(page, 450);
   const zin = await page.evaluate(() => window.__up.store.viewport.value.zoom);
   expect(zin === 1.5, `zoom in: ${zin}`);
-  const v0 = await page.evaluate(() => ({ ...window.__up.store.viewport.value }));
+  const v0 = await page.evaluate(() => {
+    window.__wheel = { x: 0, y: 0 };
+    window.addEventListener('wheel', (e) => { window.__wheel.x += e.deltaX; window.__wheel.y += e.deltaY; }, { capture: true });
+    return { ...window.__up.store.viewport.value };
+  });
   await page.mouse.move(600, 400);
   await page.mouse.wheel(120, 80);
   await settle(page, 200);
-  const v1 = await page.evaluate(() => ({ ...window.__up.store.viewport.value }));
-  expect(Math.abs(v1.x - v0.x - 120 / 1.5) < 1 && Math.abs(v1.y - v0.y - 80 / 1.5) < 1, `pan: ${JSON.stringify([v0, v1])}`);
+  const v1 = await page.evaluate(() => ({ ...window.__up.store.viewport.value, w: window.__wheel }));
+  expect(v1.w.x > 0 && Math.abs(v1.x - v0.x - v1.w.x / 1.5) < 0.5 && Math.abs(v1.y - v0.y - v1.w.y / 1.5) < 0.5, `pan: ${JSON.stringify([v0, v1])}`);
   const pBefore = await page.evaluate(() => window.__up.store.toPage({ x: 300, y: 200 }));
   await page.keyboard.down('Control');
   await page.mouse.move(248 + 300, 44 + 200);

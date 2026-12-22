@@ -514,14 +514,7 @@ export class Interaction {
   modeOf(n: RNode): { mode: 'root' | 'free' | 'auto'; parent: RNode | null } {
     const parent = store.parentOf(n) ?? null;
     if (!parent) return { mode: 'root', parent: null };
-    const dir = parent.layout?.dir;
-    if (dir && dir !== 'none' && dir !== 'free' && !this.isAbs(n)) return { mode: 'auto', parent };
-    return { mode: 'free', parent };
-  }
-
-  isAbs(n: RNode): boolean {
-    const info = store.node(n.id, n.sub);
-    return !!info?.props?.some(([k, v]) => k === 'pos' && v === 'abs');
+    return { mode: store.placedFree(n) ? 'free' : 'auto', parent };
   }
 
   localPos(n: RNode, parent: RNode | null): { x: number; y: number } {
@@ -698,7 +691,7 @@ export class Interaction {
       if (keyOf(c) === nk) continue;
       if (store.ancestors(c).some((a) => keyOf(a) === nk)) continue;
       if (c.kind === 'text' || c.kind === 'rect' || c.kind === 'image' || c.kind === 'icon' || c.kind === 'ellipse' || c.kind === 'line' || c.kind === 'path' || c.instance) continue;
-      if (c.layout) return c;
+      if (store.flow(c)) return c;
     }
     return null;
   }
@@ -707,8 +700,9 @@ export class Interaction {
     const n = g.items[0].n;
     const cont = this.containerAt(p, n) ?? g.container ?? g.items[0].parent;
     if (!cont) return;
-    const dir = cont.layout?.dir ?? 'col';
-    const free = !cont.layout || dir === 'none' || dir === 'free';
+    const fl = store.flow(cont);
+    const dir = fl === 'row' ? 'row' : 'col';
+    const free = fl !== 'row' && fl !== 'col';
     const nk = keyOf(n);
     if (free) {
       g.line = null;
@@ -716,10 +710,11 @@ export class Interaction {
     }
     const sibs = store.childrenOf(cont).filter((s) => keyOf(s) !== nk && s.visible);
     const horiz = dir === 'row';
+    const wraps = cont.layout?.dir === 'grid' || cont.layout?.dir === 'wrap';
     let index = 0;
     for (const s of sibs) {
       const r = nodeRect(s);
-      if (dir === 'grid' || dir === 'wrap') {
+      if (wraps) {
         const before = p.y > r.y + r.h || (p.y >= r.y && p.x > r.x + r.w / 2);
         if (before) index++;
       } else if ((horiz ? p.x : p.y) > (horiz ? r.x + r.w / 2 : r.y + r.h / 2)) index++;
@@ -934,8 +929,7 @@ export class Interaction {
     for (const n of items) {
       const { mode, parent } = this.modeOf(n);
       if (mode === 'auto' && parent) {
-        const dir = parent.layout?.dir;
-        const step = dir === 'row' ? Math.sign(dx) : Math.sign(dy);
+        const step = store.flow(parent) === 'row' ? Math.sign(dx) : Math.sign(dy);
         if (!step) continue;
         const sibs = store.childrenOf(parent);
         const i = sibs.findIndex((s) => sameRef(s, n));
