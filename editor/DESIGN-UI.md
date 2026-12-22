@@ -169,3 +169,26 @@ text `type`, image `image`, icon `smile`, chart `chart-column`, divider `separat
 Left: the mark, file name (rename on double click), page switcher. Centre: nothing (the canvas is the centre).
 Right: theme mode switch for the document tokens (light / dark), zoom menu, checks badge, Run code (served
 mode), Export, GitHub star. The editor's own chrome theme follows the system and can be pinned in the main menu.
+
+## 10. How the panels talk to the core
+
+- Every edit goes through `store.apply(ops)` with the ops in `src/state/types.ts`; the panels never write text.
+  Fields write on Enter or blur; drags and colour pickers pass a `merge` key so one gesture is one undo step.
+- The core has no op that changes a node's kind. Switching auto layout direction on a `row`, `col` or `stack`
+  deletes the node and inserts its own source with the new kind at the same index (`rebuildOps` in
+  `design/Layout.tsx`); screens and frames take `dir=` instead. Removing auto layout turns the node into a
+  `stack` and pins each child with `pos=abs x y w h`.
+- `RNode.parent` is an index into the render tree, not a node id: panels find parents with `store.parentOf`.
+- Checks run per screen (`doc.check(frame)`), 250 ms after the last edit; defect ids are prefixed with the screen
+  id because each screen numbers its defects from D1. Fix parses `key=value` pairs from the defect's `fix` text
+  and drops the alternatives written as `(or ...)`.
+- Component tiles in Assets are drawn by the core: a scratch document holds the current text plus one backdrop
+  frame per variant, each frame is rendered to PNG, and identical PNGs are merged into one tile.
+- The icon browser lists only the editor's Lucide names that the loaded core draws (a scratch document with every
+  name, `shape.missing` filtered out), so an icon picked there never renders as a box.
+- Code shows the selection's `.up` source from the document JSON; HTML, React and SwiftUI come from
+  `doc.exportCode` when the core has it. Export writes through `POST /api/export` in served mode and downloads
+  files (a zip for several) in the web build.
+- Tests: `test/ui/panels.mjs` edits through the panels and asserts the document text, and checks that the wallet
+  demo and the bundled demos have no syntax defects and no missing icons; `test/ui/shoot-app.mjs` takes the
+  screenshots (desktop, 900 px, 390 px phone, light and dark).

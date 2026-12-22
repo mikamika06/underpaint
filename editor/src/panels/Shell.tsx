@@ -34,7 +34,7 @@ export function Shell(p: ShellProps) {
   const left = showLeft.value && !phone;
   const right = showRight.value && !phone;
   return (
-    <div class={`up-shell ${phone ? 'is-phone' : ''} ${narrow ? 'is-narrow' : ''} ${left ? 'has-left' : ''} ${right && !narrow ? 'has-right' : ''}`}>
+    <div class={`up-shell ${phone ? 'is-phone' : ''} ${narrow ? 'is-narrow' : ''} ${left ? 'has-left' : ''} ${right && !narrow ? 'has-right' : ''} ${right && narrow ? 'has-float' : ''}`}>
       <TopBar {...p} onSheet={setSheet} />
       {left && (
         <aside class="up-shell-left" aria-label="Layers and assets">

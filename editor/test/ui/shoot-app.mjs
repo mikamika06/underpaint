@@ -88,6 +88,15 @@ const shots = {
     await p.screenshot({ path: join(outDir, `app-context-${theme}.png`) });
     await ctx.close();
   },
+  async narrow(theme) {
+    const { p, ctx } = await page(theme, { viewport: { width: 900, height: 760 } });
+    await sel(p, 'Home/page/balance');
+    await p.waitForTimeout(200);
+    await p.screenshot({ path: join(outDir, `narrow-frame-${theme}.png`) });
+    const ow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    console.log(theme, 'narrow 900 px horizontal overflow px:', ow);
+    await ctx.close();
+  },
   async gallery(theme) {
     const { p, ctx } = await page(theme, { gallery: true });
     await p.waitForTimeout(800);

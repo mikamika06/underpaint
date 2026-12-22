@@ -56,6 +56,10 @@
   z-index: 20;
 }
 
+.up-shell.has-float .up-toolbar {
+  left: calc((100% - var(--w-right) - 8px) / 2);
+}
+
 .up-shell-stage {
   grid-area: stage;
   position: relative;
