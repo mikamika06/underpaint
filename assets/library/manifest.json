@@ -40,5 +40,5 @@
 {"name": "texture-01", "kind": "texture", "w": 800, "h": 800, "bytes": 37611, "alt": "Warm off-white cotton paper", "tags": ["texture", "paper", "background", "light", "warm", "subtle"]},
 {"name": "texture-02", "kind": "texture", "w": 800, "h": 800, "bytes": 7937, "alt": "Frosted glass with soft peach, lilac and blue light", "tags": ["texture", "abstract", "gradient", "glass", "pastel", "background"]},
 {"name": "texture-03", "kind": "texture", "w": 800, "h": 800, "bytes": 92241, "alt": "Dark green marble with white and gold veins", "tags": ["texture", "marble", "stone", "dark", "green", "luxury", "background"]},
-{"name": "texture-04", "kind": "texture", "w": 800, "h": 800, "bytes": 93515, "alt": "Sand-coloured linen fabric with soft folds", "tags": ["texture", "fabric", "linen", "sand", "neutral", "background"]}
+{"name": "texture-04", "kind": "texture", "w": 800, "h": 800, "bytes": 114814, "alt": "Sand-coloured linen fabric with soft folds", "tags": ["texture", "fabric", "linen", "sand", "neutral", "background"]}
 ]
