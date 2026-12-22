@@ -34,6 +34,21 @@ fn source_bytes(input: &Input, s: &Scene, i: usize, src: &str) -> Option<Vec<u8>
     if let Some(rest) = src.strip_prefix("data:") {
         return rest.find(',').and_then(|k| crate::image::b64_decode(&rest[k + 1..]).ok());
     }
+    if src.starts_with("art:") {
+        let w = (n.rect.w.max(1.0) * 2.0).ceil().min(4096.0) as u32;
+        let h = (n.rect.h.max(1.0) * 2.0).ceil().min(4096.0) as u32;
+        if let Ok(png) = crate::art::render_src(src, w, h, 2.0).and_then(|pm| pm.encode_png().map_err(|e| e.to_string())) {
+            return Some(png);
+        }
+    }
+    if src.starts_with("lib:") {
+        if let Some(b) = crate::library::bytes(src) {
+            return Some(b.to_vec());
+        }
+    }
+    if let Some(Ok(b)) = input.load.map(|f| f(src)) {
+        return Some(b);
+    }
     if let Some(base) = &input.loaded.base {
         if let Ok(b) = std::fs::read(base.join(src)) {
             return Some(b);
@@ -92,6 +107,47 @@ fn image_srcs(s: &Scene, i: usize) -> Vec<String> {
     out
 }
 
+pub fn pending(input: &Input) -> (Vec<String>, Vec<String>) {
+    let mut fonts: Vec<String> = Vec::new();
+    let mut photos: Vec<String> = Vec::new();
+    let reg = &input.engine.text.fonts;
+    for s in &input.scenes {
+        for (i, n) in s.nodes.iter().enumerate() {
+            let e = &n.el;
+            if e.kind == Kind::Text {
+                let mut used = vec![(e.font_family.as_deref(), e.italic)];
+                used.extend(e.spans.iter().map(|sp| (sp.family.as_deref().or(e.font_family.as_deref()), sp.italic.unwrap_or(e.italic))));
+                for (family, italic) in used {
+                    let Some(name) = family.and_then(|f| reg.find_family(f)) else { continue };
+                    for f in reg.faces() {
+                        if f.family == name && f.italic == italic && f.data().is_none() && !fonts.contains(&f.file) {
+                            fonts.push(f.file.clone());
+                        }
+                    }
+                }
+            }
+            for src in image_srcs(s, i) {
+                if src.starts_with("lib:") && crate::library::bytes(&src).is_none() && !photos.contains(&src) {
+                    photos.push(src);
+                }
+            }
+            if let Some(src) = &n.el.src {
+                if src.starts_with("lib:") && crate::library::bytes(src).is_none() && !photos.contains(src) {
+                    photos.push(src.clone());
+                }
+            }
+        }
+    }
+    for def in &input.loaded.doc.components {
+        for p in crate::model::comp_params(def) {
+            if p.default.starts_with("lib:") && crate::library::bytes(&p.default).is_none() && !photos.contains(&p.default) {
+                photos.push(p.default.clone());
+            }
+        }
+    }
+    (fonts, photos)
+}
+
 pub fn collect(input: &Input) -> Assets {
     let mut a = Assets::default();
     for s in &input.scenes {
@@ -113,12 +169,11 @@ pub fn collect(input: &Input) -> Assets {
             }
         }
     }
-    a.fonts = fonts_for(&input.scenes);
+    a.fonts = fonts_for(&input.engine.text.fonts, &input.scenes);
     a
 }
 
-pub fn fonts_for(scenes: &[&Scene]) -> Vec<Font> {
-    let reg = crate::fonts::FontRegistry::new();
+pub fn fonts_for(reg: &crate::fonts::FontRegistry, scenes: &[&Scene]) -> Vec<Font> {
     let mut want: Vec<(String, bool)> = vec![(crate::fonts::DEFAULT_FAMILY.to_string(), false)];
     let mut add = |fam: Option<&str>, italic: bool| {
         let name = fam.filter(|f| !f.is_empty()).and_then(|f| reg.find_family(f)).unwrap_or_else(|| crate::fonts::DEFAULT_FAMILY.to_string());

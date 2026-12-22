@@ -1,0 +1,35 @@
+tokens
+  accent #5B5BD6
+  ink #111827
+  mist #6B7280
+  line #E5E7EB
+
+screen Grid w=420 h=640 fill=#F7F7F8
+  col body w=fill pad=24 gap=20
+    grid tiles w=fill cols=3 gap=12
+      rect a w=fill h=56 radius=10 fill=$accent
+      rect b w=fill h=56 radius=10 fill=#10B981 span=2
+      rect c w=fill h=124 radius=10 fill=#F97316 rowspan=2
+      rect d w=fill h=56 radius=10 fill=#DB2777 col=3 row=2
+      rect e w=fill h=56 radius=10 fill=#F5B544 col=2 row=3
+    grid stats w=fill cols="120,1fr,2fr" colgap=10 rowgap=8 align=center
+      text k1 "Revenue" size=13 color=$mist
+      rect m1 w=fill h=8 radius=4 fill=$accent
+      text v1 "$9.2K" size=15 weight=600 color=$ink
+      text k2 "Orders" size=13 color=$mist
+      rect m2 w=fill h=8 radius=4 fill=#10B981
+      text v2 "1,204" size=15 weight=600 color=$ink
+    grid keys cols=4 rows="36,36" gap=6 w=fill justify=center
+      col k1 w=fill h=fill radius=8 fill=#FFFFFF stroke=1,$line align=center justify=center
+        text t "1" size=15 color=$ink
+      col k2 w=fill h=fill radius=8 fill=#FFFFFF stroke=1,$line align=center justify=center
+        text t "2" size=15 color=$ink
+      text k3 "Three" size=13 color=$ink
+      rect k4 w=20 h=20 radius=10 fill=$ink
+      col k5 w=fill h=fill radius=8 fill=$ink span=4 align=center justify=center
+        text t "Confirm" size=14 weight=600 color=#FFFFFF
+    grid hug cols="auto,auto" gap=16
+      text a "Auto column" size=13 color=$ink
+      text b "Second" size=13 color=$mist
+      text c "A much longer label here" size=13 color=$ink
+      text d "x" size=13 color=$mist

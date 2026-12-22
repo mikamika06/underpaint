@@ -80,6 +80,12 @@ export interface CheckReport {
   origin: [number, number];
 }
 
+export interface ExportResult {
+  files: { path: string; text: string }[];
+  assets?: { path: string; bytes: Uint8Array }[];
+  pending?: Promise<void>;
+}
+
 export interface PngResult {
   bytes: Uint8Array;
   w: number;
@@ -132,6 +138,7 @@ interface Exports {
   up_glyph_path(fp: number, fl: number, gid: number): number;
   up_render_png(h: number, node: number, scale: number): number;
   up_check(h: number, node: number): number;
+  up_export_code(h: number, screen: number, tp: number, tl: number): number;
   up_icons(qp: number, ql: number, limit: number): number;
   up_images(qp: number, ql: number): number;
   up_kit_list(): number;
@@ -234,6 +241,8 @@ export class FontLoader {
   }
 }
 
+const rank = (path: string): number => [/^src\/screens\//, /^src\/components\//, /index\.html$/, /(?<!base|index)\.css$/].findIndex((r) => r.test(path)) >>> 0;
+
 export class Doc {
   pages: PageInfo[];
   private closed = false;
@@ -245,6 +254,8 @@ export class Doc {
     private readonly fonts: FontLoader,
     private readonly wantPack: () => void,
     private readonly sizes: Map<string, { w: number; h: number }>,
+    private readonly asset: (src: string) => Promise<Uint8Array | null>,
+    private readonly loadIcons: () => Promise<number>,
   ) {
     this.pages = pages;
   }
@@ -351,6 +362,21 @@ export class Doc {
     return r;
   }
 
+  exportCode(node: number, target: string): ExportResult {
+    const ok = this.raw.with([target], ([p, l]) => this.x.up_export_code(this.handle, node, p, l));
+    if (!ok) return { files: [] };
+    const r = this.raw.json<{ files: Record<string, string>; binary: Record<string, string>; need: { fonts: string[]; library: string[]; icons: boolean } }>();
+    const { fonts, library } = r.need;
+    const pending = fonts.length || library.length || r.need.icons ? Promise.all([this.fonts.loadAll(fonts), ...library.map((src) => this.asset(src)), ...(r.need.icons ? [this.loadIcons()] : [])]).then((got) => (got.some(Boolean) ? undefined : new Promise<void>(() => {}))) : undefined;
+    return {
+      pending,
+      files: Object.entries(r.files)
+        .map(([path, text]) => ({ path, text }))
+        .sort((x, y) => rank(x.path) - rank(y.path) || x.path.localeCompare(y.path)),
+      assets: Object.entries(r.binary).map(([path, b64]) => ({ path, bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) })),
+    };
+  }
+
   close(): void {
     if (!this.closed) this.raw.x.up_doc_close(this.handle);
     this.closed = true;
@@ -413,7 +439,7 @@ export class Core {
     const h = this.raw.with([text], ([p, l]) => this.raw.x.up_doc_open(p, l));
     const r = this.raw.json<{ ok: boolean; pages: PageInfo[]; errors: CoreError[] }>();
     if (!h) throw new CoreFailure(r.errors);
-    return new Doc(this.raw, h, r.pages, this.fonts, () => this.wantIcons(), this.artSizes);
+    return new Doc(this.raw, h, r.pages, this.fonts, () => this.wantIcons(), this.artSizes, (src) => this.asset(src), () => this.packs.loadAll(['phosphor.z']));
   }
 
   wantIcons(): void {
