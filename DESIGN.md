@@ -568,6 +568,15 @@ styles win), then merges that into the document (the document's own tokens and s
 Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
 records each method and result as they are made.
 
+### README numbers (2026-12-22)
+
+| number | value | method |
+|---|---|---|
+| Underpaint binary, macOS arm64 | 20,961,696 B (21 MB) | `ls -l target/release/underpaint` after `tools/build-wasm.sh`, `npm run build` in `editor/` and `cargo build --release -p underpaint` on main `ae0837b` (Rust 1.100.0, `lto = "fat"`, `strip = true`); the binary embeds the web editor, fonts, icons and image library, the same build the release workflow packages |
+| Figma desktop, macOS arm64 | 292,973,510 B (293 MB) installed | Figma 126.13.7 for Apple silicon from Figma's official download (130,458,590 B zip), unzipped, `du -sb Figma.app`; the download was deleted after measuring |
+| Gallery time per screen | 40 s to 100 s | `wall_s` in each `gallery/*/*/session/session.json`: wall time of one `claude -p` session from start to its result event, written by `tools/agent_session.py` |
+| React vs canvas | per screen in `gallery/summary.json` | `oracle/pixeldiff.mjs` at 1x in headless Chromium: share of pixels where any channel differs by more than 10% between the built React app and the core render of the same frame |
+
 ### Core milestone 1 (2026-12-22)
 
 Machine: a shared AMD EPYC Linux machine (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
