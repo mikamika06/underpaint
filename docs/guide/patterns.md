@@ -6,6 +6,8 @@ skeletons below show the structure and the numbers that matter.
 ## Phone home with a hero number (fintech, health): `01-wallet`, `06-sleep`
 
 ```
+use "underpaint:kit/onyx"
+
 screen Wallet w=393 h=852 mode=dark fill=$bg clip=true
   image glow "art:aura/7" w=393 h=480 pos=abs x=0 y=0 colors="#050506,#22301A,#3C5A12,#0F2B24,#6E8F1E" alt=""
   rect fade w=393 h=220 pos=abs x=0 y=260 fill=linear(180,#05050600,#050506)
