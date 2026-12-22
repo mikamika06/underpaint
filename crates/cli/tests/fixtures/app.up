@@ -1,0 +1,52 @@
+tokens
+  bg #F6F5F2
+  surface #FFFFFF
+  ink #17171A
+  muted #6B6A73
+  line #E7E5E0
+  accent #3F5BD9
+  h1 30/36/700
+  h2 20/28/650
+  body 16/24
+  small 14/20
+
+component Row label="Item" value="" glyph="circle"
+  row item w=fill h=56 px=16 gap=12 align=center
+    icon mark "{glyph}" size=20 color=$muted
+    text label "{label}" style=$body color=$ink w=fill
+    text value "{value}" style=$small color=$muted
+    icon "chevron-right" size=16 color=$muted
+
+component Button label="Continue"
+  row h=52 w=fill radius=14 fill=$accent align=center justify=center role=button
+    text label "{label}" size=16 weight=600 color=#FFFFFF
+
+screen Welcome w=393 h=852 fill=$bg
+  col page w=fill h=fill pt=96 px=24 pb=40 gap=24
+    rect art w=fill h=320 radius=28 fill=linear(160,#3F5BD9,#8E6BE8)
+    col copy gap=12
+      text title "Money that moves with you" style=$h1 color=$ink w=fill
+      text lede "Send, save and split bills with friends in seconds, with no fees between accounts." style=$body color=$muted w=fill
+    spacer
+    Button start label="Get started"
+
+screen Home w=393 h=852 fill=$bg
+  col page w=fill h=fill pt=64 px=20 gap=20
+    row top w=fill align=center justify=between
+      text hello "Good morning, Ana" style=$h2 color=$ink
+      icon "bell" size=22 color=$ink
+    col card w=fill pad=20 gap=8 radius=20 fill=$surface stroke=$line
+      text "Total balance" style=$small color=$muted
+      text balance "$12,480.20" size=34 lh=40 weight=700 color=$ink
+    col list w=fill radius=20 fill=$surface stroke=$line
+      Row a label="Groceries" value="-$84.10" glyph="shopping-cart"
+      Row b label="Salary" value="+$3,200" glyph="briefcase"
+      Row c label="Coffee" value="-$4.50" glyph="coffee"
+
+screen Settings w=393 h=852 fill=$bg
+  col page w=fill h=fill pt=64 px=20 gap=20
+    text title "Settings" style=$h1 color=$ink
+    col list w=fill radius=20 fill=$surface stroke=$line
+      Row p label="Profile" glyph="user"
+      Row n label="Notifications" value="On" glyph="bell"
+      Row s label="Security" glyph="shield"
