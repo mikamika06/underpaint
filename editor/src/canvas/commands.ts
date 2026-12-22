@@ -339,7 +339,8 @@ export class Commands {
     if (!res.ok && !res.changed.length) return;
     const ids = (res.inserted?.length ? res.inserted : newIds(before)).filter((id) => {
       const n = store.rnode({ id });
-      return n && (n.parent == null || n.parent === pid);
+      const pn = n ? store.parentOf(n) : undefined;
+      return n && (pn == null || pn.id === pid);
     });
     if (ids.length) store.select(ids.map((id) => ({ id })));
   }
@@ -366,7 +367,10 @@ export class Commands {
       }
       const before = idsOf();
       const res = store.apply([{ op: 'insert', parent: parent ? parent.id : store.page.value ?? 0, index, source } as Op], { merge });
-      const ids = (res.inserted?.length ? res.inserted : newIds(before)).filter((id) => store.rnode({ id })?.parent === (parent ? parent.id : null));
+      const ids = (res.inserted?.length ? res.inserted : newIds(before)).filter((id) => {
+        const n = store.rnode({ id });
+        return !!n && (store.parentOf(n)?.id ?? null) === (parent ? parent.id : null);
+      });
       created.push(...ids);
     }
     if (created.length) store.select(created.map((id) => ({ id })));

@@ -105,7 +105,7 @@ export function insertAt(p: Point, kind: string, name: string | null, content: s
   const ids = res.inserted?.length ? res.inserted : newIds(before);
   const top = ids.filter((id) => {
     const n = store.rnode({ id });
-    return n && !ids.includes(n.parent ?? -1);
+    return n && !ids.includes(store.parentOf(n)?.id ?? -1);
   });
   if (top.length) store.select(top.map((id) => ({ id })));
   return top;

@@ -135,7 +135,7 @@ export class FixtureDoc implements CoreDoc {
             const parent = Number(op.parent);
             const sibs = rest.filter((n) => n.parent === parent);
             const head = moving[0];
-            moving[0] = { ...head, parent, pk: `${parent}` };
+            moving[0] = { ...head, parent };
             let at: number;
             if (op.index < 0 || op.index >= sibs.length) {
               const last = sibs[sibs.length - 1];
@@ -159,7 +159,7 @@ export class FixtureDoc implements CoreDoc {
             const w = num(props.get('w'), 100), h = num(props.get('h'), 100);
             const fill = props.get('fill');
             const n: RNode = {
-              id: nid, sub: null, parent: p ? parent : null, pk: p ? `${parent}` : null, path: `${p?.path ?? ''}/${kind}`, kind, name: op.node?.name ?? null,
+              id: nid, sub: null, parent: p ? parent : null, end: 0, path: `${p?.path ?? ''}/${kind}`, kind, name: op.node?.name ?? null,
               m: [1, 0, 0, 1, x, y], w, h, bbox: [x, y, w, h], visible: true, opacity: 1, blend: 'normal', clip: false,
               radius: [0, 0, 0, 0], fills: fill ? [{ t: 'solid', c: fill }] : kind === 'frame' || kind === 'screen' ? [{ t: 'solid', c: '#FFFFFFFF' }] : [{ t: 'solid', c: '#D9D9D9FF' }],
               strokes: [], effects: [], shape: null, text: null, image: null, component: null, instance: null, layout: null,
@@ -265,8 +265,28 @@ export class FixtureDoc implements CoreDoc {
     };
   }
 
+  private conv = new WeakMap<RNode, RNode>();
+
   renderTree(page: number): RenderTree {
-    return { page, bg: this.bg, frames: this.frames, nodes: this.nodes, fonts: [] };
+    const at = new Map<number, number>();
+    this.nodes.forEach((n, i) => at.set(n.id, i));
+    const end = this.nodes.map((_, i) => i + 1);
+    for (let i = this.nodes.length - 1; i >= 0; i--) {
+      const p = this.nodes[i].parent;
+      if (p != null) {
+        const pi = at.get(p);
+        if (pi != null) end[pi] = Math.max(end[pi], end[i]);
+      }
+    }
+    const nodes = this.nodes.map((n, i) => {
+      const parent = n.parent == null ? null : at.get(n.parent) ?? null;
+      const prev = this.conv.get(n);
+      if (prev && prev.parent === parent && prev.end === end[i]) return prev;
+      const c = { ...n, parent, end: end[i], pk: undefined };
+      this.conv.set(n, c);
+      return c;
+    });
+    return { page, bg: this.bg, frames: this.frames, nodes, fonts: [], diags: [] };
   }
 }
 

@@ -1,5 +1,5 @@
 import type { RNode, RenderTree, Paint, Stroke, Effect, GlyphRun } from '../state/types';
-import { keyOf, parentKeyOf } from '../state/tree';
+import { keyOf, parentKeyOf, normalizeTree } from '../state/tree';
 import { type Mat, type R, mul, applyVec, scaleOf, boundsOf, intersects, inflate, intersect, union, rrect, clampRadii } from './geom';
 import type { GlyphCache } from './glyphs';
 import type { ImageCache } from './images';
@@ -41,6 +41,7 @@ export function effectExtent(n: RNode): number {
 export function indexTree(t: RenderTree): TreeIndex {
   let ix = indexCache.get(t);
   if (ix) return ix;
+  if (t.nodes.length && t.nodes[0].pk === undefined) normalizeTree(t);
   const kids = new Map<string, RNode[]>();
   const byKey = new Map<string, RNode>();
   for (const n of t.nodes) {

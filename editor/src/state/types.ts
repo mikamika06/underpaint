@@ -38,8 +38,8 @@ export interface RNode {
   id: number;
   sub: string | null;
   parent: number | null;
+  end: number;
   pk?: string | null;
-  end?: number;
   path: string;
   kind: string;
   name: string | null;
@@ -56,7 +56,7 @@ export interface RNode {
   fills: Paint[];
   strokes: Stroke[];
   effects: Effect[];
-  shape: { paths: ShapePath[] } | null;
+  shape: { paths: ShapePath[]; missing?: boolean } | null;
   text: { runs: GlyphRun[]; deco: { x: number; y: number; w: number; h: number; c: Hex }[] } | null;
   image: { src: string; fit: string; iw: number; ih: number; error?: string } | null;
   component: string | null;
@@ -70,6 +70,7 @@ export interface RenderTree {
   frames: number[];
   nodes: RNode[];
   fonts: string[];
+  diags: { frame: number; line: number; error: boolean; path: string; msg: string }[];
 }
 
 export type NodeRef = { id: number; sub?: string | null } | { path: string };

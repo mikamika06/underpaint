@@ -806,7 +806,7 @@ export class Interaction {
     const cos = Math.cos(rad), sin = Math.sin(rad);
     const wdx = p.x - g.start.x, wdy = p.y - g.start.y;
     let dx = wdx * cos + wdy * sin, dy = -wdx * sin + wdy * cos;
-    if (g.n.id !== -1 && g.mode !== 'root' && g.n.parent != null) {
+    if (g.n.id !== -1 && g.mode !== 'root') {
       const par = store.parentOf(g.n);
       if (par) {
         const pm = par.m as Mat;
