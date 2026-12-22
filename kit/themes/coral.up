@@ -1,0 +1,42 @@
+tokens modes=light,dark
+  bg            #FFFFFF    #121212
+  surface       #FFFFFF    #1A1A1A
+  surface2      #F7F7F7    #222222
+  surface3      #EBEBEB    #2E2E2E
+  ink           #222222    #F7F7F7
+  muted         #5E5E5E    #B0B0B0
+  subtle        #6A6A6A    #8C8C8C
+  line          #EBEBEB    #2A2A2A
+  line2         #DDDDDD    #3A3A3A
+  accent        #E0174A    #FF5A78
+  accent.soft   #FFEEF1    #3A1820
+  accent.ink    #D70466    #FF7A93
+  onAccent      #FFFFFF    #FFFFFF
+  link          #222222    #F7F7F7
+  glass         #FFFFFFD9  #1A1A1AD9
+  chart.1       #E61E4D    #FF5A78
+  chart.2       #222222    #F7F7F7
+  chart.3       #FF8A5B    #FFA884
+  chart.4       #008489    #3DB8BC
+  chart.5       #FFB400    #FFC94D
+  radius.control 12
+  radius.card   16
+  radius.sheet  24
+  shadow.1      0,1,2,#00000014                                      0,1,2,#00000080
+  shadow.2      0,2,4,#0000000D;0,6,20,#0000001F                     0,2,4,#00000066;0,6,20,#00000099
+  shadow.3      0,2,4,#0000000D;0,12,32,#00000026                    0,2,4,#00000080;0,12,32,#000000B3
+
+styles
+  display     font="Manrope" size=$font.5xl lh=52 weight=800 tracking=-1.6
+  title1      font="Manrope" size=$font.3xl lh=40 weight=800 tracking=-1
+  title2      font="Manrope" size=$font.2xl lh=32 weight=800 tracking=-0.7
+  title3      font="Manrope" size=$font.xl lh=28 weight=700 tracking=-0.4
+  headline    font="Manrope" size=$font.lg lh=24 weight=700 tracking=-0.2
+  body        font="Manrope" size=$font.md lh=24 weight=500
+  bodyStrong  font="Manrope" size=$font.md lh=24 weight=700
+  footnote    font="Manrope" size=$font.sm lh=20 weight=500
+  label       font="Manrope" size=$font.sm lh=16 weight=600
+  caption     font="Manrope" size=$font.xs lh=16 weight=600
+  overline    font="Manrope" size=$font.xs lh=16 weight=700 tracking=0.8 case=upper
+  button      font="Manrope" size=$font.md lh=20 weight=700
+  numeral     font="Manrope" size=$font.5xl lh=52 weight=800 tracking=-1.8 tabular=true

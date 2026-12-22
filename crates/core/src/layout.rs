@@ -468,7 +468,7 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
                 None => n.image_error = Some("image has no src".into()),
             }
         }
-        if n.el.kind == Kind::Icon {
+        if n.el.kind == Kind::Icon && n.el.visible {
             let name = n.el.icon.clone().unwrap_or_default();
             if crate::icons::lookup(&name).is_none() {
                 let drew = crate::icons::substitute(&name);

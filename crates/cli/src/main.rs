@@ -289,7 +289,7 @@ fn cmd_fmt(a: &Args) {
 
 fn cmd_icons(a: &Args) {
     let q = a.pos[1..].join(" ");
-    println!("{}", icons::listing(&q, 30));
+    println!("{}", icons::listing(&q, 16));
 }
 
 fn cmd_measure(a: &Args) {

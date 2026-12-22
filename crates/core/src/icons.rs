@@ -214,7 +214,7 @@ pub fn resolve(name: &str) -> Option<&'static Icon> {
 }
 
 pub fn substitute(name: &str) -> Option<String> {
-    if lookup(name).is_some() {
+    if lookup(name).is_some() || matches!(norm(name).as_str(), "" | "none") {
         return None;
     }
     let key = norm(name);
@@ -379,7 +379,17 @@ pub fn listing(query: &str, limit: usize) -> String {
     if hits.is_empty() {
         return format!("no icon matches `{}`; try a plainer word (for example `money` instead of `revenue`)", q);
     }
-    hits.iter().map(|h| if h.tags.is_empty() { h.name.clone() } else { format!("{}  ({})", h.name, h.tags) }).collect::<Vec<_>>().join("\n")
+    hits.iter()
+        .map(|h| {
+            let t: Vec<&str> = h.tags.split(' ').filter(|t| !t.is_empty()).take(3).collect();
+            if t.is_empty() {
+                h.name.clone()
+            } else {
+                format!("{} ({})", h.name, t.join(" "))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub fn names() -> Vec<String> {

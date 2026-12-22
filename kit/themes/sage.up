@@ -1,0 +1,42 @@
+tokens modes=light,dark
+  bg            #F2F4EE    #0E1410
+  surface       #FFFFFF    #151D18
+  surface2      #E8EDE3    #1D2620
+  surface3      #DCE3D5    #26302A
+  ink           #16241C    #E9F0EA
+  muted         #55665B    #A3B3A8
+  subtle        #5E6E63    #889A8D
+  line          #E1E7DB    #222C25
+  line2         #CDD6C6    #313C34
+  accent        #2D6A4F    #7CC6A0
+  accent.soft   #E0EDE5    #183024
+  accent.ink    #24573F    #95D6B3
+  onAccent      #FFFFFF    #0E1410
+  link          #24573F    #95D6B3
+  glass         #FFFFFFB8  #151D18B8
+  chart.1       #2D6A4F    #7CC6A0
+  chart.2       #A3B86C    #C3D88C
+  chart.3       #D9A05B    #E8BE85
+  chart.4       #6F8FAF    #9DB9D6
+  chart.5       #C77D6B    #E0A595
+  radius.control 14
+  radius.card   24
+  radius.sheet  32
+  shadow.1      0,1,2,#16241C08;0,2,8,#16241C08                      0,1,2,#00000066
+  shadow.2      0,2,4,#16241C08;0,10,30,#16241C12                    0,2,4,#00000066;0,10,30,#00000080
+  shadow.3      0,4,8,#16241C0A;0,20,48,#16241C17                    0,4,8,#00000080;0,20,48,#00000099
+
+styles
+  display     font="Fraunces" size=$font.5xl lh=52 weight=500 tracking=-1.2
+  title1      font="Fraunces" size=$font.3xl lh=40 weight=500 tracking=-0.6
+  title2      font="Fraunces" size=$font.2xl lh=32 weight=500 tracking=-0.4
+  title3      font="Fraunces" size=$font.xl lh=28 weight=500 tracking=-0.2
+  headline    font="DM Sans" size=$font.lg lh=24 weight=600 tracking=-0.2
+  body        font="DM Sans" size=$font.md lh=24 weight=400
+  bodyStrong  font="DM Sans" size=$font.md lh=24 weight=600
+  footnote    font="DM Sans" size=$font.sm lh=20 weight=400
+  label       font="DM Sans" size=$font.sm lh=16 weight=500
+  caption     font="DM Sans" size=$font.xs lh=16 weight=500
+  overline    font="DM Sans" size=$font.xs lh=16 weight=600 tracking=1 case=upper
+  button      font="DM Sans" size=$font.md lh=20 weight=600
+  numeral     font="Fraunces" size=$font.5xl lh=52 weight=500 tracking=-1 tabular=true

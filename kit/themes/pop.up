@@ -1,0 +1,48 @@
+tokens modes=light,dark
+  bg            #FFF8EE    #17121F
+  surface       #FFFFFF    #221B2D
+  surface2      #FFEFD9    #2D2439
+  surface3      #FFE2BC    #3A3048
+  ink           #1A1224    #FFF4E6
+  muted         #5C5068    #C9BDD6
+  subtle        #6F6479    #A497B3
+  line          #1A1224    #FFF4E6
+  line2         #1A1224    #FFF4E6
+  accent        #FF5B2E    #FF7A50
+  accent.soft   #FFE3D8    #3D2120
+  accent.ink    #B0330F    #FF9A78
+  onAccent      #1A1224    #1A1224
+  link          #6B4EFF    #A898FF
+  glass         #FFFFFFCC  #221B2DCC
+  red           #FF4D6A
+  amber         #FFC53D
+  violet        #6B4EFF
+  teal          #00B39B
+  chart.1       #FF5B2E    #FF7A50
+  chart.2       #6B4EFF    #A898FF
+  chart.3       #FFC53D    #FFD670
+  chart.4       #00B39B    #3DDBC4
+  chart.5       #FF4D9A    #FF85BA
+  radius.control 14
+  radius.card   20
+  radius.sheet  28
+  shadow.1      0,3,0,#1A1224                                        0,3,0,#000000
+  shadow.2      0,4,0,#1A1224                                        0,4,0,#000000
+  shadow.3      0,6,0,#1A1224                                        0,6,0,#000000
+  shadow.4      0,8,0,#1A1224                                        0,8,0,#000000
+
+styles
+  display     font="Space Grotesk" size=$font.6xl lh=56 weight=700 tracking=-2.2
+  title1      font="Space Grotesk" size=$font.3xl lh=36 weight=700 tracking=-1.2
+  title2      font="Space Grotesk" size=$font.2xl lh=32 weight=700 tracking=-0.9
+  title3      font="Space Grotesk" size=$font.xl lh=28 weight=700 tracking=-0.5
+  headline    font="Plus Jakarta Sans" size=$font.lg lh=24 weight=800 tracking=-0.3
+  body        font="Plus Jakarta Sans" size=$font.md lh=24 weight=500
+  bodyStrong  font="Plus Jakarta Sans" size=$font.md lh=24 weight=700
+  footnote    font="Plus Jakarta Sans" size=$font.sm lh=20 weight=500
+  label       font="Plus Jakarta Sans" size=$font.sm lh=16 weight=700
+  caption     font="Plus Jakarta Sans" size=$font.xs lh=16 weight=700
+  overline    font="Space Grotesk" size=$font.xs lh=16 weight=700 tracking=1 case=upper
+  button      font="Plus Jakarta Sans" size=$font.md lh=20 weight=800
+  numeral     font="Space Grotesk" size=$font.5xl lh=52 weight=700 tracking=-2 tabular=true
+  card        fill=$surface radius=$radius.card stroke=2,$line shadow=$shadow.2
