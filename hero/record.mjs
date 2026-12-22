@@ -355,7 +355,7 @@ await st('cursor', null);
 await st('app', `http://127.0.0.1:${appSrv.port}/`, `localhost:${appSrv.port}`);
 await page.waitForTimeout(800);
 await st('final', true);
-await st('foot', 'React + Tailwind, built with Vite', 'left: the exported app · right: the editor');
+await st('foot', 'left: the editor · right: the exported React app, built with Vite', '');
 await snap('final', 1900);
 await st('caption', '', 'One sentence → a <b>designed screen</b> → <b>running React</b>');
 await snap('open', 1500);

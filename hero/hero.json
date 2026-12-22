@@ -1,0 +1,82 @@
+{
+  "session_s": 70.4,
+  "build_real_s": 69.9,
+  "speed": "40/8",
+  "segments": [
+    {
+      "real_s": 44.5,
+      "speed": 40
+    },
+    {
+      "real_s": 25.4,
+      "speed": 8
+    }
+  ],
+  "planned_s": 13.31,
+  "phase_starts": [
+    [
+      "open",
+      0.0
+    ],
+    [
+      "type",
+      1.5
+    ],
+    [
+      "build",
+      3.29
+    ],
+    [
+      "drag",
+      7.98
+    ],
+    [
+      "export",
+      10.17
+    ],
+    [
+      "final",
+      11.41
+    ]
+  ],
+  "frames_in": 214,
+  "build_frames": 119,
+  "build_s": 4.68,
+  "mp4": {
+    "streams": [
+      {
+        "width": 1280,
+        "height": 720,
+        "nb_read_frames": "399",
+        "side_data_list": [
+          {}
+        ]
+      }
+    ],
+    "format": {
+      "duration": "13.300000",
+      "size": "480585"
+    }
+  },
+  "gif": {
+    "streams": [
+      {
+        "width": 830,
+        "height": 467,
+        "nb_read_frames": "160"
+      }
+    ],
+    "format": {
+      "duration": "13.330000",
+      "size": "853064"
+    }
+  },
+  "exported_via": "cli",
+  "drag": {
+    "score": 21936,
+    "a": "NowPlaying/page/ui/controls/heading/names",
+    "b": "NowPlaying/page/ui/controls/heading/like",
+    "fx": 0.85
+  },
+  "edit_saved": true
+}
