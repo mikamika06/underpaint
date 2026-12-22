@@ -609,7 +609,7 @@ difference 0.131%. Before the editor read stroke caps and used the CSS sigma for
 screen differed on 0.28%; before art was drawn at the node's size, the kit screen differed on 8.8%.
 
 Phosphor pack loaded at run time (22.12, same box and toolchain, `tools/build-wasm.sh` then `gzip -9`):
-4,593,948 B raw, 1,822,064 B gzip -9, with export, checks and the icon, image and kit lists in the build (the
+4,594,339 B raw, 1,822,265 B gzip -9, with export, checks and the icon, image and kit lists in the build (the
 pack alone is 818,686 B). Three `tools/wasm-smoke/run.mjs` runs: load 48.4 to 49.4 ms, login render tree 0.7 to
 0.8 ms, 689 node tree 11.0 to 11.1 ms, `png` of the login frame at 2x about 44 ms; all 14 checks pass.
 
