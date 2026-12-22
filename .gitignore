@@ -8,3 +8,5 @@ node_modules/
 /STATUS.md
 /publish.json
 .DS_Store
+/editor/public/underpaint.wasm
+/.box-out/

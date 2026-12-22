@@ -48,8 +48,12 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 
 - Every AST node carries an `id: u32`, unique within a Doc and assigned when parsed or inserted. Ids are not
   printed. Pages carry ids too.
-- **Paths** are the agent-facing address: `Screen/layer/layer` by names (version 1). Nodes without a name are
-  addressed by `kind#index` among their siblings (`Home/list/row#2`).
+- **Paths** are the agent-facing address: `Screen/layer/layer` by names (version 1). A node without a name is
+  addressed by its kind (`Home/list/text`); when several siblings share a segment, each gets `[k]`, counted
+  from 1 among the siblings with that same segment (`Home/list/row[2]`, `Home/list/item[1]`). `row#2` is
+  accepted as another spelling of `row[2]`. These are exactly the paths in check reports and in the render
+  tree. A path that continues past a component instance (`Home/form/email/label`) addresses that instance with
+  `sub = "label"`.
 - **Ops** (JSON) change a Doc. Each op addresses a node by `id` or by `path`:
 
 ```json
@@ -67,12 +71,26 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 {"op":"replace","find":"#2563EB","with":"$accent"}       // text-level replace, version 1
 ```
 
+- **Op semantics.** A batch is atomic: the first failing op rejects the whole batch, the document is unchanged
+  and the result carries `{"index", "op", "msg"}` for it. Success returns `changed` (ids whose own props or
+  children changed), `created` (new nodes and pages) and `removed` (every id that left the document).
+  `index` is the final position among the parent's children (`-1` or past the end appends; for `move` it is
+  counted after the node left its old place). `parent` may be a node id, a page id or name (a top-level
+  frame), or a path. `set` values are strings, numbers (printed with at most 2 decimals), booleans or `null`
+  (removes the prop); the key `content` sets the quoted text; on a page id `set` edits page props. With
+  `sub`, `set` and `text` write overrides on the instance (`sub` `body/title` gives `body.title.color=...`).
+  New props are appended in the key order of the JSON object (alphabetical, serde_json default).
+  `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
+  (`props: [keys]`), `remove` and `add` still work. `component.create` answers an error until milestone 2.
 - **Undo and redo** are snapshot based: before each op batch the core keeps a copy of the Doc (ids included);
   batches with the same `merge` key in a row (one drag) make one step. 200 steps are kept. An external change
-  (the agent rewrote the file) is one more step, so a human can undo an agent's edit.
+  (the agent rewrote the file) is one more step, so a human can undo an agent's edit. Ids are never reused:
+  the session keeps a high-water mark, so an id freed by undo is not handed to a later node.
 - **Reload with stable ids.** `Doc::replace_from(text)` parses the new text and gives each new node the id of
   the old node with the same path and kind, so the editor keeps its selection and knows which nodes are new
-  (it animates them in).
+  (it animates them in). A second pass matches what is left by parent, kind and name in sibling order, so a
+  node keeps its id when an unnamed sibling is added before it (`text` becoming `text[1]`). Pages match by
+  name, then by position. Component layers match inside their component.
 
 ## 4. Render tree (core to editor)
 
@@ -81,11 +99,11 @@ values resolved:
 
 ```json
 {
-  "page": 1, "bg": "#E9E9EC",
+  "page": 1, "bg": "#E9E9ECFF",
   "frames": [3, 40],
   "nodes": [
     {
-      "id": 3, "sub": null, "parent": null, "path": "Home", "kind": "screen", "name": "Home",
+      "id": 3, "sub": null, "parent": null, "end": 24, "path": "Home", "kind": "screen", "name": "Home",
       "m": [1,0,0,1,0,0], "w": 393, "h": 852,
       "bbox": [0,0,393,852],
       "visible": true, "opacity": 1, "blend": "normal", "clip": true,
@@ -97,9 +115,24 @@ values resolved:
       "component": null, "instance": null, "layout": {"dir":"col","gap":16,"pad":[24,24,24,24]}
     }
   ],
-  "fonts": ["inter@wght=600,opsz=20"]
+  "fonts": ["inter@wght=600,opsz=20"],
+  "diags": [{"frame": 3, "line": 12, "error": true, "path": "Home/list/x", "msg": "unknown property `foo`"}]
 }
 ```
+
+- `parent` is the index of the parent in `nodes` (not an id: layers inside an instance share the instance's
+  id); `end` is the index just past the node's last descendant, so `nodes[i+1..end]` is its subtree. `bbox` is
+  `[x, y, w, h]` in page coordinates. Every colour, `bg` included, is `#RRGGBBAA`. `diags` are the syntax
+  problems found while resolving the page (unknown props, tokens, icons, components).
+- Top-level frames are placed at their `x`, `y` (or auto-placed, `docs/FORMAT.md` section 1) and always have
+  `clip: true`. `radius` is already clamped to half the shorter side. Opacity is the node's own; the canvas
+  composes it as a group (the PNG renderer draws a node with opacity below 1 into a layer).
+- A node's strokes are painted after its descendants (on top of them), as the PNG renderer does; fills,
+  shadows, image, text and shape are painted before the descendants.
+- `image.error` is set when the bytes were not available (`up_image_add` them in the editor); `iw`, `ih` are
+  then 0. An unknown icon gives its box outline as the shape with `"missing": true`.
+- `instance.props` holds only the declared parameters the instance sets (its quoted text counts as the first
+  parameter).
 
 - `m` is the absolute affine transform `[a,b,c,d,e,f]` from the node's local box `(0..w, 0..h)` to page
   coordinates; `bbox` is the axis-aligned bounds of the transformed box.
@@ -143,6 +176,45 @@ document handle per open file.
 | `up_export(h, node, target)` | `html`, `react`, `swiftui`, `css`, `tailwind` | `{"files":[{"path":..,"text":..}]}` |
 | `up_kit_list()`, `up_icons(query)` | | lists for the assets panel |
 | `up_import_figma(json)` | Figma REST file JSON | `{"text": "..."}` |
+
+
+Calling convention (M1, `crates/wasm/src/lib.rs`): a string or byte argument is a `(ptr, len)` pair the caller
+allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Every call returns an `i32` (1 ok,
+0 failed) except `up_doc_open`, which returns the handle (0 on failure). The JSON result of the last call is at
+`up_out_ptr`/`up_out_len`; read (copy) it before the next call. Failures are JSON too:
+`{"ok": false, "errors": [{"msg": ..., "line"?: ..., "index"?: ..., "op"?: ...}]}`.
+
+- `up_doc_open(ptr, len)`: `.up` text or JSON (version 1 `{"screens": ...}` or the Doc JSON form). Returns
+  `{"ok", "handle", "pages": [{"id","name","frames":[ids]}], "errors"}`.
+- `up_doc_apply(h, ptr, len)`: a JSON array of ops, or `{"ops": [...], "merge": "drag-12"}`. Returns
+  `{"ok", "changed", "created", "removed", "errors", "pages", "undo": {"can_undo","can_redo"}}`.
+- `up_doc_undo(h)`, `up_doc_redo(h)`: `{"ok", "can_undo", "can_redo", "pages"}`; `ok` is false when there was
+  nothing to undo.
+- `up_doc_replace(h, ptr, len)`: `{"ok", "new", "removed", "errors", "pages", "undo"}`; on a parse error the
+  document is unchanged.
+- `up_doc_text(h)`: the canonical text (raw UTF-8, not JSON). `up_doc_json(h)`: the Doc JSON form
+  (`ast::doc_to_json`, lossless: ids, comments and lines included). `up_doc_close(h)` frees a handle.
+- `up_doc_node(h, id, sub_ptr, sub_len)`: the AST node (`id, kind, name, content, props, line, comments`),
+  `children` (ids), `parent`, `path`, `page`, `resolved` (props after token substitution), `box`
+  (`[x, y, w, h]` on the page, or null for component layers) and `scene_path`. For a page id: `kind: "page"`,
+  `name`, `props`, `children`.
+- `up_render_tree(h, page, mode_ptr, mode_len)`: section 4; an empty mode is the default (first) mode; page 0
+  means the first page. The output is the JSON text itself.
+- `up_glyph_path(font_ptr, font_len, gid)`: the SVG path text (empty when the glyph has no outline).
+- `up_render_png(h, node, scale)`: renders the top-level frame that holds `node` (a page id renders its first
+  frame); for a node inside a frame the PNG is cropped to the node's box. JSON `{"w","h","scale","bytes"}` and
+  the PNG in `up_bin_ptr`/`up_bin_len`.
+- `up_check(h, node)`: the version 1 report for the frame that holds `node`, with `rect`s moved to page
+  coordinates, `origin` (the frame's page position), `frame` (its id) and `node: {"id","sub"}` on every defect.
+- `up_font_add(ptr, len)`: reads the family and its axes or style; the bytes are kept for the text engine
+  (milestone 1 shapes with the bundled Inter only). `up_image_add(src_ptr, src_len, ptr, len)` decodes the
+  image once to validate it and keeps the bytes for `src`; layout decodes it once more and caches the result by
+  content hash. `up_version()`: `{"version", "format": 2}`.
+
+TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes)`, `Core`, `Doc`). Build:
+`tools/build-wasm.sh` (writes `editor/public/underpaint.wasm`, not committed). Proof and timings:
+`node tools/wasm-smoke/run.mjs [--wasm path] [--browser chromium] [--out dir]` (needs `npm install` in
+`editor/` and `oracle/`).
 
 ## 6. Editor
 
@@ -254,3 +326,25 @@ gallery was judged by.
 
 Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
 records each method and result as they are made.
+
+## 13. Core modules and how to add a prop
+
+- `ast.rs`: the Doc (AST v2), the parser (`parse`, `parse_nodes`), the canonical printer (`print_doc`,
+  `relines` re-numbers `line` after edits), and the JSON form (`doc_to_json`, `doc_from_json`, `node_to_json`).
+  Comments: whole-line comments are kept in `comments` of the next node, token, style, `when` line, block or
+  page; comments after the last line are `Doc.tail`; a comment at the end of a line is `trailing`.
+- `doc.rs`: ids (`locate`, `node`, `parent_id`, `frame_of`), paths (`path_of`, `resolve_path`), frame placement
+  (`frame_positions`, `device_size`), `replace_from`, and `Session` (undo, redo, merge, the id high-water mark).
+- `ops.rs`: `apply(doc, ops)`; `Session::apply` runs it on a copy and commits only on success.
+- `model.rs`: resolve. `resolve_frames(doc, frames, mode)` expands instances and substitutes tokens for the
+  mode, then `Ctx::apply` turns each prop into typed `El` fields. `El.id` is the AST id; layers that came from
+  a component have `El.inner = true` and the outer instance's id (layout derives `SNode.sub` from that).
+- `layout.rs`: taffy layout to a `Scene`; decoded images are cached by content hash (`load_image_cached`).
+- `rtree.rs`: `frame_scenes` (resolve and lay out the frames of a page), `render_tree`, `glyph_path`,
+  font keys (`inter@wght=600,opsz=20`).
+
+Adding a prop (render, kit, checks agents): add the field to `El` in `model.rs` with its default in `El::new`,
+then one arm in `Ctx::apply` (`"myprop" => e.myprop = parse_x(v)?`); an `Err(String)` becomes a `syntax`
+defect on that line. A key without an arm is reported as an unknown property, so there is no separate list of
+known keys. Then read the field where it is drawn (`render.rs`) and emit it in `rtree.rs` (`emit_scene`). New
+node kinds go in `kind_of`.
