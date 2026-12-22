@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+WORK_BASE = Path("/tmp/underpaint-sessions")
 PROMPT_SUFFIX = "Use only the Underpaint tools (mcp__underpaint__*) for this. Work in the current folder."
 DISALLOWED = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"]
 
@@ -38,6 +39,21 @@ def find_binary(arg):
     if w:
         return Path(w).resolve()
     sys.exit("no underpaint binary; pass --bin")
+
+
+def find_claude(arg):
+    if arg:
+        w = shutil.which(arg) if os.sep not in arg else arg
+        if not w or not Path(w).expanduser().exists():
+            sys.exit(f"claude not found: {arg}")
+        return Path(w).expanduser().resolve()
+    real = Path.home() / ".local" / "bin" / "claude"
+    if real.exists():
+        return real.resolve()
+    w = shutil.which("claude")
+    if not w:
+        sys.exit("claude not found; pass --claude")
+    return Path(w).resolve()
 
 
 def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
@@ -283,12 +299,15 @@ def main():
     ap.add_argument("--timeout-min", type=float, default=25)
     ap.add_argument("--max-budget-usd", type=float, default=None)
     ap.add_argument("--no-suffix", action="store_true")
-    ap.add_argument("--keep-work", action="store_true")
-    ap.add_argument("--claude", default="claude")
+    ap.add_argument("--claude", default=None, help="Claude Code binary; default ~/.local/bin/claude (not a shim on PATH)")
+    ap.add_argument("--work-base", default=str(WORK_BASE), help="parent of the per-product work folders")
+    ap.add_argument("--follow-up", action="store_true", help="continue the product's last session in the same folder and conversation")
     ap.add_argument("--tools", default="", help="built-in Claude Code tools to keep, e.g. 'Read,ToolSearch'; default none")
     a = ap.parse_args()
 
     binary = find_binary(a.bin)
+    claude = find_claude(a.claude)
+    claude_version = subprocess.run([str(claude), "--version"], capture_output=True, text=True).stdout.strip()
     prompt = a.prompt if a.prompt is not None else Path(a.prompt_file).read_text().strip()
     full_prompt = prompt if a.no_suffix else f"{prompt}\n\n{PROMPT_SUFFIX}"
     out_dir = Path(a.gallery).expanduser().resolve() / slug(a.product) / slug(a.screen) / "session"
@@ -297,14 +316,24 @@ def main():
         shutil.move(str(out_dir), str(out_dir.parent / f"session-{stamp}"))
     out_dir.mkdir(parents=True)
     (out_dir / "seen").mkdir()
-    base = Path(tempfile.mkdtemp(prefix=f"underpaint-{slug(a.product)}-{slug(a.screen)}-"))
+    base = Path(a.work_base).expanduser() / slug(a.product)
+    state_file = base / "state.json"
+    state = json.loads(state_file.read_text()) if state_file.exists() else {}
+    resume_id = None
+    if a.follow_up:
+        resume_id = state.get("session_id")
+        if not resume_id or not (base / "work").exists():
+            sys.exit(f"--follow-up: no earlier session for {a.product} in {base}")
+    elif base.exists():
+        stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+        shutil.move(str(base), str(base.parent / f"{slug(a.product)}-{stamp}"))
     work = base / "work"
-    work.mkdir()
+    work.mkdir(parents=True, exist_ok=True)
     mcp_log = out_dir / "mcp-log.jsonl"
     mcp_cfg = base / "mcp.json"
     mcp_cfg.write_text(json.dumps({"mcpServers": {"underpaint": {"command": str(binary), "args": ["mcp", "--log", str(mcp_log)]}}}, indent=2))
     cmd = [
-        a.claude, "-p", full_prompt,
+        str(claude), "-p", full_prompt,
         "--output-format", "stream-json", "--verbose",
         "--model", a.model,
         "--setting-sources", "",
@@ -313,8 +342,9 @@ def main():
         "--allowedTools", "mcp__underpaint__*",
         "--disallowedTools", *DISALLOWED,
         "--permission-prompts", "none",
-        "--no-session-persistence",
     ]
+    if resume_id:
+        cmd += ["--resume", resume_id]
     if a.effort:
         cmd += ["--effort", a.effort]
     if a.max_budget_usd:
@@ -332,6 +362,9 @@ def main():
     strip_images(out_dir / "transcript.jsonl", events, seen_names)
     produced = render_outputs(binary, work, out_dir)
     servers = stop_servers(base, binary)
+    sid = stats["result"].get("session_id") or next((e.get("session_id") for e in events if e.get("session_id")), None)
+    if sid and code == 0:
+        state_file.write_text(json.dumps({"session_id": sid, "last_screen": a.screen, "screens": state.get("screens", []) + [a.screen] if a.follow_up else [a.screen]}, indent=2))
     version = subprocess.run([str(binary), "version"], capture_output=True, text=True).stdout.strip()
     meta = {
         "product": a.product,
@@ -342,10 +375,13 @@ def main():
         "wall_s": round(wall, 1),
         "exit_code": code,
         "timed_out": timed_out,
+        "follow_up": bool(a.follow_up),
+        "resumed_session": resume_id,
         "setup": {
-            "claude": a.claude,
+            "claude": str(claude),
+            "claude_version": claude_version,
             "argv": [x if x != full_prompt else "<prompt_sent>" for x in cmd],
-            "cwd": "fresh empty folder " + str(work),
+            "cwd": ("the product's folder from the earlier screens, same conversation (--resume) " if a.follow_up else "fresh empty folder ") + str(work),
             "mcp_config": json.loads(mcp_cfg.read_text()),
             "notes": [
                 "--setting-sources '' and CLAUDE_CODE_DISABLE_CLAUDE_MDS=1: no user or project settings, CLAUDE.md, memory, plugin hooks or skills (checked with canary words from the user-level CLAUDE.md)",
@@ -354,6 +390,8 @@ def main():
                 "--allowedTools mcp__underpaint__* and --disallowedTools " + " ".join(DISALLOWED),
                 "--permission-prompts none: anything else is denied, nobody answers prompts",
                 "the prompt suffix is in prompt_sent; nothing else is added",
+                "claude is the real binary, not the cmux shim on PATH (the shim adds --settings with cmux hooks)",
+                "session persistence is on so that follow-up screens resume the same conversation",
             ],
         },
         "underpaint": {"binary": str(binary), "version": version},
@@ -376,8 +414,6 @@ def main():
         "",
     ]
     (out_dir / "transcript.md").write_text("\n".join(head) + md)
-    if not a.keep_work:
-        shutil.rmtree(base, ignore_errors=True)
     print(json.dumps({"session": str(out_dir), "wall_s": round(wall, 1), "turns": r.get("num_turns"), "tool_calls": stats["tool_calls"], "tool_counts": stats["tool_counts"], "tool_errors": stats["tool_errors"], "cost_usd": r.get("total_cost_usd"), "exit": code, "timed_out": timed_out, "outputs": produced}, indent=2))
 
 

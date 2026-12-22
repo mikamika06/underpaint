@@ -12,6 +12,7 @@ use underpaint_core::Engine;
 
 const POLL: Duration = Duration::from_millis(150);
 const MAX_BODY: usize = 64 << 20;
+const ASSET_EXTS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "svg", "ttf", "otf", "woff", "woff2"];
 const SKIP_DIRS: &[&str] = &["node_modules", "target", "export", "dist", "build"];
 
 struct Shared {
@@ -462,6 +463,29 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
                 Err(e) => send_json(&mut s, 500, &json!({"error": e.to_string()})),
             }
         }
+        ("PUT", "/api/asset") => {
+            let rel = req.q.get("path").or_else(|| req.q.get("src")).cloned().unwrap_or_default();
+            let ext = Path::new(&rel).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+            if !ASSET_EXTS.contains(&ext.as_str()) {
+                send_json(&mut s, 400, &json!({"error": format!("only {} files can be stored", ASSET_EXTS.join(", "))}));
+                return;
+            }
+            if req.body.is_empty() {
+                send_json(&mut s, 400, &json!({"error": "empty body"}));
+                return;
+            }
+            if let Some(dir) = safe_rel(&rel).and_then(|r| sh.root.join(r).parent().map(|d| d.to_path_buf())) {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let Some(p) = resolve_in(&sh.root, &rel) else {
+                send_json(&mut s, 400, &json!({"error": "bad path"}));
+                return;
+            };
+            match doc::write_atomic(&p, &req.body) {
+                Ok(()) => send_json(&mut s, 200, &json!({"ok": true, "path": rel.trim_start_matches('/'), "bytes": req.body.len()})),
+                Err(e) => send_json(&mut s, 500, &json!({"error": e.to_string()})),
+            }
+        }
         ("GET", "/api/events") => serve_events(&mut s, &sh),
         ("GET", "/api/asset") => {
             let src = req.q.get("src").cloned().unwrap_or_default();
@@ -525,7 +549,12 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
             let res = ENGINE.with(|eng| -> Result<Vec<String>, String> {
                 let (_, l) = load_for(eng, &sh, &rel)?;
                 let scenes = doc::scenes(eng, &l, None);
-                let list = doc::pick_screens(&scenes, req.q.get("node").or_else(|| req.q.get("screen")).map(|s| s.as_str()))?;
+                let want = req.q.get("node").or_else(|| req.q.get("screen")).cloned();
+                let want = match want.as_deref().and_then(|v| v.parse::<u32>().ok()) {
+                    Some(id) => Some(l.doc.path_of(id).and_then(|p| p.split('/').next().map(|x| x.to_string())).ok_or_else(|| format!("no node with id {}", id))?),
+                    None => want,
+                };
+                let list = doc::pick_screens(&scenes, want.as_deref())?;
                 let files = crate::export::export(eng, &list, &target, &sh.root.join("export"))?;
                 Ok(files.iter().map(|f| f.strip_prefix(&sh.root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default()).collect())
             });

@@ -297,6 +297,12 @@ fn live_server_serves_files_events_and_renders() {
     assert!(String::from_utf8_lossy(&b).contains("<html"));
     let (c, _) = http(port, "GET", "/api/asset?src=font:Inter", b"");
     assert_eq!(c, 200);
+    let png: &[u8] = b"\x89PNG\r\n\x1a\nnot-a-real-image";
+    assert_eq!(http(port, "PUT", "/api/asset?path=images/pic.png", png).0, 200);
+    assert_eq!(std::fs::read(d.join("images/pic.png")).unwrap(), png);
+    assert_eq!(http(port, "GET", "/api/asset?src=images/pic.png", b"").0, 200);
+    assert_eq!(http(port, "PUT", "/api/asset?path=run.sh", b"echo").0, 400);
+    assert_eq!(http(port, "PUT", "/api/asset?path=../out.png", png).0, 400);
 
     let mut ev = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     ev.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();

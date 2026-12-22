@@ -394,13 +394,14 @@ pub fn guide_text(topic: Option<&str>) -> Result<String, String> {
 }
 
 pub fn guide_topics() -> Vec<String> {
-    embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect()
+    let mut t: Vec<String> = embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect();
+    t.push("reference".into());
+    t
 }
 
 fn cmd_guide(a: &Args) {
     if a.has("--list") {
-        let mut t = guide_topics();
-        t.push("reference".into());
+        let t = guide_topics();
         println!("{}", t.join("\n"));
         return;
     }
