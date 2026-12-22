@@ -5,9 +5,10 @@ edition.workspace = true
 license.workspace = true
 
 [features]
-default = ["embed-fonts", "embed-library"]
+default = ["embed-fonts", "embed-library", "embed-icons"]
 embed-fonts = []
 embed-library = []
+embed-icons = []
 
 [dependencies]
 taffy = { version = "0.16", default-features = false, features = ["std", "taffy_tree", "flexbox", "grid", "content_size"] }

@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) const SPACING_KEYS: [&str; 8] = ["gap", "rowgap", "pt", "pr", "pb", "pl", "px", "py"];
+pub(crate) const SPACING_KEYS: [&str; 9] = ["gap", "rowgap", "colgap", "pt", "pr", "pb", "pl", "px", "py"];
 
 fn name_of(s: &Scene, i: usize) -> String {
     leaf_name(&s.nodes[i].path).to_string()
@@ -42,7 +42,7 @@ fn spacing_tokens(c: &mut Ctx) {
         let at_bottom = (n.rect.bottom() - s.h).abs() <= 0.5;
         let mut bad: Vec<(String, f32, String, f32)> = Vec::new();
         for (k, v) in &n.el.authored {
-            if !SPACING_KEYS.contains(&k.as_str()) || v.abs() < 0.5 {
+            if !SPACING_KEYS.contains(&k.as_str()) || *v < 0.5 {
                 continue;
             }
             let mut val = v.abs();

@@ -1,5 +1,6 @@
 use crate::ast::{self, fmt_num, is_ident, Component, Doc, Node, Page, Style, TokenItem};
 use crate::doc::Target;
+use crate::model::Kind;
 use serde_json::{json, Value};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -28,7 +29,7 @@ impl OpError {
     }
 }
 
-pub const OPS: &str = "set, text, rename, insert, delete, move, token, style, page.add, page.rename, page.delete, component.create, replace (and the version 1 names unset, remove, add)";
+pub const OPS: &str = "set, text, rename, retype, insert, delete, move, token, style, page.add, page.rename, page.delete, component.create, replace (and the version 1 names unset, remove, add)";
 
 pub fn apply(doc: &mut Doc, ops: &[Value]) -> Result<Applied, Vec<OpError>> {
     let mut out = Applied::default();
@@ -257,6 +258,20 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
                 }
             }
             doc.node_mut(id).ok_or_else(|| format!("no node with id {}", id))?.name = name;
+            out.changed.push(id);
+            Ok(())
+        }
+        "retype" => {
+            let (id, sub) = target(doc, op)?;
+            if sub.is_some() {
+                return Err("a layer inside an instance keeps its kind; change it in the component".into());
+            }
+            if doc.page_index(id).is_some() {
+                return Err("a page has no kind".into());
+            }
+            let want = str_field(op, "kind")?.to_string();
+            let n = doc.node_mut(id).ok_or_else(|| format!("no node with id {}", id))?;
+            retype(n, &want)?;
             out.changed.push(id);
             Ok(())
         }
@@ -490,6 +505,42 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
     }
 }
 
+fn retype(n: &mut Node, want: &str) -> Result<(), String> {
+    let known = |k: &str| crate::model::kind_of(k).ok_or_else(|| format!("`{}` is not a node kind; use row, col, stack, grid, frame, rect, text, image or icon", k));
+    let (to, dir) = known(want)?;
+    if n.is_instance() {
+        return Err(format!("{} is a component instance; its kind is the component", n.kind));
+    }
+    let (from, _) = known(&n.kind)?;
+    if matches!(to, Kind::Text | Kind::Image | Kind::Icon) && !n.children.is_empty() {
+        return Err(format!("{} cannot have children; move them out first", want));
+    }
+    if from != to {
+        n.content = None;
+    }
+    let container = matches!(to, Kind::Frame | Kind::Screen) || !n.children.is_empty();
+    let drop: Vec<String> = n
+        .props
+        .iter()
+        .map(|(k, _)| k.as_str())
+        .filter(|k| match *k {
+            "dir" | "layout" => dir.is_some() || !container,
+            "cols" | "rows" => want != "grid",
+            "wrap" => !matches!(want, "row" | "hstack" | "col" | "column" | "vstack"),
+            "gap" | "rowgap" | "justify" | "align" | "pad" | "px" | "py" | "pt" | "pr" | "pb" | "pl" => !container,
+            "size" | "weight" | "lh" | "tracking" | "font" | "upper" | "italic" | "underline" | "strike" | "lines" => from == Kind::Text && to != Kind::Text,
+            "fit" => from == Kind::Image && to != Kind::Image,
+            _ => false,
+        })
+        .map(str::to_string)
+        .collect();
+    for k in drop {
+        n.remove_prop(&k);
+    }
+    n.kind = want.to_string();
+    Ok(())
+}
+
 fn set_pair(props: &mut Vec<(String, String)>, k: &str, v: &str) {
     match props.iter_mut().find(|(pk, _)| pk == k) {
         Some(p) => p.1 = v.to_string(),
@@ -601,6 +652,30 @@ mod tests {
         let r = s.apply(&ops(json!([{"op":"delete","id":actions}])), None).unwrap();
         assert_eq!(r.removed.len(), 3);
         assert!(s.doc.node(hi).is_none());
+    }
+
+    #[test]
+    fn retype_keeps_id_children_and_props_that_apply() {
+        let mut s = Session::new(ast::parse(SRC).unwrap());
+        let (body, _) = s.doc.resolve_path("A/body").unwrap();
+        s.apply(&ops(json!([{"op":"set","id":body,"props":{"gap":4,"dir":"col","wrap":true}}])), None).unwrap();
+        let kids: Vec<u32> = s.doc.node(body).unwrap().children.iter().map(|c| c.id).collect();
+        let r = s.apply(&ops(json!([{"op":"retype","id":body,"kind":"row"}])), None).unwrap();
+        assert_eq!(r.changed, vec![body]);
+        assert!(r.created.is_empty() && r.removed.is_empty());
+        assert!(ast::print_doc(&s.doc).contains("  row body pad=8 gap=4 wrap=true // main\n"), "{}", ast::print_doc(&s.doc));
+        assert_eq!(s.doc.node(body).unwrap().children.iter().map(|c| c.id).collect::<Vec<_>>(), kids);
+        s.apply(&ops(json!([{"op":"retype","id":body,"kind":"grid"}])), None).unwrap();
+        assert!(!ast::print_doc(&s.doc).contains("wrap"));
+        let (one, _) = s.doc.resolve_path("A/body/text[1]").unwrap();
+        s.apply(&ops(json!([{"op":"set","id":one,"props":{"size":20,"color":"#111111"}},{"op":"retype","id":one,"kind":"rect"}])), None).unwrap();
+        let t = ast::print_doc(&s.doc);
+        assert!(t.contains("    rect color=#111111\n"), "{}", t);
+        for (id, kind) in [(body, "text"), (body, "Btn"), (body, "nope")] {
+            assert!(s.apply(&ops(json!([{"op":"retype","id":id,"kind":kind}])), None).is_err(), "{}", kind);
+        }
+        let (go, _) = s.doc.resolve_path("A/body/go").unwrap();
+        assert!(s.apply(&ops(json!([{"op":"retype","id":go,"kind":"row"}])), None).is_err());
     }
 
     #[test]

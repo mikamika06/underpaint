@@ -25,6 +25,15 @@ fn content_hit(s: &Scene, i: usize, x: Rect) -> Option<usize> {
     })
 }
 
+fn pulled_together(s: &Scene, p: usize, a: usize, b: usize, x: Rect) -> bool {
+    let e = &s.nodes[p].el;
+    if e.gap >= 0.0 || !matches!(e.dir, Dir::Row | Dir::Col) || s.nodes[a].el.abs || s.nodes[b].el.abs {
+        return false;
+    }
+    let along = if e.dir == Dir::Row { x.w } else { x.h };
+    along <= -e.gap + 0.5 && content_hit(s, a, x).is_none()
+}
+
 pub(crate) fn check_overlap(c: &mut Ctx) {
     let s = c.s;
     let mut pairs: HashSet<(usize, usize)> = HashSet::new();
@@ -44,6 +53,9 @@ pub(crate) fn check_overlap(c: &mut Ctx) {
                 let (na, nb) = (&s.nodes[a], &s.nodes[b]);
                 let Some(x) = na.rect.intersect(&nb.rect) else { continue };
                 if x.w <= 0.5 || x.h <= 0.5 {
+                    continue;
+                }
+                if pulled_together(s, p, a, b, x) {
                     continue;
                 }
                 if na.el.abs || nb.el.abs {

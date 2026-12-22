@@ -442,9 +442,9 @@ fn evaluate(folder: &str) -> (usize, usize, Vec<String>, Vec<String>) {
 
 #[test]
 fn evaluation_screens_catch_every_planted_defect() {
-    for folder in ["tests/corpus-tuning", "tests/corpus-holdout"] {
+    for (folder, at_least) in [("tests/corpus-tuning", 100), ("tests/corpus-holdout", 50), ("tests/corpus-real", 14), ("tests/corpus-clean", 0)] {
         let (planted, caught, missed, extra) = evaluate(folder);
-        assert!(planted >= 50, "{}: only {} expectations found", folder, planted);
+        assert!(planted >= at_least, "{}: only {} expectations found", folder, planted);
         assert!(missed.is_empty(), "{}: missed {:?}", folder, missed);
         assert!(extra.is_empty(), "{}: unplanted errors {:?}", folder, extra);
         assert_eq!(planted, caught);

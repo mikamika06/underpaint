@@ -1122,7 +1122,7 @@ fn splice_slot(n: &mut Node, kids: &[Node]) -> bool {
     n.children.iter_mut().any(|c| splice_slot(c, kids))
 }
 
-fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
+pub(crate) fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
     Some(match src {
         "screen" => (Kind::Screen, Some(Dir::Col)),
         "frame" | "box" | "div" | "group" | "view" | "section" | "card" => (Kind::Frame, None),
@@ -1448,7 +1448,11 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "cols" | "columns" => e.cols = parse_tracks(v)?,
             "rows" => e.rows = parse_tracks(v)?,
-            "colgap" | "col-gap" => e.col_gap = Some(num(v)?),
+            "colgap" | "col-gap" => {
+                let g = num(v)?;
+                e.col_gap = Some(g);
+                e.authored.push(("colgap".into(), g));
+            }
             "span" | "colspan" => e.span = grid_count(v, "span")?,
             "rowspan" => e.rowspan = grid_count(v, "rowspan")?,
             "col" => e.col = Some(grid_count(v, "col")?),

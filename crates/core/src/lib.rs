@@ -35,6 +35,7 @@ pub use tiny_skia;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const EMBED_FONTS: bool = cfg!(feature = "embed-fonts");
+pub const EMBED_ICONS: bool = cfg!(feature = "embed-icons");
 
 pub struct Engine {
     pub text: TextEngine,
@@ -184,6 +185,11 @@ impl Engine {
         pm
     }
 
+    pub fn render_node(&self, scene: &Scene, node: usize, scale: f32) -> Option<tiny_skia::Pixmap> {
+        let scale = self.fit_scale(scene, scale);
+        render::render_subtree(scene, &self.text, node, scale)
+    }
+
     pub fn render_png(&self, scene: &Scene, scale: f32, overlay: Option<&Report>) -> Vec<u8> {
         image::encode_png(&self.render(scene, scale, overlay))
     }
@@ -227,5 +233,43 @@ pub fn pick_scene<'a>(scenes: &'a [Scene], name: Option<&str>) -> Result<&'a Sce
             .iter()
             .find(|s| s.name == n)
             .ok_or_else(|| format!("no screen named {}; screens: {}", n, scenes.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "))),
+    }
+}
+
+#[cfg(test)]
+mod node_png_tests {
+    use super::*;
+
+    #[test]
+    fn art_used_as_a_fill_is_drawn_at_device_size() {
+        let eng = Engine::new();
+        let none = |_: &str| Err("none".to_string());
+        let png = |src: &str| {
+            let doc = ast::parse(src).unwrap();
+            let scenes = rtree::frame_scenes(&eng, &doc, 0, Some(0), None, &none);
+            eng.render(&scenes[0].scene, 1.0, None)
+        };
+        let fill = png("screen A w=600 h=400 fill=image(art:grid/3)\n");
+        let node = png("screen A w=600 h=400\n  image \"art:grid/3\" w=600 h=400\n");
+        assert_eq!(fill.data(), node.data());
+    }
+
+    #[test]
+    fn a_node_that_is_not_a_frame_renders_on_transparency() {
+        let eng = Engine::new();
+        let doc = ast::parse("screen A w=100 h=100\n  row box w=40 h=20 radius=10 fill=#FF0000 opacity=0.5\n  row turned w=40 h=10 rotate=90 fill=#00FF00\n").unwrap();
+        let none = |_: &str| Err("none".to_string());
+        let scenes = rtree::frame_scenes(&eng, &doc, 0, Some(0), None, &none);
+        let scene = &scenes[0].scene;
+        let k = scene.nodes.iter().position(|n| n.el.name.as_deref() == Some("box")).unwrap();
+        let pm = eng.render_node(scene, k, 1.0).unwrap();
+        assert_eq!((pm.width(), pm.height()), (40, 20));
+        assert_eq!(pm.pixel(0, 0).unwrap().alpha(), 0);
+        let mid = pm.pixel(20, 10).unwrap();
+        assert!((126..=129).contains(&mid.alpha()), "{:?}", mid);
+        let t = scene.nodes.iter().position(|n| n.el.name.as_deref() == Some("turned")).unwrap();
+        let pm = eng.render_node(scene, t, 2.0).unwrap();
+        assert_eq!((pm.width(), pm.height()), (20, 80));
+        assert_eq!(pm.pixel(10, 40).unwrap().alpha(), 255);
     }
 }

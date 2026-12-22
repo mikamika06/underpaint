@@ -1,4 +1,4 @@
-import type { CoreApi, CoreDoc, ApplyResult, UndoResult, ReplaceResult, OpenResult, NodeInfo, PageInfo, CheckReport, ExportResult } from './backend';
+import type { CoreApi, CoreDoc, ApplyResult, UndoResult, ReplaceResult, OpenResult, NodeInfo, PageInfo, CheckReport, ExportResult, IconInfo, ImageInfo } from './backend';
 import type { Op, RenderTree } from './types';
 import { printNode, findAst } from './print';
 
@@ -25,6 +25,10 @@ interface RawCore {
   glyphPath(font: string, gid: number): string;
   addFont(bytes: Uint8Array): unknown;
   addImage(src: string, bytes: Uint8Array): unknown;
+  icons?(query: string): IconInfo[];
+  images?(query: string): ImageInfo[];
+  kitList?(): unknown;
+  ready?(): Promise<void>;
 }
 
 const errs = (a: E[] | undefined) => (a ?? []).map((e) => ({ message: e.msg ?? e.message ?? 'error', line: e.line, op: e.index }));
@@ -134,8 +138,16 @@ class WasmDoc implements CoreDoc {
   }
 
   check(node?: number | null): CheckReport {
-    const r = this.d.check(node ?? 0) as CheckReport;
+    if (!node) return this.checkAll();
+    const r = this.d.check(node) as CheckReport;
     return { ...r, defects: r.defects ?? [] };
+  }
+
+  private checkAll(): CheckReport {
+    const reports = this.d.pages.flatMap((p) => p.frames ?? []).map((f) => ({ f, r: this.d.check(f) as CheckReport }));
+    const defects = reports.flatMap(({ f, r }) => (r.defects ?? []).map((x) => ({ ...x, id: `${f}:${x.id}` })));
+    const errors = defects.filter((x) => x.severity === 'error').length;
+    return { defects, errors, warnings: defects.length - errors, ok: errors === 0 };
   }
 
   exportCode(node: number, target: string): ExportResult {
@@ -168,6 +180,18 @@ export function adaptCore(core: RawCore): CoreApi {
     },
     addImage(src: string, bytes: Uint8Array) {
       return core.addImage(src, bytes);
+    },
+    icons(query: string) {
+      return core.icons?.(query) ?? [];
+    },
+    images(query: string) {
+      return core.images?.(query) ?? [];
+    },
+    kitList() {
+      return core.kitList?.();
+    },
+    ready() {
+      return core.ready?.() ?? Promise.resolve();
     },
   };
 }

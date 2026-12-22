@@ -98,7 +98,7 @@ pub extern "C" fn up_bin_len() -> usize {
 
 #[no_mangle]
 pub extern "C" fn up_version() -> i32 {
-    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS, "embed_library": underpaint_core::library::embedded()}));
+    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS, "embed_library": underpaint_core::library::embedded(), "embed_icons": underpaint_core::EMBED_ICONS}));
     1
 }
 
@@ -433,24 +433,10 @@ pub extern "C" fn up_render_png(h: u32, node: u32, scale: f32) -> i32 {
             let side = scene.w.max(scene.h).max(1.0);
             let want = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
             let sc = eng.fit_scale(scene, want.min(MAX_SIDE / side));
-            let pm = eng.render(scene, sc, None);
-            let rect = if node == fs.id || d.page_index(node).is_some() {
-                None
-            } else {
-                find_scene_node(fs, node, None).map(|k| scene.nodes[k].rect)
-            };
-            let pm = match rect {
-                Some(r) => {
-                    let x = (r.x * sc).floor().max(0.0) as u32;
-                    let y = (r.y * sc).floor().max(0.0) as u32;
-                    let w = ((r.w * sc).ceil() as u32).min(pm.width().saturating_sub(x)).max(1);
-                    let hh = ((r.h * sc).ceil() as u32).min(pm.height().saturating_sub(y)).max(1);
-                    match underpaint_core::tiny_skia::IntRect::from_xywh(x as i32, y as i32, w, hh).and_then(|ir| pm.clone_rect(ir)) {
-                        Some(c) => c,
-                        None => pm,
-                    }
-                }
-                None => pm,
+            let inner = if node == fs.id || d.page_index(node).is_some() { None } else { find_scene_node(fs, node, None) };
+            let pm = match inner.and_then(|k| eng.render_node(scene, k, sc)) {
+                Some(p) => p,
+                None => eng.render(scene, sc, None),
             };
             let png = underpaint_core::image::encode_png(&pm);
             out_json(&json!({"ok": true, "w": pm.width(), "h": pm.height(), "scale": sc, "bytes": png.len()}));
@@ -524,7 +510,7 @@ pub unsafe extern "C" fn up_export_code(h: u32, screen: u32, target_ptr: *const 
                         };
                     }
                     let (fonts, photos) = export::assets::pending(&input);
-                    out_json(&json!({"ok": true, "files": texts, "binary": binary, "need": {"fonts": fonts, "library": photos}}));
+                    out_json(&json!({"ok": true, "files": texts, "binary": binary, "need": {"fonts": fonts, "library": photos, "icons": underpaint_core::icons::phosphor_missing()}}));
                     1
                 }
                 Err(e) => fail(e),
@@ -532,4 +518,67 @@ pub unsafe extern "C" fn up_export_code(h: u32, screen: u32, target_ptr: *const 
         })
     })
     .unwrap_or_else(|| no_doc(h))
+}
+
+fn icon_svg(i: &underpaint_core::icons::Icon) -> String {
+    let style = if i.outline { "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"" } else { "fill=\"currentColor\"" };
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {v} {v}\" {style}>{}</svg>", i.svg, v = i.view, style = style)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_icons(q_ptr: *const u8, q_len: usize, limit: usize) -> i32 {
+    use underpaint_core::icons;
+    let q = text(q_ptr, q_len);
+    let q = q.trim();
+    let limit = if limit == 0 { 200 } else { limit.min(2000) };
+    let names: Vec<String> = match q {
+        "" | "lucide:" => icons::names(),
+        "ph:" => icons::phosphor_names(),
+        _ => icons::search(q, limit).into_iter().map(|h| h.name).collect(),
+    };
+    let list: Vec<Value> = names
+        .iter()
+        .take(limit)
+        .filter_map(|n| icons::lookup(n))
+        .map(|i| json!({"name": i.name, "set": i.set.prefix(), "svg": icon_svg(i), "tags": icons::tags(&i.name).unwrap_or_default().split(' ').filter(|t| !t.is_empty()).take(6).collect::<Vec<_>>()}))
+        .collect();
+    out_json(&Value::Array(list));
+    1
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_images(q_ptr: *const u8, q_len: usize) -> i32 {
+    let q = text(q_ptr, q_len);
+    let list: Vec<Value> = underpaint_core::library::search(&q)
+        .into_iter()
+        .map(|i| json!({"src": format!("lib:{}", i.name), "w": i.w, "h": i.h, "tags": i.tags, "alt": i.alt}))
+        .collect();
+    out_json(&Value::Array(list));
+    1
+}
+
+#[no_mangle]
+pub extern "C" fn up_kit_list() -> i32 {
+    use underpaint_core::kit;
+    out_json(&json!({
+        "themes": kit::themes().into_iter().map(|(name, about)| json!({"name": name, "about": about})).collect::<Vec<_>>(),
+        "components": kit::components(),
+    }));
+    1
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_icons_add(ptr: *const u8, len: usize) -> i32 {
+    match underpaint_core::icons::add_phosphor(bytes(ptr, len).to_vec()) {
+        Ok(count) => {
+            out_json(&json!({"ok": true, "count": count}));
+            1
+        }
+        Err(e) => fail(e),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn up_icons_missing() -> i32 {
+    underpaint_core::icons::phosphor_missing() as i32
 }

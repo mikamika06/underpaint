@@ -56,9 +56,13 @@ export async function runCode(): Promise<void> {
     toast('Nothing to run: this page has no screens', { kind: 'error' });
     return;
   }
-  const res = store.exportCode(node, 'html-inline');
-  const file = res?.files.find((f) => f.path.endsWith('.html')) ?? res?.files[0];
   const win = window.open('about:blank', '_blank');
+  let res = store.exportCode(node, 'html-inline');
+  for (let round = 0; round < 3 && res?.pending; round++) {
+    await Promise.race([res.pending, new Promise((r) => setTimeout(r, 8000))]);
+    res = store.exportCode(node, 'html-inline');
+  }
+  const file = res?.files.find((f) => f.path.endsWith('.html')) ?? res?.files[0];
   const d = store.active.value;
   if (store.live.value.mode === 'served' && d?.path) {
     try {

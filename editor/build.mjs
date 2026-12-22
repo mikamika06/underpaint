@@ -49,6 +49,12 @@ function copyLibrary() {
   for (const f of readdirSync(src)) if (/\.(jpe?g|png|webp|json|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
 }
 
+function copyIcons() {
+  const out = join(dist, 'icons');
+  mkdirSync(out, { recursive: true });
+  for (const f of ['phosphor.z', 'LICENSE-phosphor.txt']) cpSync(join(repo, 'assets', 'icons', f), join(out, f));
+}
+
 async function copyWasm() {
   const shared = join(repo, '..', 'underpaint-wt', 'target');
   const target = process.env.CARGO_TARGET_DIR || (existsSync(shared) ? shared : join(repo, 'target'));
@@ -63,8 +69,8 @@ async function copyWasm() {
   const x = instance.exports;
   x.up_version();
   const info = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.up_out_ptr(), x.up_out_len())));
-  if (info.embed_fonts !== false || info.embed_library !== false) {
-    console.error(`${src} was built with every font and library photo embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
+  if (info.embed_fonts !== false || info.embed_library !== false || info.embed_icons !== false) {
+    console.error(`${src} was built with fonts, library photos or the Phosphor icons embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
     process.exit(1);
   }
   writeFileSync(join(dist, 'underpaint.wasm'), bytes);
@@ -74,6 +80,7 @@ async function copyWasm() {
 copyDemos();
 copyFonts();
 copyLibrary();
+copyIcons();
 await copyWasm();
 
 const opts = {

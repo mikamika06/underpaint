@@ -139,6 +139,13 @@
   text-align: left;
 }
 
+.up-as-icon-art,
+.up-as-icon-art svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .up-as-iconbar {
   margin-bottom: 4px;
 }
