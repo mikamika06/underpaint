@@ -41,6 +41,52 @@ pub(crate) fn body_text(s: &Scene) -> Option<(f32, f32)> {
 pub(crate) fn check_hierarchy(c: &mut Ctx) {
     headings(c);
     sizes(c);
+    families(c);
+}
+
+fn family_key(name: Option<&String>) -> (String, String) {
+    let name = name.map(|n| n.trim()).filter(|n| !n.is_empty() && crate::fonts::is_known_family(n)).unwrap_or("Inter");
+    (name.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase(), name.to_string())
+}
+
+fn families(c: &mut Ctx) {
+    let s = c.s;
+    let mut used: Vec<(String, String, Vec<usize>)> = Vec::new();
+    for i in 0..s.nodes.len() {
+        if !s.visible(i) || !is_text(s, i) {
+            continue;
+        }
+        let e = &s.nodes[i].el;
+        let own = family_key(e.font_family.as_ref());
+        let mut here = vec![own];
+        here.extend(e.spans.iter().filter(|x| !x.text.trim().is_empty()).filter_map(|x| x.family.as_ref()).map(|f| family_key(Some(f))));
+        for (key, name) in here {
+            match used.iter_mut().find(|u| u.0 == key) {
+                Some(u) => {
+                    if u.2.last() != Some(&i) {
+                        u.2.push(i);
+                    }
+                }
+                None => used.push((key, name, vec![i])),
+            }
+        }
+    }
+    if used.len() <= 3 {
+        return;
+    }
+    used.sort_by(|a, b| b.2.len().cmp(&a.2.len()).then(a.0.cmp(&b.0)));
+    let list = used.iter().map(|u| u.1.clone()).collect::<Vec<_>>().join(", ");
+    let keep = used[..3].iter().map(|u| u.1.clone()).collect::<Vec<_>>().join(", ");
+    let drop = used[3..].iter().map(|u| u.1.clone()).collect::<Vec<_>>().join(", ");
+    let msg = format!("{} font families on one screen ({}); use at most 3", used.len(), list);
+    let fix = format!("keep {} and set the text in {} in one of them", keep, drop);
+    let first = used[3].2[0];
+    let r = content_box(s, first).unwrap_or(s.nodes[first].rect);
+    let marks: Vec<Mark> = used[3..].iter().flat_map(|u| u.2.iter()).skip(1).filter_map(|&i| content_box(s, i)).map(Mark::Ref).collect();
+    if let Some(d) = c.push(first, "hierarchy", Severity::Warning, r, msg, fix, Some(used.len() as f32)) {
+        d.tag = format!("{} fonts", used.len());
+        d.marks = marks;
+    }
 }
 
 fn headings(c: &mut Ctx) {

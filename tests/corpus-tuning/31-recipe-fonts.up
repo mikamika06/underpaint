@@ -1,0 +1,14 @@
+// about: phone recipe card that mixes four typefaces
+// expect: hierarchy tip
+tokens
+  ink #111827
+  muted #4B5563
+
+screen Recipe w=390 h=hug fill=#FFFFFF ignore=safe-area
+  col page w=fill pad=24 gap=12
+    text title "Lemon risotto" font="Fraunces" size=28 weight=700 color=$ink
+    text meta "35 min · serves 4" font=Geist size=14 color=$muted
+    text step1 "Warm the stock and keep it at a low simmer." font=Geist size=16 color=$ink w=fill
+    text step2 "Toast the rice in butter until the edges turn clear." font=Geist size=16 color=$ink w=fill
+    text qty "300 g arborio, 1.2 l stock" font="JetBrains Mono" size=14 color=$ink
+    text tip "Stir in the zest at the very end." font="Space Grotesk" size=16 color=$ink w=fill

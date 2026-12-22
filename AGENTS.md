@@ -162,7 +162,7 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 | `scale` | a gap, padding or radius off the spacing/radius tokens, a font size off the type tokens (warning) |
 | `rhythm` | mixed gaps in one parent, text touching a card or image, sibling cards with different radii or heights (warning) |
 | `responsive` | something breaks only at another width of `responsive=` or at 375; `needed` is that width |
-| `hierarchy` | the main heading not clearly bigger than body text, more than 6 font sizes (warning) |
+| `hierarchy` | the main heading not clearly bigger than body text, more than 6 font sizes or 3 font families (warning) |
 | `palette` | a one-off colour almost equal to a token or a common colour (warning) |
 | `measure` | wrapped body text over 80 or under 20 characters per line (warning) |
 | `safe-area` | content under the phone status bar or in the home-indicator strip (warning) |

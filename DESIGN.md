@@ -456,7 +456,7 @@ New checks, all warnings unless marked:
 | `scale` | gaps and paddings off the spacing tokens (with 3 or more `space.*`/`spacing.*`/`gap.*` tokens; without them off-grid keeps the 4 px rule), radii off the radius tokens (2 or more), font sizes inside the type scale's range that match no type token (3 or more) | the nearest token value, by name |
 | `rhythm` | a parent whose 3 or more gaps are all different; a text touching a painted block or image (ink gap under 4 px); sibling cards with different radii; sibling buttons in a row with different heights; instances of one component under one parent with different heights or padding; hugging sibling cards in a row with heights that differ by 2 px to 25 % | one gap value, `gap=`, one radius, one height, `align=stretch` |
 | `responsive` (error) | overflow, clipping, overlap or a node past the screen edge that appears only when the screen is laid out at the ends of `responsive=` or at 375 (truncation and running past the bottom are warnings) | the version 1 fix for the defect, with the width it breaks at in `needed` |
-| `hierarchy` | the main heading (a uniquely placed text named title/heading/headline/hero/h1-h3, not inside a control) under 1.2x the body size and not bolder by 200; more than 6 font sizes on a screen | a size of 1.2x body or more, the sizes to merge |
+| `hierarchy` | the main heading (a uniquely placed text named title/heading/headline/hero/h1-h3, not inside a control) under 1.2x the body size and not bolder by 200; more than 6 font sizes on a screen; more than 3 font families on a screen | a size of 1.2x body or more, the sizes to merge |
 | `palette` | a colour written on one line only, not a token, within ΔE2000 5 of a chromatic token colour or 1.5 of a neutral one (without colour tokens: of a colour used on 3 or more lines, ΔE 3) | the token or colour to use |
 | `measure` | a wrapped paragraph (24 px or smaller, 2 or more lines) averaging more than 80 characters per line, or under 20 over 3 or more lines | a `w=` or `maxw=` giving about 66 or 45 characters |
 | `safe-area` | text, icons, controls or non-background images inside the status bar or home-indicator area of a fixed-height phone screen, 4 px deep or more. Insets: 54/34 for 393x852, 402x874, 430x932, 440x956; 47/34 for 390x844, 375x812, 360x780, 428x926; 20/0 for 375x667, 320x568, 414x736; 24/16 for common Android sizes. A drawn status bar (a frame named `status*`, or a time like "9:41" in the band) counts as chrome | `pt=`/`pb=` on the frame that owns the padding, or a status bar row |
@@ -471,7 +471,7 @@ placed by hand, so gap rules, instance heights and the grid check of their `x y 
 Not flagged on purpose: a single sibling card that is at least 120x120 and the only one with a different fill,
 stroke or shadow (a highlighted plan) is left out of `spacing` and `rhythm` comparisons; two buttons that differ
 only in colour (primary and secondary) are not a defect; `align` stays quiet on nodes `spacing` already
-reported. Font families (more than 3 per screen) wait for the model to carry a family per text.
+reported. An unknown family counts as Inter, the face it is drawn in.
 
 Touch targets: `target=` on the screen sets the size. Without it the target is 44, except on desktop screens
 (1280 wide or more, or 1024 wide or more and landscape or `h=hug`), where it is 24 (WCAG 2.2 AA, 2.5.8).

@@ -391,3 +391,12 @@ fn negative_gaps_used_for_overlap_are_not_defects() {
     let r = report("screen A w=390 h=300 ignore=safe-area\n  col c w=fill pad=16 gap=-20\n    text a \"First line of text\"\n    rect b w=200 h=60 fill=#93C5FD\n");
     assert!(has(&r, "overlap", "c/a") || has(&r, "overlap", "c/b"), "{:?}", checks(&r));
 }
+
+#[test]
+fn more_than_three_font_families() {
+    let three = "screen A w=390 h=300 ignore=safe-area\n  col c w=fill pad=16 gap=8\n    text a \"Heading\" font=\"Fraunces\" size=24\n    text b \"Body\" font=Geist\n    text d \"More body\" font=geist\n    text e \"Code\" font=\"JetBrains Mono\"\n";
+    assert!(!has(&report(three), "hierarchy", "c/e"), "{:?}", checks(&report(three)));
+    let four = format!("{}    text f \"Default face\"\n", three);
+    let r = report(&four);
+    assert!(r.defects.iter().any(|d| d.check == "hierarchy" && d.message.starts_with("4 font families")), "{:?}", checks(&r));
+}
