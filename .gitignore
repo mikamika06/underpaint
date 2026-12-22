@@ -8,3 +8,5 @@ node_modules/
 /STATUS.md
 /publish.json
 .DS_Store
+/oracle/pixeldiff-out/
+/oracle/.react-deps/

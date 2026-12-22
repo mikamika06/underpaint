@@ -1,0 +1,28 @@
+screen Paint w=390 h=hug fill=#F4F4F5
+  col page w=fill pad=20 gap=16
+    row solids w=fill gap=10
+      rect w=fill h=56 radius=12 fill=#0EA5E9
+      rect w=fill h=56 radius=12 fill=#0EA5E980
+      rect w=fill h=56 radius=12 fill=#F43F5E33
+      rect w=fill h=56 radius=12 fill=transparent stroke=1,#D4D4D8
+    rect g180 w=fill h=64 radius=16 fill=linear(180,#6366F1,#EC4899)
+    rect g90 w=fill h=64 radius=16 fill=linear(90,#22D3EE,#3B82F6,#8B5CF6)
+    rect g135 w=fill h=64 radius=16 fill=linear(135,#FDE68A 0%,#F59E0B 40%,#B45309 100%)
+    rect gfade w=fill h=64 radius=16 fill=linear(160,#FFFFFF00,#18181BCC)
+    row radii w=fill gap=10
+      rect w=fill h=64 radius=0 fill=#A78BFA
+      rect w=fill h=64 radius=8 fill=#8B5CF6
+      rect w=fill h=64 radius=24,4,24,4 fill=#7C3AED
+      rect w=64 h=64 radius=full fill=#6D28D9
+    row strokes w=fill gap=10
+      rect w=fill h=56 radius=12 fill=#FFFFFF stroke=1,#E4E4E7
+      rect w=fill h=56 radius=12 fill=#FFFFFF stroke=2,#6366F1
+      rect w=fill h=56 radius=28 fill=#FEF2F2 stroke=3,#EF4444
+    row opac w=fill gap=10
+      rect w=fill h=48 radius=10 fill=#0F172A opacity=1
+      rect w=fill h=48 radius=10 fill=#0F172A opacity=0.6
+      rect w=fill h=48 radius=10 fill=#0F172A opacity=0.25
+    col card w=fill pad=16 gap=8 radius=20 fill=linear(160,#1E1B4B,#312E81) clip=true
+      text "Gradient card" size=17 weight=600 color=#FFFFFF
+      text "Text over a dark gradient, clipped to its radius." size=14 lh=20 color=#C7D2FE w=fill
+      rect pos=abs right=-30 bottom=-30 w=110 h=110 radius=full fill=#818CF855

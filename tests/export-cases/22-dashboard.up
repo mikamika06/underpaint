@@ -1,0 +1,112 @@
+tokens
+  bg #F7F7F8
+  surface #FFFFFF
+  ink #111114
+  muted #6E6E78
+  subtle #8C8C96
+  line #EBEBEF
+  accent #2459E0
+  accentSoft #E8EFFF
+  positive #0E7C3A
+  warning #A15C00
+  h1 24/32/700
+  body 14/20
+  small 12/16
+
+component Stat label="Label" value="0" delta="+0%" tone=$positive
+  col w=fill gap=10 pad=20 radius=16 fill=$surface stroke=1,$line
+    text caption "{label}" style=$small weight=500 color=$muted
+    row w=fill align=baseline gap=8
+      text figure "{value}" size=28 weight=700 tracking=-0.6 color=$ink
+      text change "{delta}" style=$small weight=600 color={tone}
+
+component NavItem label="Item" glyph="house" active=transparent ink=$muted
+  row w=fill h=44 px=12 gap=10 radius=10 fill={active} align=center role=link
+    icon "{glyph}" size=18 color={ink}
+    text label "{label}" style=$body weight=500 color={ink}
+
+component Row name="Name" email="email" plan="Pro" amount="$0" status="Paid" tint=#DCFCE7 ink=#166534 photo="img/avatar1.jpg"
+  row w=fill h=56 px=20 gap=12 align=center stroke=1,$line
+    image "{photo}" w=32 h=32 radius=full alt="{name}"
+    col w=fill gap=0
+      text "{name}" style=$body weight=600 color=$ink
+      text "{email}" style=$small color=$muted
+    text w=100 "{plan}" style=$body color=$ink
+    text w=100 "{amount}" style=$body weight=500 color=$ink
+    row w=90
+      row h=24 px=10 radius=full fill={tint} align=center
+        text "{status}" size=12 weight=600 color={ink}
+
+screen Dashboard w=1280 h=832 fill=$bg
+  row shell w=fill h=fill
+    col sidebar w=248 h=fill pad=16 gap=4 fill=$surface stroke=1,$line
+      row brand h=48 px=8 gap=10 align=center
+        stack w=28 h=28 radius=8 fill=$accent align=center justify=center
+          icon "zap" size=16 color=#FFFFFF
+        text "Lumen" size=17 weight=700 color=$ink
+      spacer h=12
+      NavItem label="Overview" glyph="layout-dashboard" active=$accentSoft ink=$accent
+      NavItem label="Customers" glyph="users"
+      NavItem label="Revenue" glyph="chart-line"
+      NavItem label="Invoices" glyph="file-text"
+      NavItem label="Settings" glyph="settings"
+      spacer
+      row user w=fill h=52 px=8 gap=10 align=center radius=12 fill=$bg
+        image "img/avatar3.jpg" w=32 h=32 radius=full alt="Priya Nair"
+        col w=fill
+          text "Priya Nair" size=13 weight=600 color=$ink
+          text "Admin" style=$small color=$muted
+    col main w=fill h=fill pt=28 px=32 gap=24
+      row head w=fill align=center gap=12
+        col w=fill gap=4
+          text "Overview" style=$h1 color=$ink
+          text "Monday, 22 December" style=$body color=$muted
+        row search w=260 h=44 px=12 gap=8 radius=10 fill=$surface stroke=1,$line align=center role=input
+          icon "search" size=16 color=$subtle
+          text "Search customers" style=$body color=$subtle
+        row export h=44 px=16 gap=8 radius=10 fill=$ink align=center role=button
+          icon "download" size=16 color=#FFFFFF
+          text "Export" style=$body weight=600 color=#FFFFFF
+      row stats w=fill gap=16
+        Stat label="Monthly revenue" value="$84,210" delta="+12.4%"
+        Stat label="Active customers" value="3,842" delta="+4.1%"
+        Stat label="Churn rate" value="1.9%" delta="+0.3%" tone=$warning
+        Stat label="Avg. order" value="$62.40" delta="+2.2%"
+      row panels w=fill gap=16
+        col chart w=fill h=248 pad=20 gap=16 radius=16 fill=$surface stroke=1,$line
+          row w=fill align=center
+            text "Revenue" size=15 weight=600 color=$ink
+            spacer
+            row h=28 px=10 radius=8 fill=$bg align=center gap=6
+              text "Last 12 weeks" style=$small weight=500 color=$muted
+              icon "chevron-down" size=14 color=$muted
+          row bars w=fill h=fill gap=10 align=end
+            rect w=fill h=40% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=55% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=48% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=62% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=58% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=70% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=66% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=78% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=74% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=86% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=82% radius=6,6,2,2 fill=$accentSoft
+            rect w=fill h=96% radius=6,6,2,2 fill=$accent
+        col goal w=320 h=248 pad=20 gap=14 radius=16 fill=linear(160,#1D2B5A,#0F1733) clip=true
+          rect pos=abs right=-50 y=-50 w=180 h=180 radius=full fill=#2F6BFF40
+          text "Quarterly goal" size=15 weight=600 color=#FFFFFF
+          text "$84,210 of $120,000" size=13 color=#B8C4E8
+          stack w=fill h=8 radius=4 fill=#FFFFFF1F
+            rect w=196 h=8 radius=4 fill=#5B8CFF self=start
+          spacer
+          text "70%" size=40 weight=700 tracking=-1 color=#FFFFFF
+          text "18 days left in the quarter" size=13 color=#B8C4E8
+      col table w=fill radius=16 fill=$surface stroke=1,$line clip=true
+        row w=fill h=44 px=20 gap=12 align=center fill=#FAFAFB
+          text w=fill "Customer" style=$small weight=600 color=$muted
+          text w=100 "Plan" style=$small weight=600 color=$muted
+          text w=100 "Amount" style=$small weight=600 color=$muted
+          text w=90 "Status" style=$small weight=600 color=$muted
+        Row name="Ava Thompson" email="ava@northwind.io" plan="Business" amount="$1,240" photo="img/avatar1.jpg"
+        Row name="Ben Carter" email="ben@carter.dev" plan="Pro" amount="$49" status="Pending" tint=#FEF3C7 ink=#92400E photo="img/avatar2.jpg"

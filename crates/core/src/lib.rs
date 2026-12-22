@@ -1,7 +1,7 @@
 pub mod ast;
 pub mod checks;
 pub mod diff;
-pub mod html;
+pub mod export;
 pub mod icons;
 pub mod image;
 pub mod layout;
@@ -15,6 +15,7 @@ pub mod value;
 use std::path::{Path, PathBuf};
 
 pub use checks::{Defect, Report, Severity};
+pub use export::html;
 pub use layout::{Rect, Scene};
 pub use text::TextEngine;
 pub use tiny_skia;

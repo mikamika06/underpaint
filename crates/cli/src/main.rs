@@ -17,6 +17,7 @@ usage:
   underpaint patch  FILE OPS.json [--dry-run]
   underpaint layout FILE [--screen NAME]
   underpaint html   FILE [-o OUT.html] [--font-url URL] [--screen NAME]
+  underpaint export FILE --to html|react|css|tailwind [-o DIR] [--screen NAME] [--json]
   underpaint fmt    FILE
   underpaint icons  [QUERY]
   underpaint measure \"TEXT\" [--size 16] [--weight 400] [--width W]
@@ -34,7 +35,7 @@ struct Args {
 
 impl Args {
     fn parse(v: &[String]) -> Args {
-        let takes = ["-o", "--out", "--screen", "--scale", "--only", "--png", "--font-url", "--size", "--weight", "--width", "-n", "--lh"];
+        let takes = ["-o", "--out", "--screen", "--scale", "--only", "--png", "--font-url", "--size", "--weight", "--width", "-n", "--lh", "--to", "-t"];
         let mut pos = Vec::new();
         let mut flags = HashMap::new();
         let mut i = 0;
@@ -280,6 +281,33 @@ fn cmd_html(a: &Args) {
     }
 }
 
+fn cmd_export(a: &Args) {
+    let file = a.pos.get(1).cloned().unwrap_or_else(|| die("export needs a FILE", 2));
+    let to = a.get(&["--to", "-t"]).unwrap_or("html");
+    let target = underpaint_core::export::Target::parse(to).unwrap_or_else(|| die(&format!("unknown export target `{}`; use html, react, css or tailwind", to), 2));
+    let eng = Engine::new();
+    let loaded = load(&eng, &file).unwrap_or_else(|e| die(&e, 2));
+    let all = eng.scenes(&loaded);
+    let scenes = scenes_for(&all, a);
+    let input = underpaint_core::export::Input { engine: &eng, loaded: &loaded, scenes };
+    let opts = underpaint_core::export::Options { annotate: a.has("--annotate"), inline_assets: a.has("--inline") };
+    let files = underpaint_core::export::export(&input, target, &opts).unwrap_or_else(|e| die(&e, 2));
+    if a.has("--json") {
+        println!("{}", underpaint_core::export::files_json(&files));
+        return;
+    }
+    let dir = match a.get(&["-o", "--out"]) {
+        Some(o) => PathBuf::from(o),
+        None => {
+            let p = Path::new(&file);
+            let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("screen");
+            p.with_file_name(format!("{}-{}", stem, target.as_str()))
+        }
+    };
+    let written = underpaint_core::export::write_files(&dir, &files).unwrap_or_else(|e| die(&e, 2));
+    println!("{} files -> {}", written.len(), dir.display());
+}
+
 fn cmd_fmt(a: &Args) {
     let file = a.pos.get(1).cloned().unwrap_or_else(|| die("fmt needs a FILE", 2));
     let src = std::fs::read_to_string(&file).unwrap_or_else(|e| die(&format!("{}: {}", file, e), 2));
@@ -373,6 +401,7 @@ fn main() {
         "patch" => cmd_patch(&a),
         "layout" => cmd_layout(&a),
         "html" => cmd_html(&a),
+        "export" => cmd_export(&a),
         "fmt" => cmd_fmt(&a),
         "icons" => cmd_icons(&a),
         "measure" => cmd_measure(&a),
