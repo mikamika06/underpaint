@@ -3,7 +3,7 @@ mod embed;
 mod export;
 mod mcp;
 mod server;
-#[cfg(all(feature = "window", any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+#[cfg(all(feature = "window", any(target_os = "macos", target_os = "windows", underpaint_gtk)))]
 mod window;
 
 use std::collections::HashMap;
@@ -405,14 +405,14 @@ pub fn guide_text(topic: Option<&str>) -> Result<String, String> {
 }
 
 pub fn guide_topics() -> Vec<String> {
-    let mut v: Vec<String> = embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect();
-    v.push("reference".into());
-    v
+    embed::GUIDES.iter().map(|(n, _)| n.to_string()).collect()
 }
 
 fn cmd_guide(a: &Args) {
     if a.has("--list") {
-        println!("{}", guide_topics().join("\n"));
+        let mut t = guide_topics();
+        t.push("reference".into());
+        println!("{}", t.join("\n"));
         return;
     }
     match guide_text(a.pos.get(1).map(|s| s.as_str())) {

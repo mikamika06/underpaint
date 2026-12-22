@@ -37,12 +37,17 @@ pub fn tools() -> Value {
     let path = json!({"type": "string", "description": "Path of the .up file, relative to the working directory or absolute."});
     let screen = json!({"type": "string", "description": "Screen name; several as A,B. Default: every screen of the file."});
     let width = json!({"type": "number", "description": "Lay the screen out again at this width (px) before drawing or checking, to test a responsive screen."});
-    let topics = crate::guide_topics().join(", ");
+    let topics = crate::guide_topics();
+    let guide_desc = if topics.is_empty() {
+        "The .up format and how to design good screens with it. Call it once before writing your first screen.".to_string()
+    } else {
+        format!("The .up format and how to design good screens with it. Call it once, without a topic, before writing your first screen. Topics for more detail: {}.", topics.join(", "))
+    };
     json!([
         tool(
             "guide",
             "Underpaint guide",
-            &format!("The .up format and how to design good screens with it. Call it once, without a topic, before writing your first screen. Topics for more detail: {}.", topics),
+            &guide_desc,
             json!({"topic": {"type": "string", "description": "Optional topic name."}}),
             &[],
             true
@@ -82,9 +87,10 @@ pub fn tools() -> Value {
         tool(
             "render",
             "Render",
-            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes a clean image file (PNG, or SVG for a single screen) without defect boxes, for the user.",
+            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes a clean image file (PNG, or SVG for a single screen) without defect boxes, for the user. With text instead of path it draws that source without saving anything, to try an idea.",
             json!({
                 "path": path,
+                "text": {"type": "string", "description": "Draw this .up source instead of a file; nothing is saved."},
                 "screen": screen,
                 "node": {"type": "string", "description": "Zoom into this node (a path from the defect list)."},
                 "overlay": {"type": "boolean", "description": "Box defects in red on the returned image (default true)."},
@@ -92,20 +98,21 @@ pub fn tools() -> Value {
                 "width": width,
                 "out": {"type": "string", "description": "Also write the clean image here (.png or .svg)."}
             }),
-            &["path"],
+            &[],
             false
         ),
         tool(
             "check",
             "Check",
-            "Lays out each screen and lists every defect without an image: text overflow and clipping in px, truncated text, overlaps, WCAG contrast against the real pixels behind the text, touch targets, off-grid values, uneven spacing, nodes outside the screen, missing alt text, unknown props, icons and tokens. Each defect has an id, node path, source line, message and fix.",
+            "Lays out each screen and lists every defect without an image: text overflow and clipping in px, truncated text, overlaps, WCAG contrast against the real pixels behind the text, touch targets, off-grid values, uneven spacing, nodes outside the screen, missing alt text, unknown props, icons and tokens. Each defect has an id, node path, source line, message and fix. With text instead of path it checks that source without saving it.",
             json!({
                 "path": path,
+                "text": {"type": "string", "description": "Check this .up source instead of a file; nothing is saved."},
                 "screen": screen,
                 "only": {"type": "array", "items": {"type": "string"}, "description": "Run only these checks."},
                 "width": width
             }),
-            &["path"],
+            &[],
             true
         ),
         tool(
@@ -140,7 +147,7 @@ pub fn tools() -> Value {
         tool(
             "icons",
             "Find icons",
-            "Searches the bundled icon names (Lucide). Use the names with icon \"name\". Returns up to 80 matches; an empty query lists all.",
+            "Finds icon names for icon \"name\". Give one or more words (\"play pause shuffle\"); each word gets its own matches. An empty query lists every icon.",
             json!({"query": {"type": "string"}}),
             &[],
             true
@@ -221,6 +228,15 @@ fn parse_failure(file: &str, src: &str, errs: &[doc::SrcError]) -> String {
     }
     s.push_str("Fix these lines with write, or patch with {\"op\":\"replace\"}.");
     s
+}
+
+fn load_arg(eng: &Engine, args: &Value) -> Result<(String, Loaded), Out> {
+    if let Some(text) = args.get("text").and_then(|v| v.as_str()) {
+        let base = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        return doc::parse_all(eng, text, &base).map(|l| (text.to_string(), l)).map_err(|errs| Out::fail(parse_failure("text", text, &errs)));
+    }
+    let file = arg_path(args).map_err(|_| Out::fail("give path (a .up file) or text (.up source to try without saving)"))?;
+    load(eng, &file)
 }
 
 fn load(eng: &Engine, file: &str) -> Result<(String, Loaded), Out> {
@@ -467,12 +483,8 @@ fn write_clean(eng: &Engine, list: &[&Scene], out: &str, scale: f32) -> Result<S
 }
 
 fn tool_render(ctx: &Ctx, args: &Value) -> Out {
-    let file = match arg_path(args) {
-        Ok(f) => f,
-        Err(e) => return Out::fail(e),
-    };
     let eng = &ctx.eng;
-    let (_, loaded) = match load(eng, &file) {
+    let (_, loaded) = match load_arg(eng, args) {
         Ok(v) => v,
         Err(o) => return o,
     };
@@ -524,12 +536,8 @@ fn tool_render(ctx: &Ctx, args: &Value) -> Out {
 }
 
 fn tool_check(ctx: &Ctx, args: &Value) -> Out {
-    let file = match arg_path(args) {
-        Ok(f) => f,
-        Err(e) => return Out::fail(e),
-    };
     let eng = &ctx.eng;
-    let (_, loaded) = match load(eng, &file) {
+    let (_, loaded) = match load_arg(eng, args) {
         Ok(v) => v,
         Err(o) => return o,
     };
@@ -630,13 +638,28 @@ fn tool_icons(args: &Value) -> Out {
     let q = arg_str(args, "query").unwrap_or("").to_ascii_lowercase();
     let words: Vec<&str> = q.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).collect();
     let all = icons::names();
-    let names: Vec<String> = all.iter().filter(|n| words.is_empty() || words.iter().any(|w| n.contains(w))).cloned().collect();
-    if names.is_empty() {
-        return Out::text(format!("No icon matches `{}`{}. There are {} icons; try a simpler word.", q, icons::suggest(&q), all.len()));
+    if words.is_empty() {
+        if all.len() <= 600 {
+            return Out::text(format!("All {} icons: {}", all.len(), all.join(" ")));
+        }
+        return Out::text(format!("{} icons. Search with one or more words, such as: icons(\"play pause shuffle\").", all.len()));
     }
-    let shown: Vec<String> = names.iter().take(80).cloned().collect();
-    let more = if names.len() > shown.len() { format!(" (first 80 of {})", names.len()) } else { String::new() };
-    Out::text(format!("{}{}", shown.join(" "), more))
+    let mut t = String::new();
+    let mut found = 0;
+    for w in &words {
+        let hits: Vec<&String> = all.iter().filter(|n| n.contains(w)).collect();
+        found += hits.len();
+        if hits.is_empty() {
+            t.push_str(&format!("{}: none{}\n", w, icons::suggest(w)));
+        } else {
+            let shown: Vec<&str> = hits.iter().take(60).map(|s| s.as_str()).collect();
+            t.push_str(&format!("{}: {}{}\n", w, shown.join(" "), if hits.len() > 60 { format!(" (first 60 of {})", hits.len()) } else { String::new() }));
+        }
+    }
+    if found == 0 {
+        t.push_str(&format!("There are {} icons; icons with an empty query lists them all.", all.len()));
+    }
+    Out::text(t)
 }
 
 fn tool_layout(ctx: &Ctx, args: &Value) -> Out {

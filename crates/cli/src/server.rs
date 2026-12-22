@@ -535,10 +535,8 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
     }
 }
 
-#[cfg_attr(not(feature = "window"), allow(dead_code))]
 pub struct Running {
     pub port: u16,
-    pub root: PathBuf,
 }
 
 pub fn start(root: PathBuf, port: u16, idle_exit: Option<Duration>) -> Result<Running, String> {
@@ -588,7 +586,7 @@ pub fn start(root: PathBuf, port: u16, idle_exit: Option<Duration>) -> Result<Ru
             }
         });
     }
-    Ok(Running { port, root })
+    Ok(Running { port })
 }
 
 pub fn remove_lock_if_ours(lp: &Path) {
@@ -599,11 +597,6 @@ pub fn remove_lock_if_ours(lp: &Path) {
             }
         }
     }
-}
-
-#[cfg_attr(not(feature = "window"), allow(dead_code))]
-pub fn stop(r: &Running) {
-    remove_lock_if_ours(&lock_path(&r.root));
 }
 
 fn open_browser(url: &str) -> Result<(), String> {
@@ -657,18 +650,25 @@ pub fn cmd_open(a: &Args) {
         }
         return;
     }
-    let browser = a.has("--browser") || !cfg!(all(feature = "window", any(target_os = "macos", target_os = "windows", target_os = "linux")));
+    let browser = a.has("--browser") || !cfg!(all(feature = "window", any(target_os = "macos", target_os = "windows", underpaint_gtk)));
     if !browser {
-        #[cfg(all(feature = "window", any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+        #[cfg(all(feature = "window", any(target_os = "macos", target_os = "windows", underpaint_gtk)))]
         {
             let title = match &file {
                 Some(f) => format!("{} - Underpaint", f),
                 None => format!("{} - Underpaint", root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
             };
-            let res = crate::window::run(&url, &title);
-            if let Some(r) = &running {
-                stop(r);
-            }
+            let lp = lock_path(&root);
+            let owned = running.is_some();
+            let res = crate::window::run(
+                &url,
+                &title,
+                Box::new(move || {
+                    if owned {
+                        remove_lock_if_ours(&lp);
+                    }
+                }),
+            );
             if let Err(e) = res {
                 crate::die(&e, 2);
             }
@@ -705,7 +705,7 @@ aside a{display:flex;align-items:center;justify-content:space-between;gap:8px;pa
 aside a:hover{background:#F0F0F3}aside a.on{background:#EDEDFB;color:#3E3EB0;font-weight:500}
 .badge{font-size:11px;padding:1px 6px;border-radius:999px;background:#FDECEC;color:var(--danger);font-weight:600}.badge.ok{background:#E9F6EE;color:#1F7A47}
 main{overflow:auto;position:relative}
-#board{display:block;margin:0 auto;max-width:none;transform-origin:0 0;image-rendering:auto}
+#board{display:block;margin:0 auto;max-width:100%;height:auto;cursor:zoom-in}#board.full{max-width:none;cursor:zoom-out}
 .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
 .empty code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 pre.err{margin:24px;padding:16px;background:#fff;border:1px solid #F3C4C6;border-radius:10px;color:#A3262B;white-space:pre-wrap;font:12px/1.5 ui-monospace,"JetBrains Mono",Menlo,monospace}
@@ -725,7 +725,7 @@ function note(t){const n=$('note');n.textContent=t;n.classList.add('show');clear
 async function counts(p){try{const r=await fetch('/api/check?path='+encodeURIComponent(p));const j=await r.json();if(!j.ok)return -1;return j.screens.reduce((a,s)=>a+s.errors,0)}catch(e){return 0}}
 async function side(){const nav=$('files');nav.innerHTML='';for(const f of files){const a=document.createElement('a');a.href='?file='+encodeURIComponent(f.path);a.textContent=f.path;if(f.path===cur)a.className='on';a.onclick=e=>{e.preventDefault();pick(f.path)};const b=document.createElement('span');b.className='badge';a.appendChild(b);nav.appendChild(a);counts(f.path).then(n=>{if(n===0){b.className='badge ok';b.textContent='ok'}else if(n<0){b.textContent='syntax'}else{b.textContent=n}})}}
 function pick(p){cur=p;history.replaceState(null,'','?file='+encodeURIComponent(p));side();draw()}
-async function draw(){$('fname').textContent=cur||'';$('empty').style.display=files.length?'none':'grid';if(!cur)return;const m=$('main');const old=m.querySelector('pre.err');if(old)old.remove();const r=await fetch('/api/render?board=1&scale='+(devicePixelRatio>1?1.5:1)+'&path='+encodeURIComponent(cur)+'&v='+(++ver));const img=$('board');if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);img.onload=()=>{img.style.width=(img.naturalWidth/(devicePixelRatio>1?1.5:1))+'px';URL.revokeObjectURL(u)};img.src=u;img.style.display='block'}else{const j=await r.json();img.style.display='none';const pre=document.createElement('pre');pre.className='err';pre.textContent=j.error||'cannot draw';m.appendChild(pre)}}
+async function draw(){$('fname').textContent=cur||'';$('empty').style.display=files.length?'none':'grid';if(!cur)return;const m=$('main');const old=m.querySelector('pre.err');if(old)old.remove();const r=await fetch('/api/render?board=1&scale='+(devicePixelRatio>1?1.5:1)+'&path='+encodeURIComponent(cur)+'&v='+(++ver));const img=$('board');if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);img.onload=()=>{img.style.width=(img.naturalWidth/(devicePixelRatio>1?1.5:1))+'px';URL.revokeObjectURL(u)};img.onclick=()=>img.classList.toggle('full');img.src=u;img.style.display='block'}else{const j=await r.json();img.style.display='none';const pre=document.createElement('pre');pre.className='err';pre.textContent=j.error||'cannot draw';m.appendChild(pre)}}
 function connect(){const es=new EventSource('/api/events');es.onopen=()=>{$('dot').className='dot';$('st').textContent='live'};es.onerror=()=>{$('dot').className='dot off';$('st').textContent='reconnecting'};es.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='hello'||m.type==='files'){files=m.files;if(!cur&&files.length)cur=files[0].path;side();draw()}else if(m.type==='changed'){if(m.path===cur){draw();note((m.by==='agent'?'Agent':'Editor')+' changed '+m.path)}side()}}}
 connect();
 </script>
