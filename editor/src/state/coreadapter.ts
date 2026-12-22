@@ -1,4 +1,4 @@
-import type { CoreApi, CoreDoc, ApplyResult, UndoResult, ReplaceResult, OpenResult, NodeInfo, PageInfo, CheckReport, ExportResult } from './backend';
+import type { CoreApi, CoreDoc, ApplyResult, UndoResult, ReplaceResult, OpenResult, NodeInfo, PageInfo, CheckReport, ExportResult, IconInfo, ImageInfo } from './backend';
 import type { Op, RenderTree } from './types';
 import { printNode, findAst } from './print';
 
@@ -25,6 +25,9 @@ interface RawCore {
   glyphPath(font: string, gid: number): string;
   addFont(bytes: Uint8Array): unknown;
   addImage(src: string, bytes: Uint8Array): unknown;
+  icons?(query: string): IconInfo[];
+  images?(query: string): ImageInfo[];
+  kitList?(): unknown;
 }
 
 const errs = (a: E[] | undefined) => (a ?? []).map((e) => ({ message: e.msg ?? e.message ?? 'error', line: e.line, op: e.index }));
@@ -168,6 +171,15 @@ export function adaptCore(core: RawCore): CoreApi {
     },
     addImage(src: string, bytes: Uint8Array) {
       return core.addImage(src, bytes);
+    },
+    icons(query: string) {
+      return core.icons?.(query) ?? [];
+    },
+    images(query: string) {
+      return core.images?.(query) ?? [];
+    },
+    kitList() {
+      return core.kitList?.();
     },
   };
 }

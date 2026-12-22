@@ -132,6 +132,9 @@ interface Exports {
   up_glyph_path(fp: number, fl: number, gid: number): number;
   up_render_png(h: number, node: number, scale: number): number;
   up_check(h: number, node: number): number;
+  up_icons(qp: number, ql: number, limit: number): number;
+  up_images(qp: number, ql: number): number;
+  up_kit_list(): number;
 }
 
 const enc = new TextEncoder();
@@ -399,6 +402,21 @@ export class Core {
     const r = this.raw.json<{ ok: boolean; pages: PageInfo[]; errors: CoreError[] }>();
     if (!h) throw new CoreFailure(r.errors);
     return new Doc(this.raw, h, r.pages, this.fonts, this.artSizes);
+  }
+
+  icons(query: string, limit = 200): { name: string; set: string; svg: string; tags: string[] }[] {
+    this.raw.with([query], ([p, l]) => this.raw.x.up_icons(p, l, limit));
+    return this.raw.json();
+  }
+
+  images(query: string): { src: string; w: number; h: number; tags: string[]; alt: string }[] {
+    this.raw.with([query], ([p, l]) => this.raw.x.up_images(p, l));
+    return this.raw.json();
+  }
+
+  kitList(): { themes: { name: string; about: string }[]; components: string[] } {
+    this.raw.x.up_kit_list();
+    return this.raw.json();
   }
 
   glyphPath(font: string, gid: number): string {

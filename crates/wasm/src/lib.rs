@@ -479,3 +479,50 @@ pub extern "C" fn up_check(h: u32, node: u32) -> i32 {
     })
     .unwrap_or_else(|| no_doc(h))
 }
+
+fn icon_svg(i: &underpaint_core::icons::Icon) -> String {
+    let style = if i.outline { "fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"" } else { "fill=\"currentColor\"" };
+    format!("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {v} {v}\" {style}>{}</svg>", i.svg, v = i.view, style = style)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_icons(q_ptr: *const u8, q_len: usize, limit: usize) -> i32 {
+    use underpaint_core::icons;
+    let q = text(q_ptr, q_len);
+    let q = q.trim();
+    let limit = if limit == 0 { 200 } else { limit.min(2000) };
+    let names: Vec<String> = match q {
+        "" | "lucide:" => icons::names(),
+        "ph:" => icons::phosphor_names(),
+        _ => icons::search(q, limit).into_iter().map(|h| h.name).collect(),
+    };
+    let list: Vec<Value> = names
+        .iter()
+        .take(limit)
+        .filter_map(|n| icons::lookup(n))
+        .map(|i| json!({"name": i.name, "set": i.set.prefix(), "svg": icon_svg(i), "tags": icons::tags(&i.name).unwrap_or_default().split(' ').filter(|t| !t.is_empty()).take(6).collect::<Vec<_>>()}))
+        .collect();
+    out_json(&Value::Array(list));
+    1
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_images(q_ptr: *const u8, q_len: usize) -> i32 {
+    let q = text(q_ptr, q_len);
+    let list: Vec<Value> = underpaint_core::library::search(&q)
+        .into_iter()
+        .map(|i| json!({"src": format!("lib:{}", i.name), "w": i.w, "h": i.h, "tags": i.tags, "alt": i.alt}))
+        .collect();
+    out_json(&Value::Array(list));
+    1
+}
+
+#[no_mangle]
+pub extern "C" fn up_kit_list() -> i32 {
+    use underpaint_core::kit;
+    out_json(&json!({
+        "themes": kit::themes().into_iter().map(|(name, about)| json!({"name": name, "about": about})).collect::<Vec<_>>(),
+        "components": kit::components(),
+    }));
+    1
+}
