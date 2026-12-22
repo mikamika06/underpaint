@@ -1,0 +1,11 @@
+page "Test" bg=#E9E9EC
+  screen Main w=393 h=852 x=0 y=0 fill=#FFFFFF
+    col list w=fill pad=24 gap=12
+      text a "Alpha" size=16 color=#111111
+      text b "Beta" size=16 color=#111111
+      text c "Gamma" size=16 color=#111111
+    free board w=fill h=320 fill=#F4F4F5
+      rect box1 x=20 y=20 w=80 h=60 fill=#5B5BD6
+      rect box2 x=200 y=140 w=80 h=60 fill=#FF5A5F
+  screen Second w=393 h=400 x=473 y=0 fill=#FFFFFF
+    text title "Second" size=24 weight=700

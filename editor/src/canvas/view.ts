@@ -172,8 +172,10 @@ export class CanvasView {
     const c0x = a.from.x + w / 2 / a.from.zoom, c0y = a.from.y + h / 2 / a.from.zoom;
     const c1x = a.to.x + w / 2 / a.to.zoom, c1y = a.to.y + h / 2 / a.to.zoom;
     const cx = c0x + (c1x - c0x) * e, cy = c0y + (c1y - c0y) * e;
-    store.setViewport({ x: cx - w / 2 / z, y: cy - h / 2 / z, zoom: z });
-    if (t >= 1) this.animTarget = null;
+    if (t >= 1) {
+      this.animTarget = null;
+      store.setViewport(a.to);
+    } else store.setViewport({ x: cx - w / 2 / z, y: cy - h / 2 / z, zoom: z });
   }
 
   private tick(now: number): void {

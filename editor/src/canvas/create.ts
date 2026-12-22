@@ -75,10 +75,11 @@ export function insertAt(p: Point, kind: string, name: string | null, content: s
   const parts: string[] = [kind];
   if (name) parts.push(name);
   if (content != null) parts.push(`"${content.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')}"`);
-  const all: [string, string | number][] = [];
+  const pos: [string, string | number][] = [];
+  const dims: [string, string | number][] = [];
   if (size) {
-    all.push(['w', fmtNum(size.w)]);
-    all.push(['h', fmtNum(size.h)]);
+    dims.push(['w', fmtNum(size.w)]);
+    dims.push(['h', fmtNum(size.h)]);
   }
   let index = -1;
   if (!auto) {
@@ -91,10 +92,10 @@ export function insertAt(p: Point, kind: string, name: string | null, content: s
       const inv = invert(cont.m as Mat);
       [lx, ly] = apply(inv, lx, ly);
     }
-    all.push(['x', fmtNum(Math.round(lx))]);
-    all.push(['y', fmtNum(Math.round(ly))]);
+    pos.push(['x', fmtNum(Math.round(lx))]);
+    pos.push(['y', fmtNum(Math.round(ly))]);
   } else index = insertIndexAt(cont!, p);
-  all.push(...props);
+  const all: [string, string | number][] = kind === 'screen' ? [...dims, ...pos, ...props] : [...pos, ...dims, ...props];
   for (const [k, v] of all) parts.push(`${k}=${quoteIfNeeded(String(v))}`);
   const source = parts.join(' ');
   const parent = cont ? cont.id : store.page.value ?? 0;
