@@ -289,41 +289,96 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 
 ## 7. Live server and native window
 
-`underpaint open FILE|DIR` (and the MCP `canvas` tool) start one local server per directory on 127.0.0.1:
+`underpaint open FILE|DIR` (and the MCP `canvas` tool) start one local server per directory on 127.0.0.1. A
+lock file `$TMPDIR/underpaint-servers/<hash of the directory>.json` holds `{root, port, pid, url, started}`; a
+second `open` or `canvas` for the same directory checks it with `GET /api/info` and reuses that server (a stale
+lock is removed). The MCP `canvas` tool starts `underpaint open DIR --serve --idle-exit 120 --quiet` detached and
+returns `http://127.0.0.1:PORT/?file=<relative path>`; it never opens a browser or window itself. A server
+started with `--idle-exit MIN` stops by itself after MIN minutes with no event-stream client and no request.
 
 | route | |
 |---|---|
-| `GET /` | the editor (embedded `editor/dist`) |
-| `GET /api/files` | the `.up` files in the directory |
-| `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (writes are atomic) |
-| `GET /api/events` | server-sent events: `{"type":"changed","path":..,"text":..,"by":"agent"|"editor"}` |
-| `GET /api/asset?src=` | images, fonts and library files |
+| `GET /` | the editor (embedded `editor/dist`); without it, a built-in live viewer (file list, page tabs, board) |
+| `GET /api/info` | `{app: "underpaint", version, root, port, pid}` |
+| `GET /api/files` | the `.up` files in the directory (4 levels deep; hidden, `node_modules`, `target`, `export`, `dist`, `build` skipped) |
+| `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (`.up` or `.json`, UTF-8; writes are atomic) |
+| `GET /api/events` | server-sent events: `hello` with the file list, then `{"type":"changed","path","text","by":"agent"\|"editor"}` and `{"type":"files","files"}`; `: ping` every 15 s |
+| `GET /api/asset?src=` | images, fonts (`font:Inter`) and files under the directory |
 | `PUT /api/asset?path=` | write an image dropped into the editor next to the document (`images/NAME`) |
-| `POST /api/export?path=&node=&target=` | write an export to `export/<screen>/` and return the file list |
+| `GET /api/pages?path=` | `[{name, screens: [{name, w, h}]}]` |
+| `GET /api/render?path=&page=&screen=&scale=&overlay=&board=` | PNG of one screen, or a board of a page |
+| `GET /api/check?path=` | the check reports as JSON |
+| `POST /api/export?path=&node=\|screen=&target=` | write an export to `export/<screen>/` and return the file list |
 
-The server polls file modification times every 150 ms, so any writer (the MCP server, an editor, `vim`) shows up
-live. The native window (`--window`, default on macOS and Windows) is a `wry` webview on the same URL; on Linux
-and with `--browser` it opens the default browser.
+Requests must carry a `Host` of 127.0.0.1, localhost or [::1] with the server's port; non-GET requests with an
+`Origin` from elsewhere are refused. `by` is `editor` when the bytes match the last `PUT`, else `agent`. The
+server polls file modification times every 150 ms, so any writer (the MCP server, an editor, `vim`) shows up
+live. The native window (cargo feature `window`, default on) is a `wry` webview on the same URL on macOS and
+Windows; on Linux it is built only with `RUSTFLAGS="--cfg underpaint_gtk"` (WebKitGTK), otherwise Linux and
+`--browser` open the default browser. `--serve` serves without any window or browser.
 
 ## 8. Agent interface
 
-CLI (all commands take `--json` where it makes sense):
+CLI (all commands take `--json` where it makes sense). Parse errors are all reported at once, each as
+`file:line: message` with the source line; `--json` gives `{"ok": false, "parse_errors": [{line, message}]}` and
+exit code 2.
 
 ```
-underpaint render FILE [--screen S] [-o out.png|out.svg] [--scale 2] [--overlay] [--width 375]
-underpaint check  FILE [--screen S] [--json] [--only a,b] [--png overlay.png]
-underpaint export FILE --screen S --to html|react|swiftui [-o DIR]
-underpaint open   FILE|DIR [--browser] [--port N]
-underpaint patch  FILE OPS.json      underpaint fmt FILE      underpaint diff A B
+underpaint render FILE [--screen S,T] [-o out.png|out.svg] [--scale 2] [--overlay] [--width 375]
+underpaint render FILE --page [NAME] [-o board.png]      every screen of a page side by side, with titles
+underpaint check  FILE [--screen S] [--json] [--only a,b] [--png overlay.png] [--width 375]
+underpaint export FILE [--screen S] --to html|react|swiftui [-o DIR]
+underpaint open   FILE|DIR [--browser] [--serve] [--port N] [--idle-exit MIN] [--quiet]
+underpaint patch  FILE OPS.json [--dry-run]     underpaint fmt FILE [--write]     underpaint diff A B
 underpaint import figma FILE.json [-o out.up]
-underpaint kit | icons [Q] | images [Q] | fonts | guide [topic] | mcp | bench FILE
+underpaint kit | icons [Q] | images [Q] | fonts | guide [topic] | guide --list | mcp [--log FILE] | bench FILE
 ```
 
-MCP tools (stdio): `guide(topic)`, `kit()`, `write(path, text)`, `read(path)`, `patch(path, ops)`,
-`render(path, screen, scale, overlay)` (returns the PNG as an image and the defect summary), `check`,
-`defect(path, id)` (zoomed crop), `export(path, screen, target)` (returns files and a screenshot of the running
-code when a browser is available), `canvas(path)` (opens the live editor and returns its URL), `icons(query)`,
-`images(query)`, `import_figma(path)`.
+`--width` lays a screen out again at another width (the screen and its root become that wide). `patch` runs
+the core ops (`crates/core/src/ops.rs`) in order, all or none; a `replace` op whose `find` matches the file
+text once is applied to the text as written (so it works while the file does not parse), otherwise to the
+canonical print.
+
+MCP server (`underpaint mcp`, stdio JSON-RPC). It speaks both eras of the protocol: requests with
+`_meta["io.modelcontextprotocol/protocolVersion"]` are handled statelessly (2026-07-28: `server/discover`,
+per-request version and client capabilities, `resultType`), and `initialize` negotiates 2025-11-25, 2025-06-18,
+2025-03-26 or 2024-11-05. Claude Code 2.1.355 uses the stateless form. `--log FILE` (or `UNDERPAINT_MCP_LOG`)
+appends one JSON line per request with timing, arguments and result sizes.
+
+| tool | |
+|---|---|
+| `guide(topic?)` | the agent guide; topics from `docs/guide/*.md` |
+| `write(path, text, render=true)` | writes atomically; returns all parse errors with source lines, or the check summary and the image |
+| `read(path)` | numbered lines and the screen list |
+| `patch(path, ops, render=true)` | core ops; returns what changed, defects fixed and new on the touched screens, and the image |
+| `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |
+| `check(path\|text, screen?, only?, width?)` | defects as text |
+| `defect(path, id, screen?)` | one defect with a zoomed crop |
+| `export(path, screen?, target, out?)` | writes code and returns the file list |
+| `canvas(path)` | starts or reuses the live server and returns its URL |
+| `icons(query)` | names per query word; an empty query lists every icon |
+| `layout(path, screen?, width?)` | every node's box as JSON |
+| `import_figma(path, out?)` | imports a Figma REST file JSON and reports what it made |
+
+Agent sessions are measured with `tools/agent_session.py` (Claude Code headless, only this MCP server, no user
+or project settings): transcript, wall time, turns, tool calls, tokens, the images the agent saw, and the
+final renders go to `gallery/<product>/<screen>/session/`.
+
+Figma import (`crates/core/src/import/figma.rs`) reads the JSON of `GET /v1/files/KEY` (best with
+`?geometry=paths`) or `/v1/files/KEY/nodes` and prints a version 2 document: each canvas is a `page` with its
+background; top-level frames become screens at their canvas positions (sections are flattened); auto layout
+becomes `row`/`col` with padding, gap, `justify`, `align`, wrap, and `fill`/`hug` sizing from `layoutSizing*`
+or `layoutGrow`/`layoutAlign`; other frames and groups become `free` with `x`/`y` and `ch`/`cv` constraints;
+rectangles, ellipses and lines map to shapes, vectors and boolean results to `path d= vw= vh=` from
+`fillGeometry`/`strokeGeometry`; text keeps its style, style overrides become `span`s; solid, linear and radial
+paints become `fill` values (first on top), strokes `stroke=w,colour[,align]` with `sides` and `dash`, effects
+`shadow`/`inner`/`blur`/`bgblur`; fill, stroke and effect styles become tokens and text styles become `styles`
+entries. A component set becomes one `component` with variant properties and `when` blocks (split into one
+component per variant when variants differ in structure or text); text layers become text parameters, boolean
+properties `visible={param}`. Instances become component instances with their variant, changed texts and layer
+overrides, or plain frames when they differ in structure or come from a library. Image fills point at
+`images/<imageRef>.png`. What it cannot keep is listed as notes: masks, even-odd fill rule (no `rule=` prop
+yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid auto layout.
 
 ## 9. Code export
 

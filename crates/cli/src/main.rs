@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 use std::time::Instant;
-use underpaint_core::{checks, diff, icons, layout_json, patch, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
+use underpaint_core::{checks, diff, icons, layout_json, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
 
 const HELP: &str = "underpaint: Figma for AI agents. An agent writes screens in the .up format, underpaint draws them,
 lists every defect with a fix, and a human opens the same file in the editor.
@@ -144,7 +144,7 @@ fn cmd_render(a: &Args) {
     let all = doc::scenes(&eng, &loaded, a.num("--width"));
     let scale = a.num("--scale").unwrap_or(2.0);
     if a.has("--page") || a.has("--board") {
-        let pages = doc::pages(&all);
+        let pages = doc::pages(&loaded, &all);
         let page = doc::pick_page(&pages, a.get(&["--page"])).unwrap_or_else(|e| die(&e, 2));
         let chosen = doc::pick_screens(&all, a.get(&["--screen"])).unwrap_or_else(|e| die(&e, 2));
         let list: Vec<&Scene> = page.screens.iter().map(|&i| &all[i]).filter(|s| chosen.iter().any(|c| std::ptr::eq(*c, *s))).collect();
@@ -313,7 +313,7 @@ fn cmd_patch(a: &Args) {
         o @ serde_json::Value::Object(_) => vec![o],
         _ => die("ops must be a JSON object or array", 2),
     };
-    let (out, log) = patch::apply(&src, &ops).unwrap_or_else(|e| die(&e, 2));
+    let (out, log) = doc::apply_ops(&src, &ops).unwrap_or_else(|e| die(&e, 2));
     if a.has("--dry-run") {
         print!("{}", out);
         return;
@@ -377,18 +377,29 @@ fn cmd_fmt(a: &Args) {
 }
 
 fn cmd_icons(a: &Args) {
-    let q = a.pos.get(1).map(|s| s.to_ascii_lowercase());
-    let names: Vec<String> = icons::names().into_iter().filter(|n| q.as_ref().map(|q| n.contains(q.as_str())).unwrap_or(true)).collect();
-    if names.is_empty() {
-        if let Some(q) = &q {
-            eprintln!("no icon matches `{}`{}", q, icons::suggest(q));
-            exit(1);
+    let q = a.pos[1..].join(" ").to_ascii_lowercase();
+    let words: Vec<&str> = q.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).collect();
+    let all = icons::names();
+    if words.is_empty() {
+        println!("{}", all.join("\n"));
+        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
+        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", all.len(), al.join(" "));
+        return;
+    }
+    let mut found = 0;
+    for w in &words {
+        let hits: Vec<&String> = all.iter().filter(|n| n.contains(w)).collect();
+        found += hits.len();
+        if hits.is_empty() {
+            eprintln!("no icon matches `{}`{}", w, icons::suggest(w));
+        } else if words.len() == 1 {
+            println!("{}", hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+        } else {
+            println!("{}: {}", w, hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
         }
     }
-    println!("{}", names.join("\n"));
-    if q.is_none() {
-        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
-        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", names.len(), al.join(" "));
+    if found == 0 {
+        exit(1);
     }
 }
 

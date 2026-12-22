@@ -477,7 +477,7 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
             let res = ENGINE.with(|eng| -> Result<Vec<u8>, String> {
                 let (_, l) = load_for(eng, &sh, &rel)?;
                 let scenes = doc::scenes(eng, &l, None);
-                let list = doc::pick_screens(&scenes, req.q.get("screen").map(|s| s.as_str()))?;
+                let (list, _) = doc::pick_view(&l, &scenes, req.q.get("page").map(|s| s.as_str()), req.q.get("screen").map(|s| s.as_str()))?;
                 let reports: Vec<_> = if overlay { list.iter().map(|s| eng.check(s)).collect() } else { Vec::new() };
                 let pm = if list.len() == 1 && req.q.get("board").is_none() {
                     eng.render(list[0], scale, reports.first())
@@ -488,6 +488,22 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
             });
             match res {
                 Ok(png) => send(&mut s, 200, "image/png", &png, false),
+                Err(e) => send_json(&mut s, 422, &json!({"error": e})),
+            }
+        }
+        ("GET", "/api/pages") => {
+            let rel = req.q.get("path").cloned().unwrap_or_default();
+            let res = ENGINE.with(|eng| -> Result<Value, String> {
+                let (_, l) = load_for(eng, &sh, &rel)?;
+                let scenes = doc::scenes(eng, &l, None);
+                let pages = doc::pages(&l, &scenes);
+                Ok(json!(pages
+                    .iter()
+                    .map(|p| json!({"name": p.name, "screens": p.screens.iter().map(|&i| json!({"name": scenes[i].name, "w": scenes[i].w, "h": scenes[i].h})).collect::<Vec<_>>()}))
+                    .collect::<Vec<_>>()))
+            });
+            match res {
+                Ok(v) => send_json(&mut s, 200, &v),
                 Err(e) => send_json(&mut s, 422, &json!({"error": e})),
             }
         }
@@ -705,7 +721,7 @@ aside a{display:flex;align-items:center;justify-content:space-between;gap:8px;pa
 aside a:hover{background:#F0F0F3}aside a.on{background:#EDEDFB;color:#3E3EB0;font-weight:500}
 .badge{font-size:11px;padding:1px 6px;border-radius:999px;background:#FDECEC;color:var(--danger);font-weight:600}.badge.ok{background:#E9F6EE;color:#1F7A47}
 main{overflow:auto;position:relative}
-#board{display:block;margin:0 auto;max-width:100%;height:auto;cursor:zoom-in}#board.full{max-width:none;cursor:zoom-out}
+#pages{display:flex;gap:4px;margin-left:16px}#pages button{font:inherit;font-size:12px;border:0;background:transparent;color:#6B6B73;padding:4px 10px;border-radius:6px;cursor:pointer}#pages button.on{background:#EDEDF7;color:#1F1F2E;font-weight:600}#board{display:block;margin:0 auto;max-width:100%;height:auto;cursor:zoom-in}#board.full{max-width:none;cursor:zoom-out}
 .empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
 .empty code{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 6px}
 pre.err{margin:24px;padding:16px;background:#fff;border:1px solid #F3C4C6;border-radius:10px;color:#A3262B;white-space:pre-wrap;font:12px/1.5 ui-monospace,"JetBrains Mono",Menlo,monospace}
@@ -714,7 +730,7 @@ pre.err{margin:24px;padding:16px;background:#fff;border:1px solid #F3C4C6;border
 </style>
 </head>
 <body>
-<header><div class="mark"></div><b>Underpaint</b><span class="file" id="fname"></span><span class="status"><span class="dot off" id="dot"></span><span id="st">connecting</span></span></header>
+<header><div class="mark"></div><b>Underpaint</b><span class="file" id="fname"></span><nav id="pages"></nav><span class="status"><span class="dot off" id="dot"></span><span id="st">connecting</span></span></header>
 <aside><h2>Files</h2><nav id="files"></nav></aside>
 <main id="main"><div class="empty" id="empty">No <code>.up</code> files in this folder yet.<br>Ask your agent to write one; it appears here as it is written.</div><img id="board" alt=""></main>
 <div class="note" id="note"></div>
@@ -725,7 +741,7 @@ function note(t){const n=$('note');n.textContent=t;n.classList.add('show');clear
 async function counts(p){try{const r=await fetch('/api/check?path='+encodeURIComponent(p));const j=await r.json();if(!j.ok)return -1;return j.screens.reduce((a,s)=>a+s.errors,0)}catch(e){return 0}}
 async function side(){const nav=$('files');nav.innerHTML='';for(const f of files){const a=document.createElement('a');a.href='?file='+encodeURIComponent(f.path);a.textContent=f.path;if(f.path===cur)a.className='on';a.onclick=e=>{e.preventDefault();pick(f.path)};const b=document.createElement('span');b.className='badge';a.appendChild(b);nav.appendChild(a);counts(f.path).then(n=>{if(n===0){b.className='badge ok';b.textContent='ok'}else if(n<0){b.textContent='syntax'}else{b.textContent=n}})}}
 function pick(p){cur=p;history.replaceState(null,'','?file='+encodeURIComponent(p));side();draw()}
-async function draw(){$('fname').textContent=cur||'';$('empty').style.display=files.length?'none':'grid';if(!cur)return;const m=$('main');const old=m.querySelector('pre.err');if(old)old.remove();const r=await fetch('/api/render?board=1&scale='+(devicePixelRatio>1?1.5:1)+'&path='+encodeURIComponent(cur)+'&v='+(++ver));const img=$('board');if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);img.onload=()=>{img.style.width=(img.naturalWidth/(devicePixelRatio>1?1.5:1))+'px';URL.revokeObjectURL(u)};img.onclick=()=>img.classList.toggle('full');img.src=u;img.style.display='block'}else{const j=await r.json();img.style.display='none';const pre=document.createElement('pre');pre.className='err';pre.textContent=j.error||'cannot draw';m.appendChild(pre)}}
+let page='';let pagesOf='';async function tabs(){const nav=$('pages');nav.innerHTML='';if(!cur)return;const r=await fetch('/api/pages?path='+encodeURIComponent(cur));if(!r.ok)return;const ps=await r.json();if(pagesOf!==cur){page='';pagesOf=cur}if(!ps.some(p=>p.name===page))page=ps.length?ps[0].name:'';if(ps.length<2)return;for(const p of ps){const b=document.createElement('button');b.textContent=p.name;if(p.name===page)b.className='on';b.onclick=()=>{page=p.name;draw()};nav.appendChild(b)}}async function draw(){$('fname').textContent=cur||'';$('empty').style.display=files.length?'none':'grid';if(!cur)return;await tabs();const m=$('main');const old=m.querySelector('pre.err');if(old)old.remove();const r=await fetch('/api/render?board=1&scale='+(devicePixelRatio>1?1.5:1)+'&page='+encodeURIComponent(page)+'&path='+encodeURIComponent(cur)+'&v='+(++ver));const img=$('board');if(r.ok){const b=await r.blob();const u=URL.createObjectURL(b);img.onload=()=>{img.style.width=(img.naturalWidth/(devicePixelRatio>1?1.5:1))+'px';URL.revokeObjectURL(u)};img.onclick=()=>img.classList.toggle('full');img.src=u;img.style.display='block'}else{const j=await r.json();img.style.display='none';const pre=document.createElement('pre');pre.className='err';pre.textContent=j.error||'cannot draw';m.appendChild(pre)}}
 function connect(){const es=new EventSource('/api/events');es.onopen=()=>{$('dot').className='dot';$('st').textContent='live'};es.onerror=()=>{$('dot').className='dot off';$('st').textContent='reconnecting'};es.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='hello'||m.type==='files'){files=m.files;if(!cur&&files.length)cur=files[0].path;side();draw()}else if(m.type==='changed'){if(m.path===cur){draw();note((m.by==='agent'?'Agent':'Editor')+' changed '+m.path)}side()}}}
 connect();
 </script>
