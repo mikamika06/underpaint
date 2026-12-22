@@ -1122,7 +1122,7 @@ fn splice_slot(n: &mut Node, kids: &[Node]) -> bool {
     n.children.iter_mut().any(|c| splice_slot(c, kids))
 }
 
-fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
+pub(crate) fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
     Some(match src {
         "screen" => (Kind::Screen, Some(Dir::Col)),
         "frame" | "box" | "div" | "group" | "view" | "section" | "card" => (Kind::Frame, None),

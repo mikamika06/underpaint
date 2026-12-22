@@ -60,6 +60,7 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 {"op":"set","id":12,"props":{"fill":"#FF5A5F","w":"fill"}}       // null removes a prop
 {"op":"text","id":12,"value":"New label"}
 {"op":"rename","id":12,"name":"title"}
+{"op":"retype","id":12,"kind":"row"}
 {"op":"insert","parent":7,"index":2,"node":{"kind":"text","content":"Hi","props":[["size","15"]]}}
 {"op":"insert","parent":7,"index":-1,"source":"row actions gap=12\n  Button \"Pay\""}
 {"op":"delete","id":12}
@@ -82,6 +83,11 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
   New props are appended in the key order of the JSON object (alphabetical, serde_json default).
   `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
   (`props: [keys]`), `remove` and `add` still work.
+- **`retype`** (`id` or `path`, `kind`) changes a node's kind and keeps its id, name, comments and children.
+  Props that no longer apply are dropped (`dir` and `layout` for a kind that sets its own direction, `wrap`
+  outside row and col, `cols` and `rows` outside grid, box layout props on a leaf, text props when text stops
+  being text); quoted content is kept only within the same family. Instances, pages, layers inside an instance
+  and leaf kinds with children are rejected.
 - **`component.create`** (`id` or `path`, `name`, optional `params: {"name": "default"}`) moves the node into a
   new component `name` (appended to `components`) and leaves an instance in its place. The instance keeps the
   node's id, name and comments and the placement props `x y left top right bottom pos`; everything else stays

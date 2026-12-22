@@ -83,6 +83,7 @@ export type Op =
   | ({ op: 'set'; props: Record<string, string | null> } & NodeRef)
   | ({ op: 'text'; value: string } & NodeRef)
   | ({ op: 'rename'; name: string } & NodeRef)
+  | ({ op: 'retype'; kind: string } & NodeRef)
   | { op: 'insert'; parent: number | string; index: number; node?: AstNode; source?: string }
   | ({ op: 'delete' } & NodeRef)
   | ({ op: 'move'; parent: number | string; index: number } & NodeRef)

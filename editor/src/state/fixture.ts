@@ -113,6 +113,12 @@ export class FixtureDoc implements CoreDoc {
             changed.push(id);
             break;
           }
+          case 'retype': {
+            if (id == null || !this.byId(id)) throw new Error(`no node ${id}`);
+            this.replaceNode(id, (o) => ({ ...o, kind: op.kind }));
+            changed.push(id);
+            break;
+          }
           case 'rename': {
             if (id == null || !this.byId(id)) throw new Error(`no node ${id}`);
             this.replaceNode(id, (o) => ({ ...o, name: op.name }));

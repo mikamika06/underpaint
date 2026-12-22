@@ -296,15 +296,9 @@ export function directionOps(list: Target[], dir: string): Op[] {
     const wrap = dir === 'wrap' ? 'true' : null;
     if (kind === 'screen' || kind === 'frame') {
       ops.push({ op: 'set', id: t.ref.id, props: { dir: base === 'col' ? null : base, wrap } });
-    } else if (kind === base) {
-      ops.push({ op: 'set', id: t.ref.id, props: { wrap } });
     } else {
-      ops.push(
-        ...rebuildOps(t.ref.id, (a) => {
-          a.kind = base;
-          setPair(a, 'wrap', wrap);
-        }),
-      );
+      if (kind !== base) ops.push({ op: 'retype', id: t.ref.id, kind: base });
+      ops.push({ op: 'set', id: t.ref.id, props: { wrap } });
     }
   }
   return ops;
@@ -312,9 +306,7 @@ export function directionOps(list: Target[], dir: string): Op[] {
 
 export function applyDirection(list: Target[], dir: string) {
   const ops = directionOps(list, dir);
-  if (!ops.length) return;
-  const rebuilt = ops.some((o) => o.op === 'delete');
-  store.apply(ops, rebuilt ? { select: 'inserted' } : {});
+  if (ops.length) store.apply(ops);
 }
 
 export function removeAutoLayoutOps(list: Target[]): Op[] {
