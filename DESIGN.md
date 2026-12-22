@@ -444,7 +444,7 @@ yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid
 ## 10. Checks
 
 Version 1 checks stay (overflow, clipped, truncated, overlap, contrast, touch-target, off-grid, spacing,
-outside, alt-text, missing-image, syntax). The checker lives in `crates/core/src/checks/`, one module per
+outside, alt-text, missing-image, syntax; an unknown icon is reported as `missing-icon`, not `syntax`). The checker lives in `crates/core/src/checks/`, one module per
 family. `Engine::check_loaded` builds a `Context` from the document (spacing, radius, type and colour tokens,
 the screen's `responsive=` and whether `target=` was written) and a closure that lays the screen out again at
 another width (`layout::layout_at_width`); `checks::run` without a context keeps the version 1 behaviour.

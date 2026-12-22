@@ -3,7 +3,7 @@ use crate::model::Dir;
 use crate::value::SizeSpec;
 
 pub(crate) fn check_syntax(c: &mut Ctx) {
-    for d in &c.s.diags {
+    for d in c.s.diags.iter().filter(|d| !d.msg.starts_with(super::icons::UNKNOWN_ICON)) {
         let idx = c.s.nodes.iter().position(|n| n.path == d.path).unwrap_or(0);
         let rect = if idx == 0 && d.path.is_empty() { Rect::default() } else { c.s.nodes[idx].rect };
         c.out.push(Defect {

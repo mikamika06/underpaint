@@ -2,7 +2,7 @@
 // expect: truncated alerttext
 // expect: spacing wed
 // expect: clipped feels/note
-// expect: syntax humicon
+// expect: missing-icon humicon
 
 tokens
   ink #FFFFFF

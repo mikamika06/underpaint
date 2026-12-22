@@ -156,7 +156,8 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 | `spacing` | one gap differs slightly from its siblings (warning) |
 | `outside` | a node extends past the screen edge |
 | `alt-text` | image without `alt`, or an interactive node with no text and no `label` |
-| `missing-image`, `syntax` | an image failed to load; an unknown property, token, icon or component, or a character Inter cannot draw |
+| `missing-icon` | an unknown icon name: a warning when a substitute was drawn (both names), an error when nothing was drawn; the fix lists the three closest real names |
+| `missing-image`, `syntax` | an image failed to load; an unknown property, token or component, or a character Inter cannot draw |
 | `align` | an icon off the centre of its row's text, mixed sizes not on one baseline, a label off centre, an edge 1 to 3 px off its column (warning) |
 | `scale` | a gap, padding or radius off the spacing/radius tokens, a font size off the type tokens (warning) |
 | `rhythm` | mixed gaps in one parent, text touching a card or image, sibling cards with different radii or heights (warning) |

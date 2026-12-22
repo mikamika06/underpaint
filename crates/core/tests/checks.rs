@@ -111,7 +111,7 @@ fn outside_the_screen_and_alt() {
 #[test]
 fn unknown_property_is_reported() {
     let r = report("screen A w=390 h=300\n  col c paddin=8\n    icon \"no-such-icon\"\n");
-    assert!(r.defects.iter().filter(|d| d.check == "syntax").count() >= 2, "{:?}", checks(&r));
+    assert!(has(&r, "syntax", "A/c") && r.defects.iter().any(|d| d.check == "missing-icon"), "{:?}", checks(&r));
 }
 
 #[test]
@@ -347,4 +347,22 @@ fn clean_report_says_zero_defects_found() {
     let r = full("screen A w=390 h=hug\n  col page w=fill pad=16\n    text \"Hello\" size=16\n");
     assert!(r.defects.is_empty(), "{:?}", checks(&r));
     assert!(r.to_text().contains("0 defects found"), "{}", r.to_text());
+}
+
+#[test]
+fn unknown_icons_name_the_substitute_or_fail() {
+    let r = report("screen A w=390 h=300\n  col c pad=16 gap=8\n    icon a \"bank\"\n    icon b \"qwzxv\"\n    icon c \"ph:banking-fill\"\n    icon d \"ph:qwzxv\"\n    icon e \"heart\"\n    icon f \"ph:heart\"\n");
+    let at = |p: &str| r.defects.iter().find(|d| d.check == "missing-icon" && d.path.ends_with(p));
+    let a = at("c/a").unwrap();
+    assert!(a.severity == underpaint_core::Severity::Warning && a.message.contains("\"bank\"") && a.message.contains("\"landmark\""), "{}", a.message);
+    for p in ["c/b", "c/d"] {
+        let d = at(p).unwrap();
+        assert!(d.severity == underpaint_core::Severity::Error, "{}", d.message);
+        assert_eq!(d.fix.split(": ").nth(1).unwrap().split(", ").count(), 3, "{}", d.fix);
+    }
+    assert!(at("c/d").unwrap().fix.contains("ph:"), "{}", at("c/d").unwrap().fix);
+    let c = at("c/c").unwrap();
+    assert!(c.severity == underpaint_core::Severity::Warning && c.message.contains("ph:banking-fill"), "{}", c.message);
+    assert!(at("c/e").is_none() && at("c/f").is_none());
+    assert!(!r.defects.iter().any(|d| d.check == "syntax"), "{:?}", checks(&r));
 }
