@@ -1,3 +1,73 @@
 # Underpaint
 
-Work in progress.
+**Figma for AI agents.** Your coding agent designs real app and web screens, you open and edit them like in Figma,
+and they export to React that runs. One 21 MB binary; the Figma desktop app installs 293 MB.
+
+<p align="center">
+  <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, a person drags one element, and the exported React app runs in a browser">
+</p>
+
+**Try it in 10 seconds:** [open the editor and the gallery in your browser](https://mikamika06.github.io/underpaint/)
+· [download for macOS, Windows and Linux](https://github.com/mikamika06/underpaint/releases/latest)
+
+## Install
+
+```sh
+# macOS (Apple silicon)
+curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
+xattr -d com.apple.quarantine underpaint-macos-arm64/underpaint
+
+# Linux (x86_64)
+curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
+
+# Windows (x86_64): download underpaint-windows-x86_64.zip from the latest release
+
+# From source (Rust and Node)
+git clone https://github.com/mikamika06/underpaint && cd underpaint
+tools/build-wasm.sh && (cd editor && npm ci && npm run build) && cargo install --path crates/cli
+
+# Put it on your PATH, then give it to Claude Code
+mv underpaint-*/underpaint ~/.local/bin/
+claude mcp add underpaint -- underpaint mcp
+```
+
+Then ask your agent for a screen: *"Design the home screen of a premium banking app. iPhone, dark."*
+Open what it made with `underpaint open home.up`, edit it, and run `underpaint export home.up --to react -o app`.
+
+## What one sentence gets you
+
+Every screen below was designed by Claude Code in a headless session that had only the Underpaint tools and the
+prompt shown. Each took one attempt, was then edited once by hand in the editor, and was exported to React and HTML.
+The full gallery, with transcripts, hand edits and the running exports, is in [`gallery/`](gallery/index.html).
+
+| Screen | Prompt | Time | React vs canvas |
+|---|---|---|---|
+| ![](gallery/kestrel/home/screen.webp) | "Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark." | 81 s | 0.74% px |
+| ![](gallery/hum/now-playing/screen.webp) | "Design the now-playing screen of Hum, a music player." | 54 s | 0.30% px |
+| ![](gallery/tally/overview/screen.webp) | "Design the overview dashboard of Tally, a subscription revenue analytics SaaS." | 100 s | 0.48% px |
+| ![](gallery/slate/hero/screen.webp) | "Design the landing page hero for Slate, a calm calendar app for teams." | 87 s | 0.24% px |
+
+## How it works
+
+- **A format agents write easily.** Screens are short indented `.up` text files: frames, auto layout, grid, free
+  frames with constraints, components with variants, tokens with light and dark modes, real fonts, 3,700 icons
+  (Lucide and Phosphor) and a library of photos. See [`AGENTS.md`](AGENTS.md) and [`docs/FORMAT.md`](docs/FORMAT.md).
+- **A checker with numbers and fixes.** Contrast below WCAG, small tap targets, misaligned edges, spacing off the
+  scale, text overflow, safe areas, broken layout at phone width, missing icons: each defect comes with its node,
+  line, measurement and fix, and the agent gets a screenshot with the defects marked.
+- **An editor.** Layers, pages, auto layout, components and variants, styles and modes, undo, live reload while the
+  agent writes, in the browser or as a native window.
+- **Export.** Clean HTML/CSS and React + Tailwind with typed components, checked against the canvas pixel by pixel.
+- **MCP server and CLI.** `underpaint mcp` for Claude Code and other agents; every tool is also a CLI command.
+
+## Numbers
+
+Every number above is measured; the method for each is in [DESIGN.md §12](DESIGN.md#12-measurements).
+
+## License
+
+MIT. Fonts are under the SIL Open Font License, icons under the Lucide (ISC) and Phosphor (MIT) licenses; see
+`assets/`.
+
+Underpaint is not affiliated with, endorsed by or connected to Figma, Inc. "Figma" is a trademark of Figma, Inc.,
+used here only to describe what kind of tool this is.
