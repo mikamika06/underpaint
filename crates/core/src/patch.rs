@@ -42,10 +42,9 @@ fn locate(doc: &Doc, path: &str) -> Result<Located, String> {
         return Err("empty path".into());
     }
     let screen = doc
-        .screens
-        .iter()
+        .screens()
         .find(|s| s.name.as_deref() == Some(segs[0]))
-        .or_else(|| if doc.screens.len() == 1 { doc.screens.first() } else { None })
+        .or_else(|| if doc.screens().count() == 1 { doc.screens().next() } else { None })
         .ok_or_else(|| format!("no screen {}", segs[0]))?;
     let start = if screen.name.as_deref() == Some(segs[0]) { 1 } else { 0 };
     let mut cur = screen;
@@ -104,7 +103,7 @@ fn reparse_line(l: &str) -> Result<(usize, Node, String), String> {
     let (body, comment) = split_comment(l);
     let ind = indent_of(&body);
     let doc = ast::parse(&format!("screen __p w=1 h=1\n  {}\n", body.trim())).map_err(|e| e.msg)?;
-    let n = doc.screens[0].children.first().cloned().ok_or("could not parse the line")?;
+    let n = doc.screens().next().and_then(|s| s.children.first()).cloned().ok_or("could not parse the line")?;
     Ok((ind, n, comment))
 }
 

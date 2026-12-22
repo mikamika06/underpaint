@@ -66,6 +66,7 @@ pub struct SNode {
     pub image: Option<Rc<ImageData>>,
     pub image_error: Option<String>,
     pub in_stack: bool,
+    pub sub: Option<String>,
 }
 
 impl SNode {
@@ -213,6 +214,7 @@ fn flatten(el: &El, parent: Option<usize>, parent_path: &str, seg: String, depth
         image: None,
         image_error: None,
         in_stack,
+        sub: None,
     });
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for c in &el.children {
@@ -457,6 +459,21 @@ pub fn image_keeps_aspect(e: &El) -> bool {
 pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
     let mut nodes = Vec::new();
     flatten(&screen.root, None, "", screen.name.clone(), 0, false, &mut nodes);
+    for i in 0..nodes.len() {
+        if !nodes[i].el.inner {
+            continue;
+        }
+        let id = nodes[i].el.id;
+        let mut cur = nodes[i].parent;
+        while let Some(p) = cur {
+            if nodes[p].el.id == id && !nodes[p].el.inner {
+                let base = nodes[p].path.len() + 1;
+                nodes[i].sub = nodes[i].path.get(base..).map(|s| s.to_string());
+                break;
+            }
+            cur = nodes[p].parent;
+        }
+    }
     let mut diags = screen.diags.clone();
     for n in nodes.iter_mut() {
         if n.el.kind == Kind::Image {
