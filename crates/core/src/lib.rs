@@ -8,6 +8,7 @@ pub mod fonts;
 pub mod html;
 pub mod icons;
 pub mod image;
+pub mod import;
 pub mod layout;
 pub mod model;
 pub mod ops;
