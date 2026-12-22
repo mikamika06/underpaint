@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import { store } from '../state/store';
+import { unionRect, store } from '../state/store';
 import { CanvasView } from './view';
 import { Renderer } from './renderer';
 import { GlyphCache } from './glyphs';
@@ -11,6 +11,7 @@ import { LiveBadge } from './LiveBadge';
 import { corePngUrl, openText } from '../state/boot';
 import { indexTree } from './renderer';
 import { keyOf } from '../state/tree';
+import type { RNode } from '../state/types';
 import { boundsOf, intersects } from './geom';
 
 export let activeView: CanvasView | null = null;
@@ -53,8 +54,16 @@ export function Canvas() {
       const roots = indexTree(tree).roots.filter((n) => added.has(n.id));
       if (!roots.length) return;
       const pv = view.pageViewRect();
-      const seen = roots.some((n) => intersects(boundsOf(n.m as [number, number, number, number, number, number], 0, 0, n.w, n.h), pv));
-      if (!seen) store.zoomTo({ x: roots[0].m[4], y: roots[0].m[5], w: roots[0].w, h: roots[0].h }, { padding: 80, maxZoom: 1 });
+      const rect = (n: RNode) => boundsOf(n.m as [number, number, number, number, number, number], 0, 0, n.w, n.h);
+      const inside = (b: { x: number; y: number; w: number; h: number }) => b.x >= pv.x && b.y >= pv.y && b.x + b.w <= pv.x + pv.w && b.y + b.h <= pv.y + pv.h;
+      const fresh = roots.map(rect);
+      if (fresh.every(inside)) return;
+      const zoom = store.viewport.value.zoom;
+      const seen = fresh.some((b) => intersects(b, pv));
+      if (zoom > 1 && seen) return;
+      const ctx = zoom <= 1 ? indexTree(tree).roots.filter((n) => !added.has(n.id)).map(rect).filter((b) => intersects(b, pv)) : [];
+      const u = unionRect([...ctx, ...fresh])!;
+      store.zoomTo(u, { padding: 80, maxZoom: Math.min(1, zoom) });
     });
     activeView = view;
     activeInteraction = ix;

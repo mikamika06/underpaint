@@ -1,0 +1,15 @@
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { here } from './lib.mjs';
+
+const out = process.argv[2] ?? join(here, 'out');
+let failed = 0;
+for (const [name, args] of [
+  ['interaction', [join(here, 'interact.mjs'), join(out, 'interact')]],
+  ['live sync', [join(here, 'live.mjs'), join(out, 'live')]],
+]) {
+  console.log(`== ${name}`);
+  const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
+  if (r.status !== 0) failed++;
+}
+process.exit(failed ? 1 : 0);
