@@ -97,7 +97,7 @@ pub extern "C" fn up_bin_len() -> usize {
 
 #[no_mangle]
 pub extern "C" fn up_version() -> i32 {
-    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS, "embed_library": underpaint_core::library::embedded()}));
+    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS, "embed_library": underpaint_core::library::embedded(), "embed_icons": underpaint_core::EMBED_ICONS}));
     1
 }
 
@@ -525,4 +525,20 @@ pub extern "C" fn up_kit_list() -> i32 {
         "components": kit::components(),
     }));
     1
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_icons_add(ptr: *const u8, len: usize) -> i32 {
+    match underpaint_core::icons::add_phosphor(bytes(ptr, len).to_vec()) {
+        Ok(count) => {
+            out_json(&json!({"ok": true, "count": count}));
+            1
+        }
+        Err(e) => fail(e),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn up_icons_missing() -> i32 {
+    underpaint_core::icons::phosphor_missing() as i32
 }

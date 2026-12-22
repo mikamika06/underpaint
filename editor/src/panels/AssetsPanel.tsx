@@ -194,6 +194,7 @@ const ICON_LIST = computed(() => probeIcons());
 function Icons({ q }: { q: string }) {
   const core = store.core.value;
   const set = iconSet.value;
+  store.version.value;
   const fromCore = core?.icons ? core.icons(`${set === 'phosphor' ? 'ph:' : 'lucide:'}${q}`) : null;
   const local = set === 'lucide' ? ICON_LIST.value.filter((n) => !q || fuzzy(q, n)).slice(0, 96) : [];
   const names = fromCore ? fromCore.slice(0, 96).map((i) => i.name) : local;

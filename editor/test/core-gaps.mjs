@@ -56,6 +56,7 @@ out.icons = await page.evaluate(() => {
   return { listed: all.length, phosphor: all.filter((e) => e.dataset.source.startsWith('icon "ph:')).length, drawn: all.filter((e) => e.querySelector('svg path')).length };
 });
 assert(out.icons.phosphor === 96 && out.icons.drawn === 96, 'assets panel lists Phosphor');
+assert(await page.evaluate(() => performance.getEntriesByType('resource').some((e) => e.name.endsWith('/icons/phosphor.z'))), 'phosphor pack is fetched at run time');
 
 await page.locator('.up-as-image').first().scrollIntoViewIfNeeded();
 await page.waitForFunction(() => [...document.querySelectorAll('.up-as-image img')].slice(0, 6).every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10000 });

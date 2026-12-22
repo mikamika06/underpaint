@@ -28,6 +28,7 @@ interface RawCore {
   icons?(query: string): IconInfo[];
   images?(query: string): ImageInfo[];
   kitList?(): unknown;
+  ready?(): Promise<void>;
 }
 
 const errs = (a: E[] | undefined) => (a ?? []).map((e) => ({ message: e.msg ?? e.message ?? 'error', line: e.line, op: e.index }));
@@ -180,6 +181,9 @@ export function adaptCore(core: RawCore): CoreApi {
     },
     kitList() {
       return core.kitList?.();
+    },
+    ready() {
+      return core.ready?.() ?? Promise.resolve();
     },
   };
 }

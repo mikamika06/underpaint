@@ -207,7 +207,11 @@ document handle per open file.
 | `up_render_png(h, node, scale)` | | PNG bytes (thumbnails, export) |
 | `up_check(h, node)` | | the check report JSON |
 | `up_export(h, node, target)` | `html`, `react`, `swiftui`, `css`, `tailwind` | `{"files":[{"path":..,"text":..}]}` |
-| `up_kit_list()`, `up_icons(query)` | | lists for the assets panel |
+| `up_kit_list()` | | `{"themes":[{"name","about"}],"components":[signature]}` |
+| `up_icons(query, limit)` | empty, `lucide:` or `ph:` lists a set; other text searches by meaning | `[{"name","set","svg","tags"}]`, at most `limit` (0 means 200) |
+| `up_images(query)` | | `[{"src":"lib:..","w","h","tags","alt"}]`, the whole library for an empty query |
+| `up_icons_add(bytes)` | the Phosphor pack `icons/phosphor.z` | `{"count":..}` |
+| `up_icons_missing()` | | returns 1 when something asked for a Phosphor icon and the pack is not loaded |
 | `up_import_figma(json)` | Figma REST file JSON | `{"text": "..."}` |
 
 
@@ -248,11 +252,15 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
 TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes, {fonts, library})`, `Core`,
 `Doc`). Build: `tools/build-wasm.sh`, which is `cargo build --release --target wasm32-unknown-unknown -p
 underpaint-wasm`. The wasm crate depends on the core with `default-features = false`, so only Inter and the
-icons are embedded; other fonts and the library photos load at run time. `editor/build.mjs` copies exactly one
+Lucide icons are embedded; other fonts, the library photos and the Phosphor pack load at run time. `wasm.ts`
+asks `up_icons_missing` after a render tree, PNG or icon list, fetches `icons/phosphor.z` next to the editor,
+passes it to `up_icons_add` and tells the editor to render again (`Core.packs.onLoad`); `Core.ready()` waits
+for the fonts and packs on the way. Until the pack arrives a `ph:` icon draws as missing, without a substitute
+or a diagnostic. `editor/build.mjs` copies exactly one
 file, `$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/underpaint_wasm.wasm` (or `UP_WASM`), asks it
-`up_version()` and stops with an error when the file is missing or was built with fonts or photos embedded (a
+`up_version()` and stops with an error when the file is missing or was built with fonts, photos or the Phosphor pack embedded (a
 workspace build with the CLI turns the core's default features on); it also copies `assets/fonts` to
-`dist/fonts` and `assets/library` to `dist/library`. Proof and timings:
+`dist/fonts`, `assets/library` to `dist/library` and the Phosphor pack to `dist/icons`. Proof and timings:
 `node tools/wasm-smoke/run.mjs [--wasm path] [--browser chromium] [--out dir]` (needs `npm install` in
 `editor/` and `oracle/`).
 
@@ -599,6 +607,11 @@ with bold, italic and underline; area, line, bar, donut and spark charts) and `t
 differ by more than 10% (worst 0.853%, `06-fonts`, which loads all eleven families lazily), mean absolute
 difference 0.131%. Before the editor read stroke caps and used the CSS sigma for layer blur, the shapes
 screen differed on 0.28%; before art was drawn at the node's size, the kit screen differed on 8.8%.
+
+Phosphor pack loaded at run time (22.12, same box and toolchain, `tools/build-wasm.sh` then `gzip -9`):
+4,593,948 B raw, 1,822,064 B gzip -9, with export, checks and the icon, image and kit lists in the build (the
+pack alone is 818,686 B). Three `tools/wasm-smoke/run.mjs` runs: load 48.4 to 49.4 ms, login render tree 0.7 to
+0.8 ms, 689 node tree 11.0 to 11.1 ms, `png` of the login frame at 2x about 44 ms; all 14 checks pass.
 
 After export landed in main the same build is 5,356,376 B (2,623,543 B gzip -9). With free frames, grids,
 constraints and rotation (`tests/render-tree/layout.up`) and the round 1 atlas dashboard (a `free` chart frame,
