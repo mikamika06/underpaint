@@ -34,6 +34,10 @@ const server = http.createServer((q, r) => {
     r.writeHead(200, { 'content-type': 'application/wasm' });
     return r.end(readFileSync(wasmPath));
   }
+  if (u.pathname === '/icons/phosphor.z') {
+    r.writeHead(200);
+    return r.end(readFileSync(path.join(root, 'assets/icons/phosphor.z')));
+  }
   if (u.pathname.startsWith('/files/')) {
     const p = path.resolve(root, decodeURIComponent(u.pathname.slice(7)));
     if (!p.startsWith(root + path.sep) || !existsSync(p)) {

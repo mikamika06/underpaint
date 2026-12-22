@@ -20,7 +20,9 @@ async function thumb(d: DemoDoc): Promise<string | null> {
   try {
     const page = doc.pages()[0];
     if (!page || !doc.png) return null;
-    const t = doc.renderTree(page.id, null);
+    let t = doc.renderTree(page.id, null);
+    await core.ready?.();
+    t = doc.renderTree(page.id, null);
     const frame = t.nodes.find((n) => n.id === t.frames[0]);
     if (!frame) return null;
     const bytes = doc.png(frame.id, Math.min(1, 520 / Math.max(frame.w, frame.h)));

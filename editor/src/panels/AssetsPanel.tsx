@@ -194,9 +194,11 @@ const ICON_LIST = computed(() => probeIcons());
 function Icons({ q }: { q: string }) {
   const core = store.core.value;
   const set = iconSet.value;
-  const fromCore = core?.icons ? core.icons(`${set === 'phosphor' ? 'ph:' : ''}${q}`) : null;
+  store.version.value;
+  const fromCore = core?.icons ? core.icons(`${set === 'phosphor' ? 'ph:' : 'lucide:'}${q}`) : null;
   const local = set === 'lucide' ? ICON_LIST.value.filter((n) => !q || fuzzy(q, n)).slice(0, 96) : [];
   const names = fromCore ? fromCore.slice(0, 96).map((i) => i.name) : local;
+  const art = new Map((fromCore ?? []).map((i) => [i.name, i.svg]));
   return (
     <>
       <div class="up-as-iconbar">
@@ -217,7 +219,7 @@ function Icons({ q }: { q: string }) {
             const src = `icon "${n}" size=24`;
             return (
               <button type="button" class="up-as-icon" draggable data-tip={n} data-source={src} onDragStart={(e) => drag(e as DragEvent, src)} onClick={() => insertSource(src)}>
-                {ICON_LIST.value.includes(n) ? <Icon name={n as IconName} size={18} /> : <span class="up-as-icon-txt">{n.slice(0, 2)}</span>}
+                {art.get(n) ? <span class="up-as-icon-art" dangerouslySetInnerHTML={{ __html: art.get(n)! }} /> : ICON_LIST.value.includes(n) ? <Icon name={n as IconName} size={18} /> : <span class="up-as-icon-txt">{n.slice(0, 2)}</span>}
               </button>
             );
           })}
@@ -350,7 +352,7 @@ export function AssetsPanel() {
                 const src = `image "${im.src}" w=160 h=120 alt=""`;
                 return (
                   <button type="button" class="up-as-image" draggable data-tip={im.src} onDragStart={(e) => drag(e as DragEvent, src)} onClick={() => insertSource(src)}>
-                    <img src={`/api/asset?src=${encodeURIComponent(im.src)}`} alt="" loading="lazy" />
+                    <img src={store.live.value.mode === 'served' ? `/api/asset?src=${encodeURIComponent(im.src)}` : `library/${im.src.slice(4)}.jpg`} alt="" loading="lazy" />
                   </button>
                 );
               })}

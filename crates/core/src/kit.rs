@@ -46,6 +46,10 @@ pub fn theme(name: &str) -> Option<&'static str> {
     THEMES.iter().find(|(n, _, _)| *n == name).map(|(_, _, t)| *t)
 }
 
+pub fn themes() -> Vec<(&'static str, &'static str)> {
+    THEMES.iter().map(|(n, d, _)| (*n, *d)).collect()
+}
+
 pub fn components() -> Vec<String> {
     let mut out = Vec::new();
     for line in KIT.lines() {

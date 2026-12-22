@@ -92,6 +92,7 @@ export interface CoreApi {
   addFont?(bytes: Uint8Array): unknown;
   addImage?(src: string, bytes: Uint8Array): { w: number; h: number } | unknown;
   kitList?(): unknown;
+  ready?(): Promise<void>;
   icons?(query: string): IconInfo[];
   images?(query: string): ImageInfo[];
 }
