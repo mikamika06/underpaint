@@ -1089,7 +1089,11 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "dash" => {
                 e.dash = if v.trim() == "none" { Vec::new() } else { split_args(v).iter().map(|a| num(a)).collect::<Result<Vec<_>, _>>()? };
             }
-            "sides" => e.stroke_sides = crate::paint::parse_sides(v)?,
+            "sides" => {
+                if n.kind != "polygon" {
+                    e.stroke_sides = crate::paint::parse_sides(v)?;
+                }
+            }
             "cap" => e.cap = crate::shapes::parse_cap(v)?,
             "join" => e.join = crate::shapes::parse_join(v)?,
             "inner" => {

@@ -353,7 +353,7 @@ impl<'a> Painter<'a> {
 
     #[allow(clippy::too_many_arguments)]
     fn draw_image(&self, pm: &mut Pixmap, img: &ImageData, fit: Fit, opacity: f32, r: Rect, path: &Path, ts: Transform, clip: Option<&Mask>) {
-        let (its, dest) = paint::image_transform(fit, r, img.w as f32, img.h as f32);
+        let (its, dest) = paint::snap_image(fit, r, img.w as f32, img.h as f32, ts);
         let k = its.sx.abs().min(its.sy.abs()) * ts.sx.hypot(ts.ky).max(1e-6);
         let (pix, f) = image_for(img, k);
         let pts = its.pre_scale(f, f);

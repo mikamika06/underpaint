@@ -8,3 +8,4 @@ node_modules/
 /STATUS.md
 /publish.json
 .DS_Store
+/oracle/out/

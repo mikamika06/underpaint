@@ -433,6 +433,21 @@ pub fn image_transform(fit: Fit, r: Rect, iw: f32, ih: f32) -> (Transform, Rect)
     (Transform::from_row(sx, 0.0, 0.0, sy, dx, dy), Rect::new(dx, dy, dw, dh))
 }
 
+pub fn snap_image(fit: Fit, r: Rect, iw: f32, ih: f32, ts: Transform) -> (Transform, Rect) {
+    let (its, dest) = image_transform(fit, r, iw, ih);
+    if fit != Fit::Contain || ts.kx != 0.0 || ts.ky != 0.0 || ts.sx <= 0.0 || ts.sy <= 0.0 {
+        return (its, dest);
+    }
+    let dw = (dest.w * ts.sx).round();
+    let dh = (dest.h * ts.sy).round();
+    let bx = r.x * ts.sx + ts.tx;
+    let by = r.y * ts.sy + ts.ty;
+    let x0 = (bx + (r.w * ts.sx - dw) / 2.0).round();
+    let y0 = (by + (r.h * ts.sy - dh) / 2.0).round();
+    let d = Rect::new((x0 - ts.tx) / ts.sx, (y0 - ts.ty) / ts.sy, dw / ts.sx, dh / ts.sy);
+    (Transform::from_row(d.w / iw.max(1e-6), 0.0, 0.0, d.h / ih.max(1e-6), d.x, d.y), d)
+}
+
 pub fn shader<'a>(p: &Paint, r: Rect, img: Option<&'a ImageData>, scale: f32) -> Option<Shader<'a>> {
     match p {
         Paint::Solid(c) => Some(Shader::SolidColor(c.skia())),

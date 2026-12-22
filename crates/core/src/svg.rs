@@ -115,7 +115,7 @@ impl<'a> W<'a> {
         let img = if n.el.kind == Kind::Image && n.el.src.as_deref() == Some(src) { n.image.clone() } else { n.paint_images.iter().find(|(s, _)| s == src).map(|(_, i)| i.clone()) };
         let Some(img) = img else { return };
         let cid = self.clip_def(clip_d, false);
-        let (_, dest) = paint::image_transform(fit, r, img.w as f32, img.h as f32);
+        let (_, dest) = paint::snap_image(fit, r, img.w as f32, img.h as f32, Transform::identity());
         let data = img.png.as_ref().map(|b| b64_encode(b)).unwrap_or_default();
         let alt = n.el.alt.clone().unwrap_or_default();
         let _ = write!(
@@ -257,6 +257,45 @@ impl<'a> W<'a> {
         fid
     }
 
+    fn backdrop_blur(&mut self, i: usize, shape: &Path, sigma: f32) {
+        let s = self.s;
+        let mut chain = vec![i];
+        while let Some(p) = s.nodes[*chain.last().unwrap_or(&0)].parent {
+            chain.push(p);
+        }
+        chain.reverse();
+        let mut refs = Vec::new();
+        for w in chain.windows(2) {
+            let (a, c) = (w[0], w[1]);
+            refs.push(format!("o{}", a));
+            for &sib in &s.nodes[a].children {
+                if sib == c {
+                    break;
+                }
+                refs.push(format!("s{}", sib));
+            }
+        }
+        let b = shape.bounds();
+        let p = (b.left(), b.top(), b.right(), b.bottom());
+        let cid = self.clip_def(&path_d(shape), false);
+        let fid = self.id("f");
+        let _ = write!(
+            self.defs,
+            "<filter id=\"{}\" filterUnits=\"userSpaceOnUse\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" color-interpolation-filters=\"sRGB\"><feGaussianBlur stdDeviation=\"{}\" edgeMode=\"mirror\"/></filter>",
+            fid,
+            f(p.0),
+            f(p.1),
+            f(p.2 - p.0),
+            f(p.3 - p.1),
+            f(sigma)
+        );
+        let _ = write!(self.body, "<g clip-path=\"url(#{})\"><g filter=\"url(#{})\">", cid, fid);
+        for r in refs {
+            let _ = write!(self.body, "<use href=\"#{}\"/>", r);
+        }
+        self.body.push_str("</g></g>");
+    }
+
     fn node(&mut self, i: usize) {
         let s = self.s;
         let n = &s.nodes[i];
@@ -285,11 +324,12 @@ impl<'a> W<'a> {
             let _ = write!(self.defs, "<filter id=\"{}\" x=\"-50%\" y=\"-50%\" width=\"200%\" height=\"200%\" color-interpolation-filters=\"sRGB\"><feGaussianBlur stdDeviation=\"{}\"/></filter>", fid, f(e.blur));
             let _ = write!(attrs, " filter=\"url(#{})\"", fid);
         }
-        let _ = write!(self.body, "<g data-p=\"{}\"{}{}>", esc(&n.path), label, attrs);
+        let _ = write!(self.body, "<g id=\"s{}\" data-p=\"{}\"{}{}>", i, esc(&n.path), label, attrs);
         open += 1;
         let boxy = is_box(e);
         let rr = shapes::rrect_path(r, e.radius);
         let rd = rr.as_ref().map(path_d).unwrap_or_default();
+        let _ = write!(self.body, "<g id=\"o{}\">", i);
         if boxy {
             for sh in e.shadows.clone() {
                 let rrs = shapes::css_radii(r, e.radius);
@@ -304,6 +344,12 @@ impl<'a> W<'a> {
                 } else {
                     let _ = write!(self.body, "<g clip-path=\"url(#{})\"><path d=\"{}\" {}/></g>", cid, path_d(&p), fill_attr(sh.color));
                 }
+            }
+        }
+        if e.bgblur > 0.0 {
+            let shape = if boxy { rr.clone() } else { shapes::node_paths(e, r.w, r.h).iter().find(|p| p.closed).and_then(|p| p.path.clone().transform(Transform::from_translate(r.x, r.y))) };
+            if let Some(sp) = shape {
+                self.backdrop_blur(i, &sp, e.bgblur);
             }
         }
         if boxy && !rd.is_empty() {
@@ -353,6 +399,7 @@ impl<'a> W<'a> {
         if silhouette {
             self.body.push_str("</g>");
         }
+        self.body.push_str("</g>");
         if !n.children.is_empty() {
             let clipped = e.clip && !rd.is_empty();
             if clipped {
