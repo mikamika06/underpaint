@@ -1,6 +1,6 @@
 use crate::ast::{Component, Doc, Node};
 use crate::value::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
@@ -67,6 +67,8 @@ pub enum Fit {
 
 #[derive(Clone, Debug)]
 pub struct El {
+    pub id: u32,
+    pub inner: bool,
     pub kind: Kind,
     pub src_kind: String,
     pub name: Option<String>,
@@ -149,6 +151,8 @@ pub struct El {
 impl El {
     pub fn new(kind: Kind) -> El {
         El {
+            id: 0,
+            inner: false,
             kind,
             src_kind: kind.as_str().to_string(),
             name: None,
@@ -293,6 +297,7 @@ pub struct Diag {
 
 #[derive(Clone, Debug)]
 pub struct Screen {
+    pub id: u32,
     pub name: String,
     pub w: f32,
     pub h: SizeSpec,
@@ -453,7 +458,31 @@ impl<'a> Resolver<'a> {
         root.name = Some(node.name.clone().unwrap_or_else(|| comp.name.clone()));
         root.set_prop("__component", &comp.name);
         root.line = node.line;
-        self.expand(&root, depth + 1)
+        root.id = node.id;
+        let mut out = self.expand(&root, depth + 1);
+        let mut own: HashSet<u32> = HashSet::new();
+        for c in &node.children {
+            c.walk(&mut |x| {
+                own.insert(x.id);
+            });
+        }
+        let inst = (node.id & !INNER) | INNER;
+        for c in out.children.iter_mut() {
+            mark_inner(c, inst, &own);
+        }
+        out
+    }
+}
+
+pub const INNER: u32 = 0x8000_0000;
+
+fn mark_inner(n: &mut Node, inst: u32, own: &HashSet<u32>) {
+    if own.contains(&n.id) {
+        return;
+    }
+    n.id = inst;
+    for c in n.children.iter_mut() {
+        mark_inner(c, inst, own);
     }
 }
 
@@ -578,20 +607,6 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
     })
 }
 
-const KNOWN: &[&str] = &[
-    "w", "h", "width", "height", "size", "minw", "maxw", "minh", "maxh", "min-w", "max-w", "min-h", "max-h", "dir",
-    "direction", "gap", "spacing", "rowgap", "row-gap", "pad", "padding", "p", "px", "py", "pt", "pr", "pb", "pl",
-    "padx", "pady", "align", "items", "justify", "wrap", "pos", "position", "x", "y", "left", "top", "right",
-    "bottom", "self", "grow", "flex", "aspect", "ratio", "clip", "overflow", "fill", "bg", "background", "stroke",
-    "border", "sw", "stroke-width", "radius", "rounded", "corner", "shadow", "opacity", "visible", "hidden", "font-size",
-    "weight", "font-weight", "lh", "line-height", "leading", "color", "fg", "text-align", "maxlines", "lines",
-    "clamp", "tracking", "letter-spacing", "ls", "underline", "strike", "case", "src", "fit", "alt", "icon", "role",
-    "label", "aria-label", "overlap", "ignore", "style", "font", "__component", "grid", "target", "tap", "text",
-    "name", "italic", "valign", "features", "tabular", "family", "font-family", "dash", "sides", "cap", "join",
-    "inner", "blur", "bgblur", "backdrop-blur", "blend", "mix-blend-mode", "rotate", "rotation", "points", "d", "vw",
-    "vh", "kind", "type", "data", "values", "min", "max", "colors", "smooth", "barwidth", "highlight", "thickness",
-    "dots", "gridcolor",
-];
 
 fn to_align(v: &str) -> Result<Align, String> {
     Ok(match v.trim().to_ascii_lowercase().as_str() {
@@ -637,6 +652,8 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
         };
         let mut e = El::new(kind);
+        e.id = n.id & !INNER;
+        e.inner = n.id & INNER != 0;
         e.src_kind = n.kind.clone();
         e.name = n.name.clone();
         e.line = n.line;
@@ -811,9 +828,6 @@ impl<'r, 'a> Ctx<'r, 'a> {
 
     fn apply(&mut self, e: &mut El, k: &str, v: &str, n: &Node) -> Result<(), String> {
         let key = k.to_ascii_lowercase();
-        if !KNOWN.contains(&key.as_str()) && !key.contains('.') {
-            return Err(format!("unknown property `{}`", k));
-        }
         let num = |s: &str| parse_num(s);
         match key.as_str() {
             "w" | "width" => {
@@ -1106,10 +1120,24 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "blend" | "mix-blend-mode" => e.blend = crate::paint::Blend::parse(v)?,
             "rotate" | "rotation" => e.rotate = num(v)?,
             "points" | "d" | "vw" | "vh" | "kind" | "type" | "data" | "values" | "min" | "max" | "colors" | "smooth" | "barwidth" | "highlight" | "thickness" | "dots" | "gridcolor" => {}
-            "style" | "grid" | "target" => {}
-            _ => {
-                let _ = n;
+            "device" => {
+                if let Some((w, h)) = crate::doc::device_size(&v.to_ascii_lowercase()) {
+                    if n.prop("w").is_none() && n.prop("width").is_none() {
+                        e.w = SizeSpec::Fixed(w);
+                    }
+                    if n.prop("h").is_none() && n.prop("height").is_none() {
+                        e.h = match h {
+                            Some(h) => SizeSpec::Fixed(h),
+                            None => SizeSpec::Hug,
+                        };
+                    }
+                } else {
+                    return Err("device must be iphone, iphone-se, iphone-max, android, ipad, laptop, desktop or web".into());
+                }
             }
+            "style" | "grid" | "target" => {}
+            _ if key.contains('.') => {}
+            _ => return Err(format!("unknown property `{}`", k)),
         }
         Ok(())
     }
@@ -1117,25 +1145,45 @@ impl<'r, 'a> Ctx<'r, 'a> {
 
 pub const MAX_SIDE: f32 = 16384.0;
 
-pub fn resolve(doc: &Doc) -> Vec<Screen> {
-    let mut r = Resolver { tokens: HashMap::new(), comps: HashMap::new(), diags: Vec::new() };
-    for (k, v) in &doc.tokens {
-        r.tokens.insert(k.clone(), v.clone());
+pub fn token_map(doc: &Doc, mode: Option<&str>) -> HashMap<String, String> {
+    let mi = doc.tokens.mode_index(mode);
+    let mut m = HashMap::new();
+    for t in &doc.tokens.items {
+        if let Some(v) = t.values.get(mi).or(t.values.first()) {
+            m.insert(t.name.clone(), v.clone());
+        }
     }
+    m
+}
+
+pub fn subst_tokens(tokens: &HashMap<String, String>, v: &str) -> String {
+    let mut r = Resolver { tokens: tokens.clone(), comps: HashMap::new(), diags: Vec::new() };
+    r.subst_tokens(v, 0, 0)
+}
+
+pub fn resolve(doc: &Doc) -> Vec<Screen> {
+    let frames: Vec<&Node> = doc.screens().collect();
+    resolve_frames(doc, &frames, None)
+}
+
+pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Screen> {
+    let mut r = Resolver { tokens: token_map(doc, mode), comps: HashMap::new(), diags: Vec::new() };
     for c in &doc.components {
         r.comps.insert(c.name.clone(), c);
     }
-    let token_list: Vec<(String, String)> = doc.tokens.clone();
-    for (k, v) in token_list {
+    let names: Vec<String> = r.tokens.keys().cloned().collect();
+    for k in names {
+        let v = r.tokens[&k].clone();
         if v.contains('$') {
             let nv = r.subst_tokens(&v, 0, 0);
             r.tokens.insert(k, nv);
         }
     }
     let mut out = Vec::new();
-    for s in &doc.screens {
+    for s in frames.iter().copied() {
         r.diags.clear();
         let mut expanded = r.expand(s, 0);
+        expanded.props.retain(|(k, _)| !matches!(k.as_str(), "x" | "y" | "left" | "top"));
         subst_all_tokens(&mut r, &mut expanded);
         let mut ctx = Ctx { r: &mut r };
         let mut root = ctx.convert(&expanded, Dir::Col, None);
@@ -1150,7 +1198,7 @@ pub fn resolve(doc: &Doc) -> Vec<Screen> {
         let h = match root.h {
             SizeSpec::Fixed(v) => SizeSpec::Fixed(v),
             SizeSpec::Hug => {
-                if expanded.prop("h").is_some() || expanded.prop("height").is_some() || expanded.prop("size").is_some() {
+                if expanded.prop("h").is_some() || expanded.prop("height").is_some() || expanded.prop("size").is_some() || expanded.prop("device").is_some() {
                     SizeSpec::Hug
                 } else {
                     ctx.warn(s.line, "screen has no height; using h=844 (write h=hug for a scrolling page)".into());
@@ -1180,7 +1228,7 @@ pub fn resolve(doc: &Doc) -> Vec<Screen> {
         let grid = expanded.prop("grid").and_then(|g| parse_num(g).ok()).unwrap_or(4.0);
         let target = expanded.prop("target").and_then(|g| parse_num(g).ok()).unwrap_or(44.0);
         let diags = std::mem::take(&mut ctx.r.diags);
-        out.push(Screen { name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
+        out.push(Screen { id: s.id, name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
     }
     out
 }
@@ -1198,14 +1246,23 @@ fn subst_all_tokens(r: &mut Resolver, n: &mut Node) {
 }
 
 pub fn merge_docs(base: &mut Doc, other: Doc) {
-    let mut tokens = other.tokens;
-    for t in base.tokens.drain(..) {
-        tokens.retain(|(k, _)| k != &t.0);
-        tokens.push(t);
+    let mut items = other.tokens.items;
+    for t in base.tokens.items.drain(..) {
+        items.retain(|x| x.name != t.name);
+        items.push(t);
     }
-    base.tokens = tokens;
-    for c in other.components {
+    base.tokens.items = items;
+    if base.tokens.modes.is_empty() {
+        base.tokens.modes = other.tokens.modes;
+    }
+    for st in other.styles.items {
+        if !base.styles.items.iter().any(|b| b.name == st.name) {
+            base.styles.items.push(st);
+        }
+    }
+    for mut c in other.components {
         if !base.components.iter().any(|b| b.name == c.name) {
+            base.assign_ids(&mut c.root);
             base.components.push(c);
         }
     }

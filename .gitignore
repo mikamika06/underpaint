@@ -9,3 +9,5 @@ node_modules/
 /publish.json
 .DS_Store
 /oracle/out/
+/editor/public/underpaint.wasm
+/.box-out/
