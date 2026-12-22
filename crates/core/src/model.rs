@@ -833,6 +833,8 @@ impl<'a> Resolver<'a> {
                 deep_over.push((k.clone(), v.clone()));
             } else if k.starts_with("__") || is_prop_name(k) {
                 root_over.push((k.clone(), v.clone()));
+            } else if let Some(h) = crate::hints::css_hint(k, v) {
+                self.err(node.line, format!("{}={}: unknown property `{}`: {}", k, v, k, h));
             } else {
                 let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
                 let near = crate::hints::did_you_mean(k, names.iter().copied().chain(crate::hints::PROPS.iter().copied()), "");

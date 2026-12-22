@@ -325,10 +325,14 @@ impl Doc {
     }
 
     pub fn replace_from(&mut self, text: &str) -> Result<ReplaceResult, ParseError> {
-        let mut new = ast::parse(text)?;
+        let new = ast::parse(text)?;
+        Ok(self.replace_doc(new))
+    }
+
+    pub fn replace_doc(&mut self, mut new: Doc) -> ReplaceResult {
         let res = adopt_ids(self, &mut new);
         *self = new;
-        Ok(res)
+        res
     }
 }
 
@@ -506,12 +510,17 @@ impl Session {
     }
 
     pub fn replace(&mut self, text: &str) -> Result<ReplaceResult, ParseError> {
+        let new = ast::parse(text)?;
+        Ok(self.replace_doc(new))
+    }
+
+    pub fn replace_doc(&mut self, new: Doc) -> ReplaceResult {
         let mut work = self.doc.clone();
         work.next_id = work.next_id.max(self.high);
-        let res = work.replace_from(text)?;
+        let res = work.replace_doc(new);
         self.commit(work, None);
         self.merge = None;
-        Ok(res)
+        res
     }
 
     pub fn undo(&mut self) -> bool {

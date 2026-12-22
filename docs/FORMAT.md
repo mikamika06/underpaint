@@ -11,7 +11,8 @@ A document is a text file. Indentation is two spaces. `//` starts a comment. A l
 kind [name] ["content"] key=value key="value with spaces" ...
 ```
 
-Values never contain spaces unless quoted. Lists inside a value use `,`; several paints or effects in one
+Values never contain spaces unless quoted (spaces inside `{...}` expressions are fine). Numbers are pixels; a
+`px`, `pt`, `dp` or `sp` suffix is accepted and ignored. Lists inside a value use `,`; several paints or effects in one
 value are separated by `;`.
 
 ## 1. Top-level blocks

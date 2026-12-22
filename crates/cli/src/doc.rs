@@ -52,40 +52,12 @@ pub fn read_text(file: &str) -> Result<String, String> {
     std::fs::read_to_string(file).map_err(|e| format!("{}: {}", file, e))
 }
 
-fn indent(l: &str) -> usize {
-    l.len() - l.trim_start().len()
-}
-
 pub fn parse_all(eng: &Engine, src: &str, base: &Path) -> Result<Loaded, Vec<SrcError>> {
-    let first = match eng.parse(src, Some(base)) {
-        Ok(l) => return Ok(l),
-        Err(e) => e,
-    };
-    let mut errors = vec![SrcError { line: first.line, msg: first.msg.clone() }];
-    let mut lines: Vec<String> = src.lines().map(|l| l.to_string()).collect();
-    let mut last = first;
-    while errors.len() < 20 && last.line > 0 && last.line <= lines.len() && !last.msg.starts_with("in ") && !last.msg.starts_with("use ") {
-        let at = last.line - 1;
-        let ind = indent(&lines[at]);
-        lines[at] = String::new();
-        let mut k = at + 1;
-        while k < lines.len() && (lines[k].trim().is_empty() || indent(&lines[k]) > ind) {
-            lines[k] = String::new();
-            k += 1;
-        }
-        match underpaint_core::ast::parse(&lines.join("\n")) {
-            Ok(_) => break,
-            Err(e) => {
-                if e.line == last.line {
-                    break;
-                }
-                errors.push(SrcError { line: e.line, msg: e.msg.clone() });
-                last = e;
-            }
-        }
+    let (loaded, errs) = eng.parse_all(src, Some(base));
+    if errs.is_empty() {
+        return Ok(loaded);
     }
-    errors.sort_by_key(|e| e.line);
-    Err(errors)
+    Err(errs.into_iter().map(|e| SrcError { line: e.line, msg: e.msg }).collect())
 }
 
 pub fn load(eng: &Engine, file: &str) -> Result<(String, Loaded), (String, Vec<SrcError>)> {

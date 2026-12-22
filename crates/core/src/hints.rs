@@ -67,21 +67,26 @@ pub fn did_you_mean<'a, I: IntoIterator<Item = &'a str>>(name: &str, cands: I, p
     }
 }
 
-pub fn normalize_key(k: &str) -> String {
-    let mut out = String::new();
-    for (i, c) in k.chars().enumerate() {
+pub fn prop_key(k: &str) -> String {
+    let mut out = String::with_capacity(k.len() + 2);
+    let mut prev_lower = false;
+    for c in k.chars() {
         if c.is_ascii_uppercase() {
-            if i > 0 && !out.ends_with('-') {
+            if prev_lower {
                 out.push('-');
             }
             out.push(c.to_ascii_lowercase());
-        } else if c == '_' {
-            out.push('-');
+            prev_lower = false;
         } else {
             out.push(c);
+            prev_lower = c.is_ascii_lowercase() || c.is_ascii_digit();
         }
     }
     out
+}
+
+pub fn normalize_key(k: &str) -> String {
+    prop_key(k).replace('_', "-")
 }
 
 fn clean_num(v: &str) -> String {
@@ -179,9 +184,59 @@ pub fn css_hint(key: &str, v: &str) -> Option<String> {
     Some(s)
 }
 
+pub fn canonical(alias: &str) -> Option<&'static str> {
+    Some(match alias {
+        "width" => "w",
+        "height" => "h",
+        "min-w" => "minw",
+        "max-w" => "maxw",
+        "min-h" => "minh",
+        "max-h" => "maxh",
+        "direction" => "dir",
+        "spacing" => "gap",
+        "row-gap" => "rowgap",
+        "padding" => "pad",
+        "padx" => "px",
+        "pady" => "py",
+        "items" | "text-align" => "align",
+        "position" => "pos",
+        "left" => "x",
+        "top" => "y",
+        "flex" => "grow",
+        "ratio" => "aspect",
+        "overflow" => "clip",
+        "bg" | "background" => "fill",
+        "border" => "stroke",
+        "stroke-width" => "sw",
+        "rounded" | "corner" => "radius",
+        "font-size" => "size",
+        "font-weight" => "weight",
+        "line-height" | "leading" => "lh",
+        "fg" => "color",
+        "lines" | "clamp" => "maxlines",
+        "letter-spacing" | "ls" => "tracking",
+        "aria-label" => "label",
+        "family" | "font-family" => "font",
+        "backdrop-blur" => "bgblur",
+        "mix-blend-mode" => "blend",
+        "rotation" => "rotate",
+        "hidden" => "visible",
+        _ => return None,
+    })
+}
+
 pub fn unknown_prop(key: &str, v: &str) -> String {
     if let Some(h) = css_hint(key, v) {
         return format!("unknown property `{}`: {}", key, h);
+    }
+    let norm = normalize_key(key);
+    if norm != key.to_ascii_lowercase() {
+        if let Some(c) = canonical(&norm) {
+            return format!("unknown property `{}`: write {}={}", key, c, v);
+        }
+        if PROPS.contains(&norm.as_str()) {
+            return format!("unknown property `{}`: write {}={}", key, norm, v);
+        }
     }
     let low = normalize_key(key);
     format!("unknown property `{}`{}", key, did_you_mean(&low, PROPS.iter().copied(), ""))
