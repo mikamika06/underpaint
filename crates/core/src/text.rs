@@ -1149,6 +1149,9 @@ pub fn css_text_extra(e: &El) -> String {
     if e.text_justify {
         c.push_str("text-align:justify;");
     }
+    if e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some()) {
+        c.push_str("text-decoration:none;");
+    }
     if e.valign != VAlign::Top && e.max_lines.is_none() {
         c.push_str(&format!(
             "display:flex;flex-direction:column;justify-content:{};",
@@ -1182,10 +1185,6 @@ fn span_css(s: &Span) -> String {
     if let Some(v) = s.tracking {
         c.push_str(&format!("letter-spacing:{};", css_px(v)));
     }
-    let deco: Vec<&str> = [(s.underline, "underline"), (s.strike, "line-through")].iter().filter(|(v, _)| *v == Some(true)).map(|(_, n)| *n).collect();
-    if !deco.is_empty() {
-        c.push_str(&format!("text-decoration:{};", deco.join(" ")));
-    }
     if let Some(v) = s.case {
         c.push_str(&format!("text-transform:{};", v.css()));
     }
@@ -1195,10 +1194,25 @@ fn span_css(s: &Span) -> String {
     c
 }
 
+fn deco_css(u: bool, s: bool) -> String {
+    match (u, s) {
+        (false, false) => "text-decoration:none;".into(),
+        (true, false) => "text-decoration:underline;".into(),
+        (false, true) => "text-decoration:line-through;".into(),
+        (true, true) => "text-decoration:underline line-through;".into(),
+    }
+}
+
 pub fn html_text_content(e: &El) -> String {
-    let mut out = css_esc(e.text.as_deref().unwrap_or(""));
+    let split = e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some());
+    let own = css_esc(e.text.as_deref().unwrap_or(""));
+    let mut out = if split && !own.is_empty() { format!("<span style=\"{}\">{}</span>", deco_css(e.underline, e.strike), own) } else { own };
     for s in &e.spans {
-        out.push_str(&format!("<span style=\"{}\">{}</span>", span_css(s), css_esc(&s.text)));
+        let mut c = span_css(s);
+        if split {
+            c.push_str(&deco_css(s.underline.unwrap_or(e.underline), s.strike.unwrap_or(e.strike)));
+        }
+        out.push_str(&format!("<span style=\"{}\">{}</span>", css_esc(&c), css_esc(&s.text)));
     }
     if e.valign != VAlign::Top && e.max_lines.is_none() {
         out = format!("<div>{}</div>", out);
