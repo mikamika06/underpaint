@@ -34,6 +34,7 @@ pub use text::TextEngine;
 pub use tiny_skia;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const EMBED_FONTS: bool = cfg!(feature = "embed-fonts");
 
 pub struct Engine {
     pub text: TextEngine,

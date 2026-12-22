@@ -104,12 +104,22 @@ Everything from version 1 stays: `w`/`h` as a number, `fill` or `hug`; `minw max
 
 New:
 
-- **Grid.** `grid cols=3` (equal columns), `cols=240,1fr,2fr` (px and fractions), `rows=` likewise (default
-  auto rows), `gap=` or `colgap=` and `rowgap=`. Children: `span=2`, `rowspan=2`, `col=1 row=2` (1-based).
-- **Free frames.** In `free` (or `layout=none`) children need `x`, `y`, `w`, `h`. Constraints say how a child
-  follows when the frame is resized: `ch=left|right|lr|center|scale` (default `left`) and
-  `cv=top|bottom|tb|center|scale` (default `top`). `lr` keeps both side distances (stretches). `pos=abs`
-  children inside auto layout take the same constraints.
+- **Grid.** `grid cols=3` (equal columns), `cols=240,1fr,2fr` (px, fractions and `auto`), `rows=` likewise
+  (default auto rows), `gap=` or `colgap=` and `rowgap=`. Children: `span=2`, `rowspan=2`, `col=1 row=2`
+  (1-based). A fraction column never grows past its share because of its content (CSS `minmax(0, 1fr)`).
+  A child hugs its content inside its cell unless it has `w=fill` or `h=fill`, which fill the cell;
+  `align=` places children vertically in their cells and `justify=start|center|end` horizontally. Without
+  `cols=` a grid has one column. `span`, `rowspan`, `col` or `row` on a child whose parent is not a grid is a
+  warning.
+- **Free frames.** In `free` (or `layout=none`, `dir=free`) children need `x`, `y`, `w`, `h`; `right=` and
+  `bottom=` pin a side instead. A free frame without `w`/`h` hugs its children (their furthest right and bottom
+  edges plus its right and bottom padding). Constraints say how a child follows when the frame is resized:
+  `ch=left|right|lr|center|scale` (default `left`) and `cv=top|bottom|tb|center|scale` (default `top`). `lr`
+  keeps both side distances (stretches), `center` keeps the offset from the middle, `scale` scales position and
+  size. The size the coordinates were written for is the frame's own `w`/`h` when it has numbers (a screen's
+  written width when the checker lays it out at another width), otherwise the extent of its children; a free
+  frame with `w=fill` that comes out wider moves its `ch=right` children to keep their distance from that
+  extent's right edge. `pos=abs` children inside auto layout take the same constraints.
 - **Rotation.** `rotate=12` (degrees, clockwise, around the centre). Layout uses the unrotated box.
 - **Responsive range.** `responsive=320..430` on a screen: the checker lays the screen out again at each end
   of the range and at 375 and reports what breaks. A screen with `w=fill` children is expected to stretch.

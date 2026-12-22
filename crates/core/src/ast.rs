@@ -423,7 +423,13 @@ fn node_from_tokens(toks: Vec<Tok>, line: usize, errs: &mut Vec<ParseError>) -> 
             Tok::Word(w) => {
                 if node.name.is_none() && node.content.is_none() && node.props.is_empty() {
                     if !is_ident(&w) {
-                        errs.push(ParseError { line, msg: format!("`{}` is not a valid name; names use letters, digits, - and _", w) });
+                        let first = w.chars().next().map(|c| c.is_ascii_digit() || c == '$' || c == '-' || c == '+').unwrap_or(false);
+                        let hint = if first {
+                            format!("; a name starts with a letter. To pass it as text or as the first parameter, quote it: `{} \"{}\"`", kind, w)
+                        } else {
+                            String::new()
+                        };
+                        errs.push(ParseError { line, msg: format!("`{}` is not a valid name; names use letters, digits, - and _{}", w, hint) });
                         continue;
                     }
                     node.name = Some(w);
