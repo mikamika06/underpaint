@@ -57,32 +57,87 @@ def find_claude(arg):
     return Path(w).resolve()
 
 
+BUILTIN_SKILLS = frozenset([
+    "batch", "claude-api", "claude-approvals", "code-review", "dataviz", "debug", "deep-research", "design-sync",
+    "doctor", "eval-builder", "fewer-permission-prompts", "loop", "plugin-authoring", "run", "run-skill-generator",
+    "schedule", "simplify", "update-config", "verify", "workflow-authoring",
+])
+BUILTIN_AGENTS = frozenset(["claude", "Explore", "general-purpose", "Plan", "statusline-setup", "web-fetch", "claude-code-guide"])
+
 GUARD_RULES = [
-    "the only MCP server is underpaint",
-    "every tool is mcp__underpaint__*",
-    "every plugin is named cc-plugin-*",
+    "the only MCP server is the arm's server (underpaint for the gallery)",
+    "every tool is mcp__<server>__* or one of the run's named built-in tools",
+    "every plugin is a Claude Code built-in: named cc-plugin-* and sourced @builtin",
+    "every skill is one of the Claude Code built-in skills listed in BUILTIN_SKILLS",
+    "every agent is a Claude Code built-in agent",
+    "no skill, slash command or agent is namespaced (plugin:name) or named like anything in ~/.claude/skills, commands, agents or installed plugins",
 ]
 
 
-def guard(init):
+def local_names(home=None):
+    h = Path(home or Path.home()) / ".claude"
+    names = set()
+    for d in (h / "skills", h / "commands", h / "agents"):
+        if d.is_dir():
+            for p in d.iterdir():
+                names.add(p.stem)
+    try:
+        plugins = json.loads((h / "plugins" / "installed_plugins.json").read_text()).get("plugins", {})
+        names |= {str(k).split("@")[0] for k in plugins}
+    except (OSError, json.JSONDecodeError, AttributeError):
+        pass
+    return names
+
+
+def _name(v):
+    return str(v.get("name") if isinstance(v, dict) else v)
+
+
+def guard(init, server="underpaint", extra_tools=(), local=None):
     if not init:
         return ["no init event"]
+    local = local_names() if local is None else set(local)
     bad = []
-    for sv in init.get("mcp_servers") or []:
-        n = sv.get("name") if isinstance(sv, dict) else sv
-        if n != "underpaint":
+    servers = init.get("mcp_servers")
+    if not isinstance(servers, list) or not servers:
+        bad.append("init lists no MCP servers")
+    for sv in servers or []:
+        n = _name(sv)
+        if n != server:
             bad.append(f"MCP server {n}")
+        elif isinstance(sv, dict) and sv.get("status") in ("failed", "needs-auth"):
+            bad.append(f"MCP server {n} is {sv.get('status')}")
     for t in init.get("tools") or []:
-        if not str(t).startswith("mcp__underpaint__"):
+        if not str(t).startswith(f"mcp__{server}__") and str(t) not in extra_tools:
             bad.append(f"tool {t}")
-    for pl in init.get("plugins") or []:
-        n = pl.get("name") if isinstance(pl, dict) else pl
-        if not str(n).startswith("cc-plugin-"):
-            bad.append(f"plugin {n}")
+    plugins = init.get("plugins")
+    if not isinstance(plugins, list):
+        bad.append("init has no plugins list")
+    for pl in plugins or []:
+        n = _name(pl)
+        src = str(pl.get("source", "")) if isinstance(pl, dict) else ""
+        if not n.startswith("cc-plugin-") or (isinstance(pl, dict) and not src.endswith("@builtin")):
+            bad.append(f"plugin {n}" + (f" ({src})" if src else ""))
+    skills = init.get("skills")
+    if not isinstance(skills, list):
+        bad.append("init has no skills list")
+    for s in skills or []:
+        n = _name(s)
+        if n not in BUILTIN_SKILLS or ":" in n or n in local:
+            bad.append(f"skill {n}")
+    for a in init.get("agents") or []:
+        n = _name(a)
+        if n not in BUILTIN_AGENTS or ":" in n or n in local:
+            bad.append(f"agent {n}")
+    for c in init.get("slash_commands") or []:
+        n = _name(c)
+        if ":" in n or (n in local and n not in BUILTIN_SKILLS):
+            bad.append(f"slash command {n}")
     return bad
 
 
-def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
+def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path, guard_kw=None, stop_after_init=False):
+    guard_kw = guard_kw or {}
     t0 = time.time()
     checked = {"seen": False, "violations": []}
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
@@ -109,8 +164,8 @@ def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
                     ev = {}
                 if ev.get("type") == "system" and ev.get("subtype") == "init":
                     checked["seen"] = True
-                    checked["violations"] = guard(ev)
-                    if checked["violations"]:
+                    checked["violations"] = guard(ev, **guard_kw)
+                    if checked["violations"] or stop_after_init:
                         proc.kill()
     proc.wait()
     if killer.is_alive():
@@ -119,7 +174,7 @@ def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
         timed_out = True
     th.join(timeout=5)
     if not checked["seen"]:
-        checked["violations"] = guard(None)
+        checked["violations"] = guard(None, **guard_kw)
     return proc.returncode, time.time() - t0, "".join(err_lines), timed_out, checked["violations"]
 
 
@@ -348,6 +403,7 @@ def main():
     ap.add_argument("--work-base", default=str(WORK_BASE), help="parent of the per-product work folders")
     ap.add_argument("--follow-up", action="store_true", help="continue the product's last session in the same folder and conversation")
     ap.add_argument("--tools", default="", help="built-in Claude Code tools to keep, e.g. 'Read,ToolSearch'; default none")
+    ap.add_argument("--guard-only", action="store_true", help="start the session, check its init event against the guard, stop it and write nothing")
     a = ap.parse_args()
 
     binary = find_binary(a.bin)
@@ -355,6 +411,11 @@ def main():
     claude_version = subprocess.run([str(claude), "--version"], capture_output=True, text=True).stdout.strip()
     prompt = a.prompt if a.prompt is not None else Path(a.prompt_file).read_text().strip()
     full_prompt = prompt if a.no_suffix else f"{prompt}\n\n{PROMPT_SUFFIX}"
+    if a.guard_only:
+        probe = Path(tempfile.mkdtemp(prefix="underpaint-guard-"))
+        a.gallery = str(probe / "gallery")
+        a.work_base = str(probe / "work")
+        a.follow_up = False
     out_dir = Path(a.gallery).expanduser().resolve() / slug(a.product) / slug(a.screen) / "session"
     if out_dir.exists():
         stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -400,7 +461,12 @@ def main():
             env.pop(k, None)
     env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    code, wall, stderr, timed_out, violations = run_claude(cmd, work, env, a.timeout_min * 60, out_dir / "transcript.jsonl", out_dir / "timing.tsv")
+    code, wall, stderr, timed_out, violations = run_claude(cmd, work, env, a.timeout_min * 60, out_dir / "transcript.jsonl", out_dir / "timing.tsv", {"extra_tools": tuple(t for t in a.tools.split(",") if t)}, stop_after_init=a.guard_only)
+    if a.guard_only:
+        stop_servers(base, binary)
+        shutil.rmtree(probe, ignore_errors=True)
+        print(json.dumps({"guard_ok": not violations, "violations": violations, "claude_version": claude_version}, indent=2))
+        sys.exit(3 if violations else 0)
     (out_dir / "stderr.txt").write_text(stderr)
     events = load_events(out_dir / "transcript.jsonl")
     stats, md, seen_names = analyse(events, out_dir / "seen")

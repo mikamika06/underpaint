@@ -411,6 +411,15 @@ Agent sessions are measured with `tools/agent_session.py` (Claude Code headless,
 or project settings): transcript, wall time, turns, tool calls, tokens, the images the agent saw, and the
 final renders go to `gallery/<product>/<screen>/session/`.
 
+The harness checks the session's init event before the agent does anything and stops the run as failed (exit 3,
+`guard` in `session.json`) when it lists an MCP server other than the run's own, a tool outside that server, a
+plugin that is not a Claude Code built-in (`cc-plugin-*` from `@builtin`), a skill outside the built-in list in
+`BUILTIN_SKILLS`, an agent outside `BUILTIN_AGENTS`, or any skill, agent or command that is namespaced
+(`plugin:name`) or named like something in the user's `~/.claude/skills`, `commands`, `agents` or installed
+plugins. A missing skills or plugins list also fails. `--guard-only` starts a session, checks its init event and
+stops it, so the guard can be tried on a new Claude Code version without a run; `tools/guard_test.py` checks the
+gallery's own init events pass and 17 altered ones fail.
+
 Figma import (`crates/core/src/import/figma.rs`) reads the JSON of `GET /v1/files/KEY` (best with
 `?geometry=paths`) or `/v1/files/KEY/nodes` and prints a version 2 document: each canvas is a `page` with its
 background; top-level frames become screens at their canvas positions (sections are flattened); auto layout
