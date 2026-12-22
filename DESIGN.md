@@ -170,6 +170,48 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
   editor calls `up_doc_replace` and animates new nodes in, so an agent's work appears as it is written.
   Saves are debounced `PUT /api/file` calls with the canonical text.
 
+### 6.1 Editor canvas internals (editor-canvas)
+
+- **Store** (`editor/src/state/store.ts`) is one `Store` instance with Preact signals: `docs`, `activeKey`,
+  `page`, `mode`, `tree`, `version` (bumped on every document change), `selection` (`{id, sub}` list), `hover`,
+  `tool`, `viewport` (`x`, `y` = page point at the canvas top-left, `zoom`), `canvasSize`, `canUndo`, `canRedo`,
+  `editingText`, `defects`, `activeDefect`, `live`, `actions` (the command registry for menus and Cmd+K), `files`,
+  `demos`, `interacting`. Computed: `active`, `pages`, `index` (key `id` or `id:sub` to node), `children`,
+  `selectedNodes`, `selectionBounds`, `dirty`. All edits go through `apply(ops, {merge, select})`; `undo()`,
+  `redo()`, `replace(text, by)`; events with `on(name, fn)`: `applied`, `undo`, `redo`, `replaced`, `tree`,
+  `opened`, `saved`, `error`, `zoom-to`, `edit-text`. The store talks to the core only through `CoreDoc`
+  (`state/backend.ts`); `state/coreadapter.ts` adapts the wasm wrapper, `state/fixture.ts` serves render-tree
+  fixtures for tests.
+- **Render tree parent.** The core emits `parent` as the index of the parent node in `nodes` and `end` as the
+  index after the subtree. `state/tree.ts` normalizes once per tree: `parent` becomes the parent's id and `pk` the
+  parent's key (`id` or `id:sub`), so instance layers resolve to the right parent.
+- **Renderer** (`canvas/renderer.ts`) draws nodes in paint order: drop shadows (canvas shadows drawn from an
+  off-canvas copy, offset and blur scaled by the transform), background blur (blurred copy of what is behind,
+  clipped to the shape), fills last to first, image, inner shadows, shape paths, glyph runs (one cached `Path2D`
+  per run built from per-glyph paths), children (clipped to the rounded box when `clip`), then strokes on top (as
+  the core does). Group opacity, blend modes and layer blur use an offscreen layer; a leaf with one fill uses
+  `globalAlpha`. Blur radius `r` is drawn as a Gaussian with sigma `r / 2`, the same as shadows.
+- **Frame bitmaps** (`canvas/frames.ts`, `canvas/view.ts`). Each top-level frame is cached as a bitmap at the
+  device scale `zoom * dpr`, keyed by a signature of its subtree. While the view moves the cached bitmaps are
+  scaled; when it rests for 140 ms the viewport snaps to whole device pixels and the visible frames re-render
+  sharp, nearest first, 10 ms per animation frame. A frame whose bitmap would exceed 4096 x 4096 px is drawn
+  directly with culling. Frames outside the view are skipped; the cache keeps at most 96 M px (LRU).
+- **Overlay** is a second canvas above the content: frame titles, hover, selection with handles and the size
+  pill, smart guides and red spacing readouts, the auto-layout insertion line, marquee, creation previews, the
+  defect rectangle. Redrawing it never touches the content canvas.
+- **Hit testing** (`canvas/hit.ts`) walks nodes in reverse paint order through the inverse transforms and the
+  clip chain. A click picks the child of a top-level frame (or the sibling level of the current selection);
+  Cmd/Ctrl-click picks the deepest node, double-click goes one level deeper and edits text.
+- **Gestures** are one undo step each: every drag applies its ops with one `merge` key. Moving in auto layout
+  applies `move` ops (index among the new parent's children without the dragged node) as the insertion point
+  changes, so the core reflows live while a ghost follows the cursor.
+- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
+  `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
+  (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
+  served editor are written with `PUT /api/asset?path=images/NAME` (the live server needs this route).
+- **Static build**: `editor/dist` holds the bundle, `underpaint.wasm`, the demo documents (`demo/index.json`) and
+  the fonts; documents save to `localStorage` and download as `.up`.
+
 ## 7. Live server and native window
 
 `underpaint open FILE|DIR` (and the MCP `canvas` tool) start one local server per directory on 127.0.0.1:
