@@ -132,6 +132,9 @@ values resolved:
   id); `end` is the index just past the node's last descendant, so `nodes[i+1..end]` is its subtree. `bbox` is
   `[x, y, w, h]` in page coordinates. Every colour, `bg` included, is `#RRGGBBAA`. `diags` are the syntax
   problems found while resolving the page (unknown props, tokens, icons, components).
+- `layout.dir` is `row`, `col`, `stack` or `none`; a `free` frame (or `layout=none`) reports `none`, so the
+  editor knows its children are placed by `x`, `y`. Until the core does this the editor reads the node kind
+  and props with `node()` (`Store.flow`, `Store.placedFree`).
 - Top-level frames are placed at their `x`, `y` (or auto-placed, `docs/FORMAT.md` section 1) and always have
   `clip: true`. `radius` is already clamped to half the shorter side. Opacity is the node's own; the canvas
   composes it as a group (the PNG renderer draws a node with opacity below 1 into a layer).
@@ -250,6 +253,48 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
   editor calls `up_doc_replace` and animates new nodes in, so an agent's work appears as it is written.
   Saves are debounced `PUT /api/file` calls with the canonical text.
 
+### 6.1 Editor canvas internals (editor-canvas)
+
+- **Store** (`editor/src/state/store.ts`) is one `Store` instance with Preact signals: `docs`, `activeKey`,
+  `page`, `mode`, `tree`, `version` (bumped on every document change), `selection` (`{id, sub}` list), `hover`,
+  `tool`, `viewport` (`x`, `y` = page point at the canvas top-left, `zoom`), `canvasSize`, `canUndo`, `canRedo`,
+  `editingText`, `defects`, `activeDefect`, `live`, `actions` (the command registry for menus and Cmd+K), `files`,
+  `demos`, `interacting`. Computed: `active`, `pages`, `index` (key `id` or `id:sub` to node), `children`,
+  `selectedNodes`, `selectionBounds`, `dirty`. All edits go through `apply(ops, {merge, select})`; `undo()`,
+  `redo()`, `replace(text, by)`; events with `on(name, fn)`: `applied`, `undo`, `redo`, `replaced`, `tree`,
+  `opened`, `saved`, `error`, `zoom-to`, `edit-text`. The store talks to the core only through `CoreDoc`
+  (`state/backend.ts`); `state/coreadapter.ts` adapts the wasm wrapper, `state/fixture.ts` serves render-tree
+  fixtures for tests.
+- **Render tree parent.** The core emits `parent` as the index of the parent node in `nodes` and `end` as the
+  index after the subtree. `state/tree.ts` normalizes once per tree: `parent` becomes the parent's id and `pk` the
+  parent's key (`id` or `id:sub`), so instance layers resolve to the right parent.
+- **Renderer** (`canvas/renderer.ts`) draws nodes in paint order: drop shadows (canvas shadows drawn from an
+  off-canvas copy, offset and blur scaled by the transform), background blur (blurred copy of what is behind,
+  clipped to the shape), fills last to first, image, inner shadows, shape paths, glyph runs (one cached `Path2D`
+  per run built from per-glyph paths), children (clipped to the rounded box when `clip`), then strokes on top (as
+  the core does). Group opacity, blend modes and layer blur use an offscreen layer; a leaf with one fill uses
+  `globalAlpha`. Blur radius `r` is drawn as a Gaussian with sigma `r / 2`, the same as shadows.
+- **Frame bitmaps** (`canvas/frames.ts`, `canvas/view.ts`). Each top-level frame is cached as a bitmap at the
+  device scale `zoom * dpr`, keyed by a signature of its subtree. While the view moves the cached bitmaps are
+  scaled; when it rests for 140 ms the viewport snaps to whole device pixels and the visible frames re-render
+  sharp, nearest first, 10 ms per animation frame. A frame whose bitmap would exceed 4096 x 4096 px is drawn
+  directly with culling. Frames outside the view are skipped; the cache keeps at most 96 M px (LRU).
+- **Overlay** is a second canvas above the content: frame titles, hover, selection with handles and the size
+  pill, smart guides and red spacing readouts, the auto-layout insertion line, marquee, creation previews, the
+  defect rectangle. Redrawing it never touches the content canvas.
+- **Hit testing** (`canvas/hit.ts`) walks nodes in reverse paint order through the inverse transforms and the
+  clip chain. A click picks the child of a top-level frame (or the sibling level of the current selection);
+  Cmd/Ctrl-click picks the deepest node, double-click goes one level deeper and edits text.
+- **Gestures** are one undo step each: every drag applies its ops with one `merge` key. Moving in auto layout
+  applies `move` ops (index among the new parent's children without the dragged node) as the insertion point
+  changes, so the core reflows live while a ghost follows the cursor.
+- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
+  `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
+  (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
+  served editor are written with `PUT /api/asset?path=images/NAME` (the live server needs this route).
+- **Static build**: `editor/dist` holds the bundle, `underpaint.wasm`, the demo documents (`demo/index.json`) and
+  the fonts; documents save to `localStorage` and download as `.up`.
+
 ## 7. Live server and native window
 
 `underpaint open FILE|DIR` (and the MCP `canvas` tool) start one local server per directory on 127.0.0.1:
@@ -261,6 +306,7 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 | `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (writes are atomic) |
 | `GET /api/events` | server-sent events: `{"type":"changed","path":..,"text":..,"by":"agent"|"editor"}` |
 | `GET /api/asset?src=` | images, fonts and library files |
+| `PUT /api/asset?path=` | write an image dropped into the editor next to the document (`images/NAME`) |
 | `POST /api/export?path=&node=&target=` | write an export to `export/<screen>/` and return the file list |
 
 The server polls file modification times every 150 ms, so any writer (the MCP server, an editor, `vim`) shows up
@@ -358,6 +404,27 @@ Native, same box, release (`cargo test --release -p underpaint-core --test round
 screen page takes 10.1 ms median (resolve 2.2 ms, layout 4.5 ms, the rest JSON output). Before decoded images
 were cached it took 93.6 ms, 88 ms of it decoding the same JPEGs on every call.
 
+**Editor frame time** (`editor/test/perf.mjs doc:tests/corpus-tuning/05-dashboard.up:23`, 22.12.2026, Apple
+M4 Max, Chromium 161 headless, 1440 x 900 at DPR 2). The page is 23 dashboard screens on a 4-column grid,
+2,967 render nodes, opened in the real wasm core. Each script dispatches one wheel event per animation frame
+for 300 frames; the interval is measured between `requestAnimationFrame` callbacks, the draw time is the
+canvas work inside one frame.
+
+| script | vsync on: interval p50 / p95 | frame-rate limit off: interval p50 / p95 | JS draw p95 |
+|---|---|---|---|
+| zoom around the cursor, 2% to 25,600% and back | 16.7 / 16.7 ms | 1.6 / 6.5 ms | 0.3 ms |
+| pan at fit-all (12.6%) | 16.7 / 16.7 ms | 1.3 / 2.5 ms | 0.2 ms |
+| pan at 100% | 16.7 / 16.7 ms | 5.5 / 6.6 ms | 0.1 ms |
+
+With vsync on no frame was dropped (max interval 16.8 ms). Re-rendering all 23 frames sharp after the cache is
+cleared took 12 ms of canvas work.
+
+**Editor against the core** (`oracle/editor_vs_core.mjs --scale 2 tests/corpus-tuning/*.up
+tests/corpus-holdout/*.up`, same machine). Each top-level frame is drawn by the editor's Canvas 2D renderer
+and by `up_render_png` at scale 2 with the same images loaded, and compared pixel by pixel: 32 screens, on
+average 0.082% of pixels differ by more than 10% of the channel range (worst 0.198%, `07-profile`), mean
+absolute difference 0.059%. The differences are anti-aliasing at glyph and image edges.
+
 ## 13. Core modules and how to add a prop
 
 - `ast.rs`: the Doc (AST v2), the parser (`parse`, `parse_nodes`), the canonical printer (`print_doc`,
@@ -379,3 +446,52 @@ then one arm in `Ctx::apply` (`"myprop" => e.myprop = parse_x(v)?`); an `Err(Str
 defect on that line. A key without an arm is reported as an unknown property, so there is no separate list of
 known keys. Then read the field where it is drawn (`render.rs`) and emit it in `rtree.rs` (`emit_scene`). New
 node kinds go in `kind_of`.
+
+## 14. Render: fonts, text, paint and effects
+
+Files: `fonts.rs` (registry), `text.rs` (shaping, line breaking, placement), `paint.rs` (paints, gradients,
+blend modes), `effects.rs` (blurs and shadows), `shapes.rs` (every vector outline), `chart.rs`, `render.rs`
+(PNG), `svg.rs` (SVG). The PNG, the SVG and the render tree read the same functions, so they cannot drift.
+
+**Fonts.** `assets/fonts/manifest.json` lists every family, face file, weight range and axis. `FontRegistry`
+loads it; Inter is always compiled in, the other families only with the default `embed-fonts` cargo feature
+(the wasm build turns it off and adds faces at run time with `up_font_add`, which matches a file to its
+manifest face or registers a new family). Selection is the CSS algorithm: family, then style (italic, falling
+back to a synthetic 14 degree slant), then the CSS weight rules; a request of 600 or more on a face without
+bold is emboldened (outline stroked with width em/24, advances kept, as Skia does). The optical size axis
+follows the font size (`font-optical-sizing: auto`). Characters a face lacks fall back to Inter, then Noto
+Sans Symbols 2. A font key names one instance: `<face>@wght=600,opsz=20`, where `<face>` is the family slug
+plus `-italic` for an italic face, axes are omitted for static faces, and `synb=1` / `syni=1` mark synthetic
+bold and italic (`instrument-serif-italic@synb=1`). `glyph_path(key, gid)` gives the outline for a 1 px em.
+
+**Text.** A text node's own content and its `span` children become styled runs that are shaped together
+(rustybuzz, with the neighbouring text as context) and broken together with UAX 14. Each run is split by font
+fallback before shaping. Letter spacing turns off ligatures as Chrome does. Line boxes follow Blink: ascent
+and descent rounded separately, half-leading floored, and the line box is the union of the root strut and each
+run's inline box at the fixed line height, so a larger span grows its line the way it does in a browser.
+`TextLayout::place` gives absolute glyph origins per run and the decoration rectangles; the PNG, SVG and render
+tree all draw from it.
+
+**Paint order** for one node: drop shadows, background blur, fills from last to first (the first fill is on
+top), inner shadows, own content (image, text, shape paths, chart), children (clipped to the rounded box when
+`clip=true`), stroke. Opacity below 1, a blend mode or a layer blur draw the node and its subtree into a layer
+first, which is blurred, then composited with the node's opacity and blend mode. Rotation is a transform on
+the node and its subtree around the box centre.
+
+**CSS semantics.** Gradients use the CSS gradient line (length `|w sin a| + |h cos a|`), CSS stop fix-up and
+premultiplied interpolation; radial is a circle to the farthest corner. Shadow blur is the CSS blur radius
+(sigma = blur / 2), spread follows the CSS corner formula, and a frame's shadow is cut out of its box. Blurs are
+three box passes sized as the SVG and Skia triple box (sigma 2 or more) or an exact Gaussian kernel below
+that. `blur` is `filter: blur()` and `bgblur` is `backdrop-filter: blur()` with mirrored edges. Contained
+images are snapped to whole device pixels as Chrome snaps background images.
+
+**Adding an effect.** Add the field to `El` and its arm in `model.rs`; draw it in `Painter::paint_node`
+(`render.rs`) at its place in the paint order, with any pixel work in `effects.rs`; write the SVG equivalent in
+`svg.rs` (a filter or a clip); emit it in `rtree.rs`; then add a case with hand-written CSS to
+`oracle/pixel_effects.mjs` and run it. A new effect is done when its Chromium difference is at edge level.
+
+**Oracles.** `oracle/compare.mjs` checks layout boxes against Chromium with the HTML export (cases in
+`oracle/cases`, one per bundled family and one for spans). `oracle/pixel_effects.mjs` renders each effect case
+with the core and with hand-written CSS in headless Chromium and also opens the core's SVG in Chromium; it
+writes side-by-sides (core, Chromium, difference x4) to `oracle/out/effects/` and prints the share of pixels
+whose largest channel differs by more than 8 and by more than 32.

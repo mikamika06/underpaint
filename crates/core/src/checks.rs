@@ -299,14 +299,12 @@ fn check_glyphs(c: &mut Ctx, engine: &TextEngine) {
         if n.el.kind != Kind::Text || !s.visible(i) {
             continue;
         }
-        let Some(t) = n.el.text.as_deref() else { continue };
-        let missing = engine.missing_chars(t);
+        let missing = engine.missing_in_el(&n.el);
         if missing.is_empty() {
             continue;
         }
-        let list: String = missing.iter().take(6).collect::<Vec<_>>().iter().map(|ch| ch.to_string()).collect::<Vec<_>>().join(" ");
-        let msg = format!("{} uses characters the bundled Inter font cannot draw ({}); they render as empty boxes", describe(s, i), list);
-        let fix = "use an icon (icon \"...\") instead of emoji or symbols, or remove the characters".to_string();
+        let (note, fix) = crate::text::missing_note(&missing);
+        let msg = format!("{} uses {}", describe(s, i), note);
         let r = ink(s, i);
         if let Some(d) = c.push(i, "syntax", Severity::Error, r, msg, fix, None) {
             d.tag = "missing glyph".into();
