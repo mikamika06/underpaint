@@ -327,6 +327,23 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                     out.push(format!("outline-offset-{}", arb(&pxs(-*w))));
                 }
             }
+            Decl::StrokeOverlay { w, color: c } => {
+                let ring = if (*w - 1.0).abs() < 1e-6 {
+                    "after:inset-ring".to_string()
+                } else if (w - w.round()).abs() < 1e-6 {
+                    format!("after:inset-ring-{}", num(*w))
+                } else {
+                    format!("after:inset-ring-{}", arb(&pxs(*w)))
+                };
+                out.extend([
+                    "after:pointer-events-none".to_string(),
+                    "after:absolute".into(),
+                    "after:inset-0".into(),
+                    "after:rounded-[inherit]".into(),
+                    ring,
+                    format!("after:inset-ring-{}", color(*c, theme)),
+                ]);
+            }
             Decl::Opacity(o) => {
                 let pct = o * 100.0;
                 if (pct - pct.round()).abs() < 1e-3 {

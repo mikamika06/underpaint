@@ -7,12 +7,14 @@ use super::tw;
 use super::{File, Input, Options};
 use crate::layout::Scene;
 use crate::model::Kind;
-use std::collections::BTreeMap;
+use super::components;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
 pub const VERSIONS: &[(&str, &str)] = &[
     ("react", "^19.3.1"),
     ("react-dom", "^19.3.1"),
+    ("tailwind-merge", "^3.7.3"),
     ("@tailwindcss/vite", "^4.3.5"),
     ("@types/react", "^19.3.4"),
     ("@types/react-dom", "^19.3.0"),
@@ -30,9 +32,24 @@ pub fn js_string(s: &str) -> String {
     serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
 }
 
-fn jsx_text(s: &str) -> String {
+pub fn jsx_text(s: &str) -> String {
     let plain = !s.is_empty()
         && !s.starts_with(' ')
+        && !s.ends_with(' ')
+        && !s.contains("  ")
+        && !s.chars().any(|c| matches!(c, '{' | '}' | '<' | '>' | '&' | '\n' | '\t' | '\\'));
+    if plain {
+        s.to_string()
+    } else {
+        format!("{{{}}}", js_string(s))
+    }
+}
+
+pub fn jsx_text_inline(s: &str) -> String {
+    if s.is_empty() {
+        return String::new();
+    }
+    let plain = !s.starts_with(' ')
         && !s.ends_with(' ')
         && !s.contains("  ")
         && !s.chars().any(|c| matches!(c, '{' | '}' | '<' | '>' | '&' | '\n' | '\t' | '\\'));
@@ -48,7 +65,7 @@ pub struct Icons {
 }
 
 impl Icons {
-    fn component(&mut self, name: &str) -> Option<String> {
+    pub fn component(&mut self, name: &str) -> Option<String> {
         let icon = crate::icons::lookup(name)?;
         let comp = format!("Icon{}", pascal(&icon.name));
         self.used.insert(comp.clone(), icon.svg.clone());
@@ -83,6 +100,9 @@ struct Writer<'a> {
     assets: &'a Assets,
     icons: &'a mut Icons,
     annotate: bool,
+    calls: Option<&'a HashMap<(usize, usize), components::Call>>,
+    index: usize,
+    used_components: Vec<String>,
 }
 
 impl<'a> Writer<'a> {
@@ -129,6 +149,22 @@ impl<'a> Writer<'a> {
     }
 
     fn node(&mut self, i: usize, depth: usize, out: &mut String) {
+        if let Some(c) = self.calls.and_then(|m| m.get(&(self.index, i))) {
+            if !self.used_components.contains(&c.name) {
+                self.used_components.push(c.name.clone());
+            }
+            let pad = "  ".repeat(depth);
+            if c.children.is_empty() {
+                let _ = writeln!(out, "{}{} />", pad, c.open);
+            } else {
+                let _ = writeln!(out, "{}{}>", pad, c.open);
+                for &k in &c.children {
+                    self.node(k, depth + 1, out);
+                }
+                let _ = writeln!(out, "{}</{}>", pad, c.name);
+            }
+            return;
+        }
         let n = &self.s.nodes[i];
         let e = &n.el;
         let tag = self.cx.tags[i];
@@ -179,7 +215,7 @@ impl<'a> Writer<'a> {
     }
 }
 
-fn js_attr(s: &str) -> String {
+pub fn js_attr(s: &str) -> String {
     if s.chars().any(|c| matches!(c, '"' | '\\' | '\n' | '{' | '}')) {
         format!("{{{}}}", js_string(s))
     } else {
@@ -191,24 +227,32 @@ pub fn screen_component_name(s: &Scene) -> String {
     pascal(&s.name)
 }
 
-pub fn screen(s: &Scene, theme: &Theme, assets: &Assets, icons: &mut Icons, annotate: bool) -> ScreenOut {
+pub fn screen(s: &Scene, theme: &Theme, assets: &Assets, icons: &mut Icons, annotate: bool, calls: Option<&HashMap<(usize, usize), components::Call>>, index: usize) -> ScreenOut {
     let cx = style::ctx(s);
     let decls: Vec<Vec<Decl>> = (0..s.nodes.len()).map(|i| style::node(s, i, &cx)).collect();
     let name = screen_component_name(s);
-    let mut w = Writer { s, cx, decls, theme, assets, icons, annotate };
+    let mut w = Writer { s, cx, decls, theme, assets, icons, annotate, calls, index, used_components: Vec::new() };
     let mut body = String::new();
     w.node(0, 2, &mut body);
+    let mut comps = w.used_components.clone();
+    comps.sort();
     let used: Vec<String> = w.icons.used.keys().filter(|k| body.contains(&format!("<{} ", k))).cloned().collect();
     let mut code = String::new();
+    for c in &comps {
+        let _ = writeln!(code, "import {{ {} }} from \"../components/{}\";", c, c);
+    }
     if !used.is_empty() {
-        let _ = writeln!(code, "import {{ {} }} from \"../icons\";\n", used.join(", "));
+        let _ = writeln!(code, "import {{ {} }} from \"../icons\";", used.join(", "));
+    }
+    if !code.is_empty() {
+        code.push('\n');
     }
     let _ = write!(code, "export function {}() {{\n  return (\n{}  );\n}}\n", name, body);
     ScreenOut { name: name.clone(), file: format!("src/screens/{}.tsx", name), code }
 }
 
-fn package_json(name: &str) -> String {
-    let deps = ["react", "react-dom"];
+fn package_json(name: &str, merge: bool) -> String {
+    let deps: Vec<&str> = if merge { vec!["react", "react-dom", "tailwind-merge"] } else { vec!["react", "react-dom"] };
     let dev = ["@tailwindcss/vite", "@types/react", "@types/react-dom", "@vitejs/plugin-react", "tailwindcss", "typescript", "vite"];
     let list = |names: &[&str]| names.iter().map(|n| format!("    \"{}\": \"{}\"", n, version(n))).collect::<Vec<_>>().join(",\n");
     format!(
@@ -329,9 +373,18 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
     let theme = Theme::from_doc(&input.loaded.doc);
     let assets = assets::collect(input);
     let mut icons = Icons { used: BTreeMap::new() };
+    let lib = if opts.annotate { None } else { Some(components::library(input, &theme, &assets)) };
+    let mut comp_files: Vec<File> = Vec::new();
+    if let Some(l) = &lib {
+        for m in &l.models {
+            let g = components::generate(m, &mut icons);
+            comp_files.push(File::text(g.file, g.code));
+        }
+    }
+    let calls = lib.as_ref().map(|l| &l.calls);
     let mut screens: Vec<ScreenOut> = Vec::new();
-    for s in &input.scenes {
-        let mut so = screen(s, &theme, &assets, &mut icons, opts.annotate);
+    for (si, s) in input.scenes.iter().enumerate() {
+        let mut so = screen(s, &theme, &assets, &mut icons, opts.annotate, calls, si);
         let mut n = 2;
         let base = so.name.clone();
         while screens.iter().any(|x| x.name == so.name) {
@@ -353,7 +406,7 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
         }
     };
     let mut out = vec![
-        File::text("package.json", package_json(&pkg)),
+        File::text("package.json", package_json(&pkg, !comp_files.is_empty())),
         File::text("vite.config.ts", VITE_CONFIG),
         File::text("tsconfig.json", TSCONFIG),
         File::text("index.html", index_html(&title)),
@@ -365,6 +418,10 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
     if !icons.used.is_empty() {
         out.push(File::text("src/icons.tsx", icons.file()));
     }
+    if !comp_files.is_empty() {
+        out.push(File::text("src/lib/cn.ts", components::cn_file(&theme)));
+    }
+    out.extend(comp_files);
     for s in screens {
         out.push(File::text(s.file, s.code));
     }
@@ -378,7 +435,7 @@ pub fn snippets(input: &Input) -> Vec<File> {
     let mut icons = Icons { used: BTreeMap::new() };
     let mut out = Vec::new();
     for s in &input.scenes {
-        let so = screen(s, &theme, &assets, &mut icons, false);
+        let so = screen(s, &theme, &assets, &mut icons, false, None, 0);
         out.push(File::text(format!("{}.tsx", so.name), so.code));
     }
     if !icons.used.is_empty() {

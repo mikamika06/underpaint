@@ -62,6 +62,7 @@ pub enum Decl {
     Radius([f32; 4]),
     Shadows(Vec<Shadow>),
     Stroke { w: f32, color: Color },
+    StrokeOverlay { w: f32, color: Color },
     Opacity(f32),
     Hidden,
     FontSize(f32),
@@ -292,11 +293,21 @@ pub fn no_shrink(s: &Scene) -> Vec<bool> {
             })
             .sum();
         used += e.gap * (flow.len() as f32 - 1.0);
-        if used > avail - 1.0 {
+        let hug = (if row { e.w } else { e.h }) == SizeSpec::Hug;
+        if used > avail - 1.0 && !(hug && (used - avail).abs() < 1.0) {
             out[i] = true;
         }
     }
     out
+}
+
+fn stroke_overlay(s: &Scene, i: usize, relative: &[bool], w: f32) -> bool {
+    let r = s.nodes[i].rect;
+    let inner = Rect::new(r.x + w, r.y + w, (r.w - 2.0 * w).max(0.0), (r.h - 2.0 * w).max(0.0));
+    (i + 1..s.nodes.len()).take_while(|&j| s.is_ancestor(i, j)).any(|j| {
+        let e = &s.nodes[j].el;
+        (e.abs || e.opacity < 1.0 || relative[j]) && !inner.contains(&paint_rect(s, j), 0.0)
+    })
 }
 
 pub fn text_color(s: &Scene) -> Color {
@@ -315,6 +326,10 @@ pub fn text_color(s: &Scene) -> Color {
 
 pub fn ctx(s: &Scene) -> Ctx {
     Ctx { tags: tags(s), relative: relative(s), no_shrink: no_shrink(s), color: text_color(s) }
+}
+
+pub fn ctx_explicit(s: &Scene) -> Ctx {
+    Ctx { color: Color { r: -1.0, g: -1.0, b: -1.0, a: -1.0 }, ..ctx(s) }
 }
 
 pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
@@ -376,9 +391,10 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     if is_root {
         d.push(Decl::CenterX);
     }
+    let overlay = e.stroke.map(|(w, _)| stroke_overlay(s, i, &cx.relative, w)).unwrap_or(false);
     if !is_root && e.abs {
         d.push(Decl::Absolute);
-    } else if cx.relative[i] {
+    } else if cx.relative[i] || overlay {
         d.push(Decl::Relative);
     }
     let mut min_w: Option<f32> = e.minw;
@@ -488,7 +504,7 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
             d.push(Decl::FieldSizing);
         }
         if height.is_none() && e.h == SizeSpec::Hug {
-            height = Some(Len::Px(n.rect.h));
+            height = Some(Len::Px(e.effective_line_height()));
         }
     }
     if let Some(w) = width {
@@ -528,7 +544,7 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
         d.push(Decl::Shadows(e.shadows.clone()));
     }
     if let Some((w, col)) = e.stroke {
-        d.push(Decl::Stroke { w, color: col });
+        d.push(if overlay { Decl::StrokeOverlay { w, color: col } } else { Decl::Stroke { w, color: col } });
     }
     if e.opacity < 1.0 {
         d.push(Decl::Opacity(e.opacity));

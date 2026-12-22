@@ -44,7 +44,7 @@ screen Dashboard w=1280 h=832 fill=$bg
         stack w=28 h=28 radius=8 fill=$accent align=center justify=center
           icon "zap" size=16 color=#FFFFFF
         text "Lumen" size=17 weight=700 color=$ink
-      spacer h=12
+      rect h=12
       NavItem label="Overview" glyph="layout-dashboard" active=$accentSoft ink=$accent
       NavItem label="Customers" glyph="users"
       NavItem label="Revenue" glyph="chart-line"

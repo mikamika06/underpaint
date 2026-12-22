@@ -1,4 +1,5 @@
 pub mod assets;
+pub mod components;
 pub mod html;
 pub mod names;
 pub mod react;

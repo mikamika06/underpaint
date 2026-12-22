@@ -15,23 +15,23 @@ screen Player w=393 h=852 fill=linear(180,#3B1D2E,#17121A 45%,#0E0E12)
         text "Neon Tides" size=14 weight=600 color=$ink
       row w=44 h=44 radius=full fill=#FFFFFF14 align=center justify=center role=button label="More"
         icon "ellipsis" size=22 color=$ink
-    spacer h=36
+    rect h=36
     image art "img/onboard.jpg" w=fill aspect=1 radius=24 fit=cover shadow=0,30,60,-20,#000000CC alt="Album art for Neon Tides"
-    spacer h=36
+    rect h=36
     row meta w=fill align=center gap=12
       col w=fill gap=4
         text title "Midnight Signal" size=24 weight=700 tracking=-0.4 color=$ink
         text artist "Aurora Vance" size=16 color=$muted
       row w=44 h=44 radius=full align=center justify=center role=button label="Like"
         icon "heart" size=24 color=$accent
-    spacer h=28
+    rect h=28
     col progress w=fill gap=10
       stack bar w=fill h=4 radius=2 fill=$track
         rect w=138 h=4 radius=2 fill=$ink self=start
       row w=fill justify=between
         text "1:42" size=12 weight=500 color=$muted
         text "-2:16" size=12 weight=500 color=$muted
-    spacer h=20
+    rect h=20
     row controls w=fill align=center justify=between
       icon "arrow-down-up" size=22 color=$muted
       icon "skip-back" size=30 color=$ink

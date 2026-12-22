@@ -20,7 +20,7 @@ const scales = opt('--scales', '1,2').split(',').map(Number);
 const targets = opt('--targets', 'html,react').split(',');
 const outDir = resolve(opt('--out', join(here, 'pixeldiff-out')));
 const only = opt('--only', null);
-const deps = join(here, '.react-deps');
+const deps = resolve(process.env.REACT_DEPS || join(here, '.react-deps'));
 const THRESH = 0.1 * 255;
 
 const files = [];
@@ -56,14 +56,16 @@ const port = server.address().port;
 
 function ensureDeps(pkgPath) {
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  const want = JSON.stringify({ dependencies: pkg.dependencies, devDependencies: pkg.devDependencies });
-  const stamp = join(deps, 'stamp.json');
-  if (existsSync(stamp) && readFileSync(stamp, 'utf8') === want && existsSync(join(deps, 'node_modules'))) return;
+  const stamp = join(deps, 'node_modules', '.underpaint-stamp.json');
+  const have = existsSync(stamp) && existsSync(join(deps, 'node_modules')) ? JSON.parse(readFileSync(stamp, 'utf8')) : { dependencies: {}, devDependencies: {} };
+  const need = (k) => Object.entries(pkg[k] || {}).some(([n, v]) => have[k][n] !== v);
+  if (!need('dependencies') && !need('devDependencies')) return;
+  const want = { dependencies: { ...have.dependencies, ...pkg.dependencies }, devDependencies: { ...have.devDependencies, ...pkg.devDependencies } };
   mkdirSync(deps, { recursive: true });
-  writeFileSync(join(deps, 'package.json'), JSON.stringify({ name: 'react-deps', private: true, type: 'module', dependencies: pkg.dependencies, devDependencies: pkg.devDependencies }, null, 2));
+  writeFileSync(join(deps, 'package.json'), JSON.stringify({ name: 'react-deps', private: true, type: 'module', ...want }, null, 2));
   const t = Date.now();
   run('npm', ['install', '--no-audit', '--no-fund', '--loglevel=error'], deps);
-  writeFileSync(stamp, want);
+  writeFileSync(stamp, JSON.stringify(want));
   console.log(`react deps installed in ${((Date.now() - t) / 1000).toFixed(1)} s`);
 }
 

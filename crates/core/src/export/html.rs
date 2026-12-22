@@ -165,6 +165,7 @@ pub fn css(d: &Decl, theme: &Theme) -> Vec<(&'static str, String)> {
             None => one("box-shadow", list.iter().map(|s| shadow(s, theme)).collect::<Vec<_>>().join(", ")),
         },
         Decl::Stroke { w, color: c } => vec![("outline", format!("{} solid {}", px(*w), color(*c, theme))), ("outline-offset", px(-*w))],
+        Decl::StrokeOverlay { .. } => vec![],
         Decl::Opacity(o) => one("opacity", num(*o)),
         Decl::Hidden => one("visibility", "hidden".into()),
         Decl::FontSize(v) => one("font-size", px(*v)),
@@ -218,6 +219,7 @@ fn text_decls(decls: &[Decl], theme: &Theme) -> Vec<(&'static str, String)> {
 }
 
 pub struct Analysis {
+    pub overlay: Vec<Option<String>>,
     pub cx: Ctx,
     pub decls: Vec<Vec<Decl>>,
     pub css: Vec<Vec<(&'static str, String)>>,
@@ -236,11 +238,26 @@ pub fn analyze(s: &Scene, theme: &Theme) -> Analysis {
             for (p, v) in c {
                 let _ = write!(k, "{}:{};", p, v);
             }
+            if let Some(o) = overlay_css(&decls[i], theme) {
+                k.push_str(&o);
+            }
             k
         })
         .collect();
     let classes = assign_classes(s, &keys);
-    Analysis { cx, decls, css, classes }
+    let overlay = decls.iter().map(|d| overlay_css(d, theme)).collect();
+    Analysis { overlay, cx, decls, css, classes }
+}
+
+pub fn overlay_css(decls: &[Decl], theme: &Theme) -> Option<String> {
+    decls.iter().find_map(|d| match d {
+        Decl::StrokeOverlay { w, color: c } => Some(format!(
+            "  content: \"\";\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  box-shadow: inset 0 0 0 {} {};\n  pointer-events: none;\n",
+            px(*w),
+            color(*c, theme)
+        )),
+        _ => None,
+    })
 }
 
 pub fn rules(an: &Analysis) -> String {
@@ -259,6 +276,9 @@ pub fn rules(an: &Analysis) -> String {
             let _ = writeln!(out, "  {}: {};", p, v);
         }
         out.push_str("}\n\n");
+        if let Some(o) = &an.overlay[i] {
+            let _ = write!(out, ".{}::after {{\n{}}}\n\n", cls, o);
+        }
     }
     out
 }

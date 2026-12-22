@@ -18,13 +18,13 @@ screen Layers w=390 h=hug fill=#F8FAFC
         text "Content above a glow" size=16 weight=600 color=#FFFFFF
         text "The glow is listed first and must stay underneath." size=13 lh=18 color=#94A3B8 w=fill
     row avatars gap=-12 overlap=ok
-      stack a1 w=44 h=44 radius=full fill=#FDE68A stroke=3,#F8FAFC
+      stack a1 w=44 h=44 radius=full fill=#FDE68A stroke=3,#F8FAFC align=center justify=center
         text "AK" size=14 weight=600 color=#92400E
-      stack a2 w=44 h=44 radius=full fill=#BBF7D0 stroke=3,#F8FAFC
+      stack a2 w=44 h=44 radius=full fill=#BBF7D0 stroke=3,#F8FAFC align=center justify=center
         text "MR" size=14 weight=600 color=#166534
-      stack a3 w=44 h=44 radius=full fill=#BFDBFE stroke=3,#F8FAFC
+      stack a3 w=44 h=44 radius=full fill=#BFDBFE stroke=3,#F8FAFC align=center justify=center
         text "JS" size=14 weight=600 color=#1E40AF
-      stack more w=44 h=44 radius=full fill=#E2E8F0 stroke=3,#F8FAFC
+      stack more w=44 h=44 radius=full fill=#E2E8F0 stroke=3,#F8FAFC align=center justify=center
         text "+5" size=13 weight=600 color=#475569
     stack clipcard w=fill h=90 radius=24 fill=#FEF3C7 clip=true
       rect pos=abs right=-20 y=-30 w=150 h=150 radius=full fill=#FCD34D
