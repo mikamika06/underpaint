@@ -182,6 +182,85 @@ fn push_paint(out: &mut String, p: &Paint) {
     }
 }
 
+fn push_paints(out: &mut String, list: &[Paint]) {
+    for (k, p) in list.iter().enumerate() {
+        if k > 0 {
+            out.push(',');
+        }
+        push_paint(out, p);
+    }
+}
+
+fn fade(p: &Paint, k: f32) -> Paint {
+    if k >= 0.999 {
+        return p.clone();
+    }
+    match p {
+        Paint::Solid(c) => Paint::Solid(c.with_alpha(k)),
+        Paint::Linear { angle, stops } => Paint::Linear { angle: *angle, stops: stops.iter().map(|(t, c)| (*t, c.with_alpha(k))).collect() },
+        Paint::Radial { cx, cy, stops } => Paint::Radial { cx: *cx, cy: *cy, stops: stops.iter().map(|(t, c)| (*t, c.with_alpha(k))).collect() },
+        Paint::Image { src, fit, opacity } => Paint::Image { src: src.clone(), fit: *fit, opacity: opacity * k },
+    }
+}
+
+fn sides_str(s: [bool; 4]) -> String {
+    if s.iter().all(|x| *x) {
+        return "all".into();
+    }
+    let names = ["top", "right", "bottom", "left"];
+    names.iter().zip(s.iter()).filter(|(_, on)| **on).map(|(n, _)| *n).collect::<Vec<_>>().join(",")
+}
+
+fn push_stroke(out: &mut String, c: Color, w: f32, align: &str, dash: &[f32], sides: [bool; 4], capjoin: Option<(tiny_skia::LineCap, tiny_skia::LineJoin)>) {
+    out.push_str("{\"paint\":");
+    push_paint(out, &Paint::Solid(c));
+    out.push_str(",\"w\":");
+    push_num(out, w);
+    out.push_str(",\"align\":");
+    push_str(out, align);
+    out.push_str(",\"dash\":");
+    push_nums(out, dash);
+    out.push_str(",\"sides\":");
+    push_str(out, &sides_str(sides));
+    if let Some((cap, join)) = capjoin {
+        out.push_str(",\"cap\":");
+        push_str(out, crate::shapes::cap_name(cap));
+        out.push_str(",\"join\":");
+        push_str(out, crate::shapes::join_name(join));
+    }
+    out.push('}');
+}
+
+fn bbox(m: Transform, w: f32, h: f32) -> [f32; 4] {
+    let pts = [(0.0, 0.0), (w, 0.0), (0.0, h), (w, h)];
+    let mut x0 = f32::MAX;
+    let mut y0 = f32::MAX;
+    let mut x1 = f32::MIN;
+    let mut y1 = f32::MIN;
+    for (x, y) in pts {
+        let px = m.sx * x + m.kx * y + m.tx;
+        let py = m.ky * x + m.sy * y + m.ty;
+        x0 = x0.min(px);
+        y0 = y0.min(py);
+        x1 = x1.max(px);
+        y1 = y1.max(py);
+    }
+    [x0, y0, x1 - x0, y1 - y0]
+}
+
+fn node_kind(e: &crate::model::El, root: bool) -> &'static str {
+    if root {
+        return "screen";
+    }
+    if e.chart.is_some() {
+        return "chart";
+    }
+    if let Some(sh) = &e.shape {
+        return sh.name();
+    }
+    e.kind.as_str()
+}
+
 fn push_nums(out: &mut String, v: &[f32]) {
     out.push('[');
     for (i, x) in v.iter().enumerate() {
@@ -214,6 +293,8 @@ fn dir_str(d: Dir) -> &'static str {
         Dir::Row => "row",
         Dir::Col => "col",
         Dir::Stack => "stack",
+        Dir::Grid => "grid",
+        Dir::None => "none",
     }
 }
 
@@ -240,11 +321,10 @@ fn emit_scene(_eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Ou
             None => i + 1,
         };
     }
+    let ts = crate::render::node_transforms(sc, Transform::from_translate(fs.x, fs.y));
     for (i, sn) in sc.nodes.iter().enumerate() {
         let e = &sn.el;
         let r = sn.rect;
-        let ax = fs.x + r.x;
-        let ay = fs.y + r.y;
         let out = &mut o.s;
         if base + i > 0 {
             out.push(',');
@@ -265,85 +345,135 @@ fn emit_scene(_eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Ou
         out.push_str(",\"path\":");
         push_str(out, &sn.path);
         out.push_str(",\"kind\":");
-        push_str(out, if i == 0 { "screen" } else { e.kind.as_str() });
+        push_str(out, node_kind(e, i == 0));
         out.push_str(",\"name\":");
         push_opt_str(out, e.name.as_deref());
-        out.push_str(",\"m\":[1,0,0,1,");
-        push_num(out, ax);
-        out.push(',');
-        push_num(out, ay);
-        out.push_str("],\"w\":");
+        let m = ts[i].pre_concat(Transform::from_translate(r.x, r.y));
+        out.push_str(",\"m\":");
+        push_nums(out, &[m.sx, m.ky, m.kx, m.sy, m.tx, m.ty]);
+        out.push_str(",\"w\":");
         push_num(out, r.w);
         out.push_str(",\"h\":");
         push_num(out, r.h);
         out.push_str(",\"bbox\":");
-        push_nums(out, &[ax, ay, r.w, r.h]);
+        push_nums(out, &bbox(m, r.w, r.h));
         out.push_str(",\"visible\":");
         out.push_str(if e.visible { "true" } else { "false" });
         out.push_str(",\"opacity\":");
         push_num(out, e.opacity);
-        out.push_str(",\"blend\":\"normal\",\"clip\":");
+        out.push_str(",\"blend\":");
+        push_str(out, e.blend.css());
+        out.push_str(",\"clip\":");
         out.push_str(if e.clip || i == 0 { "true" } else { "false" });
         out.push_str(",\"radius\":");
         let maxr = r.w.min(r.h).max(0.0) / 2.0;
         push_nums(out, &e.radius.map(|v| v.max(0.0).min(maxr)));
+        let lifted = e.shape.is_some() && e.chart.is_none();
+        let paths = if e.kind == Kind::Icon && crate::icons::resolve(e.icon.as_deref().unwrap_or("")).is_none() {
+            Vec::new()
+        } else {
+            crate::shapes::node_paths(e, r.w, r.h)
+        };
         out.push_str(",\"fills\":[");
-        if let Some(f) = &e.fill {
-            push_paint(out, f);
+        if lifted {
+            if let Some(sp) = paths.first() {
+                push_paints(out, &sp.fills);
+            }
+        } else if e.chart.is_none() && e.kind != Kind::Icon {
+            push_paints(out, &e.paint_list());
         }
         out.push_str("],\"strokes\":[");
-        if let Some((sw, c)) = e.stroke {
-            out.push_str("{\"paint\":");
-            push_paint(out, &Paint::Solid(c));
-            out.push_str(",\"w\":");
-            push_num(out, sw);
-            out.push_str(",\"align\":\"inside\",\"dash\":[],\"sides\":\"all\"}");
+        if lifted {
+            if let Some(st) = paths.first().and_then(|sp| sp.stroke.as_ref()) {
+                push_stroke(out, st.color, st.width, st.align.as_str(), &st.dash, [true; 4], Some((st.cap, st.join)));
+            }
+        } else if e.chart.is_none() && e.kind != Kind::Icon {
+            if let Some((sw, c)) = e.stroke {
+                push_stroke(out, c, sw, e.stroke_align.as_str(), &e.dash, e.stroke_sides, None);
+            }
         }
         out.push_str("],\"effects\":[");
-        for (k, s) in e.shadows.iter().enumerate() {
-            if k > 0 {
-                out.push(',');
+        let mut first = true;
+        for (t, list) in [("drop", &e.shadows), ("inner", &e.inner_shadows)] {
+            for sh in list.iter() {
+                if !first {
+                    out.push(',');
+                }
+                first = false;
+                out.push_str("{\"t\":");
+                push_str(out, t);
+                out.push_str(",\"x\":");
+                push_num(out, sh.x);
+                out.push_str(",\"y\":");
+                push_num(out, sh.y);
+                out.push_str(",\"blur\":");
+                push_num(out, sh.blur);
+                out.push_str(",\"spread\":");
+                push_num(out, sh.spread);
+                out.push_str(",\"c\":");
+                push_color(out, sh.color);
+                out.push('}');
             }
-            out.push_str("{\"t\":\"drop\",\"x\":");
-            push_num(out, s.x);
-            out.push_str(",\"y\":");
-            push_num(out, s.y);
-            out.push_str(",\"blur\":");
-            push_num(out, s.blur);
-            out.push_str(",\"spread\":");
-            push_num(out, s.spread);
-            out.push_str(",\"c\":");
-            push_color(out, s.color);
-            out.push('}');
+        }
+        for (t, v) in [("blur", e.blur), ("bgblur", e.bgblur)] {
+            if v > 0.0 {
+                if !first {
+                    out.push(',');
+                }
+                first = false;
+                out.push_str("{\"t\":");
+                push_str(out, t);
+                out.push_str(",\"r\":");
+                push_num(out, v);
+                out.push('}');
+            }
         }
         out.push_str("],\"shape\":");
-        if e.kind == Kind::Icon {
-            let name = e.icon.clone().unwrap_or_default();
-            match crate::icons::lookup(&name) {
-                Some(icon) => {
-                    let k = (r.w / 24.0).min(r.h / 24.0);
-                    let ox = (r.w - 24.0 * k) / 2.0;
-                    let oy = (r.h - 24.0 * k) / 2.0;
-                    let d = icon.path.clone().transform(Transform::from_row(k, 0.0, 0.0, k, ox, oy)).map(|p| path_d(&p, 100.0)).unwrap_or_default();
-                    out.push_str("{\"paths\":[{\"d\":");
-                    push_str(out, &d);
-                    out.push_str(",\"fill\":null,\"stroke\":");
-                    push_paint(out, &Paint::Solid(e.color));
-                    out.push_str(",\"sw\":");
-                    push_num(out, e.icon_stroke * k);
-                    out.push_str(",\"cap\":\"round\",\"join\":\"round\"}]}");
-                }
-                None => {
-                    let d = format!("M0 0L{} 0L{} {}L0 {}Z", num(r.w), num(r.w), num(r.h), num(r.h));
-                    out.push_str("{\"paths\":[{\"d\":");
-                    push_str(out, &d);
-                    out.push_str(",\"fill\":null,\"stroke\":");
-                    push_paint(out, &Paint::Solid(e.color));
-                    out.push_str(",\"sw\":1.5,\"cap\":\"butt\",\"join\":\"miter\"}],\"missing\":true}");
-                }
-            }
-        } else {
+        if e.kind == Kind::Icon && paths.is_empty() {
+            let d = format!("M0 0L{} 0L{} {}L0 {}Z", num(r.w), num(r.w), num(r.h), num(r.h));
+            out.push_str("{\"paths\":[{\"d\":");
+            push_str(out, &d);
+            out.push_str(",\"fill\":null,\"stroke\":");
+            push_paint(out, &Paint::Solid(e.color));
+            out.push_str(",\"sw\":1.5,\"cap\":\"butt\",\"join\":\"miter\"}],\"missing\":true}");
+        } else if paths.is_empty() {
             out.push_str("null");
+        } else {
+            out.push_str("{\"paths\":[");
+            for (k, sp) in paths.iter().enumerate() {
+                if k > 0 {
+                    out.push(',');
+                }
+                out.push_str("{\"d\":");
+                push_str(out, &path_d(&sp.path, 100.0));
+                let (cap, join) = sp.stroke.as_ref().map(|st| (st.cap, st.join)).unwrap_or((tiny_skia::LineCap::Butt, tiny_skia::LineJoin::Miter));
+                if lifted {
+                    out.push_str(",\"fill\":null,\"stroke\":null,\"sw\":0");
+                } else {
+                    out.push_str(",\"fill\":");
+                    match sp.fills.first() {
+                        Some(f) => push_paint(out, &fade(f, sp.opacity)),
+                        None => out.push_str("null"),
+                    }
+                    out.push_str(",\"stroke\":");
+                    match &sp.stroke {
+                        Some(st) => push_paint(out, &fade(&Paint::Solid(st.color), sp.opacity)),
+                        None => out.push_str("null"),
+                    }
+                    out.push_str(",\"sw\":");
+                    push_num(out, sp.stroke.as_ref().map(|st| st.width).unwrap_or(0.0));
+                    if let Some(st) = sp.stroke.as_ref().filter(|st| !st.dash.is_empty()) {
+                        out.push_str(",\"dash\":");
+                        push_nums(out, &st.dash);
+                    }
+                }
+                out.push_str(",\"cap\":");
+                push_str(out, crate::shapes::cap_name(cap));
+                out.push_str(",\"join\":");
+                push_str(out, crate::shapes::join_name(join));
+                out.push('}');
+            }
+            out.push_str("]}");
         }
         out.push_str(",\"text\":");
         match (&sn.text, e.kind) {
@@ -462,6 +592,13 @@ pub fn page_bg(doc: &Doc, page: usize, mode: Option<&str>) -> String {
     }
 }
 
+pub fn missing_fonts(eng: &Engine) -> Vec<String> {
+    let faces = eng.text.fonts.faces();
+    let mut out: Vec<String> = eng.text.fonts.missing_files().into_iter().filter(|f| faces.iter().any(|fe| &fe.file == f && !fe.loaded())).collect();
+    out.sort();
+    out
+}
+
 pub fn render_tree(eng: &Engine, doc: &Doc, page_id: u32, mode: Option<&str>, loader: &Loader) -> Result<String, String> {
     let page = match doc.page_index(page_id) {
         Some(p) => p,
@@ -490,6 +627,13 @@ pub fn render_tree(eng: &Engine, doc: &Doc, page_id: u32, mode: Option<&str>, lo
     o.s.push_str("],\"fonts\":[");
     let fonts = std::mem::take(&mut o.fonts);
     for (i, f) in fonts.iter().enumerate() {
+        if i > 0 {
+            o.s.push(',');
+        }
+        push_str(&mut o.s, f);
+    }
+    o.s.push_str("],\"missing_fonts\":[");
+    for (i, f) in missing_fonts(eng).iter().enumerate() {
         if i > 0 {
             o.s.push(',');
         }

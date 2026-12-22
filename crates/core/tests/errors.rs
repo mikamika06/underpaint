@@ -113,3 +113,11 @@ fn unknown_tokens_kinds_and_components_suggest_names() {
     let fill = scenes[0].nodes[0].el.fill.clone();
     assert!(fill.is_some());
 }
+
+#[test]
+fn a_number_as_the_first_word_says_to_quote_it() {
+    let (_, errs) = underpaint_core::ast::parse_all("component Track title=\"T\" n=\"0\"\n  row root\n    text \"{n}\"\n    text \"{title}\"\n\nscreen S w=390 h=844\n  Track 1 title=\"Drizzle\"\n");
+    assert_eq!(errs.len(), 1, "{:?}", errs);
+    assert_eq!(errs[0].line, 7);
+    assert!(errs[0].msg.contains("`1` is not a valid name") && errs[0].msg.contains("`Track \"1\"`"), "{}", errs[0].msg);
+}

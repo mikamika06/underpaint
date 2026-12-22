@@ -12,6 +12,8 @@ export interface Stroke {
   align: 'inside' | 'center' | 'outside';
   dash: number[];
   sides: string;
+  cap?: 'butt' | 'round' | 'square';
+  join?: 'miter' | 'round' | 'bevel';
 }
 
 export type Effect =
@@ -23,6 +25,7 @@ export interface ShapePath {
   fill: Paint | null;
   stroke: Paint | null;
   sw: number;
+  dash?: number[];
   cap?: 'butt' | 'round' | 'square';
   join?: 'miter' | 'round' | 'bevel';
 }
@@ -70,6 +73,7 @@ export interface RenderTree {
   frames: number[];
   nodes: RNode[];
   fonts: string[];
+  missing_fonts?: string[];
   diags: { frame: number; line: number; error: boolean; path: string; msg: string }[];
 }
 

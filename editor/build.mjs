@@ -41,18 +41,40 @@ function copyFonts() {
   for (const f of readdirSync(src)) if (/\.(ttf|otf|woff2|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
 }
 
-function copyWasm() {
-  if (existsSync(join(here, 'public', 'underpaint.wasm'))) return;
-  const target = process.env.CARGO_TARGET_DIR || join(repo, '..', 'underpaint-wt', 'target');
-  const cands = [process.env.UP_WASM, join(target, 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm'), join(repo, 'target', 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm')].filter(Boolean);
-  const found = cands.filter((p) => existsSync(p)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
-  if (found) cpSync(found, join(dist, 'underpaint.wasm'));
-  else if (!existsSync(join(dist, 'underpaint.wasm'))) console.warn('underpaint.wasm not found; build it with cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm');
+function copyLibrary() {
+  const src = join(repo, 'assets', 'library');
+  if (!existsSync(src)) return;
+  const out = join(dist, 'library');
+  mkdirSync(out, { recursive: true });
+  for (const f of readdirSync(src)) if (/\.(jpe?g|png|webp|json|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
+}
+
+async function copyWasm() {
+  const shared = join(repo, '..', 'underpaint-wt', 'target');
+  const target = process.env.CARGO_TARGET_DIR || (existsSync(shared) ? shared : join(repo, 'target'));
+  const src = process.env.UP_WASM || join(target, 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm');
+  const how = 'cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm';
+  if (!existsSync(src)) {
+    console.error(`underpaint.wasm is missing at ${src}\nbuild it with: ${how}\nor point UP_WASM at a wasm built that way`);
+    process.exit(1);
+  }
+  const bytes = readFileSync(src);
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const x = instance.exports;
+  x.up_version();
+  const info = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.up_out_ptr(), x.up_out_len())));
+  if (info.embed_fonts !== false || info.embed_library !== false) {
+    console.error(`${src} was built with every font and library photo embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
+    process.exit(1);
+  }
+  writeFileSync(join(dist, 'underpaint.wasm'), bytes);
+  console.log(`underpaint.wasm ${(bytes.length / 1e6).toFixed(2)} MB from ${src}`);
 }
 
 copyDemos();
 copyFonts();
-copyWasm();
+copyLibrary();
+await copyWasm();
 
 const opts = {
   entryPoints: [join(here, 'src', 'main.tsx')],

@@ -30,6 +30,77 @@ pub enum Dir {
     Row,
     Col,
     Stack,
+    Grid,
+    None,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Track {
+    Px(f32),
+    Fr(f32),
+    Auto,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Pin {
+    #[default]
+    Start,
+    End,
+    Both,
+    Center,
+    Scale,
+}
+
+pub fn parse_tracks(v: &str) -> Result<Vec<Track>, String> {
+    let v = v.trim();
+    if let Ok(n) = v.parse::<u32>() {
+        if n == 0 || n > 64 {
+            return Err("cols needs 1 to 64 columns".into());
+        }
+        return Ok(vec![Track::Fr(1.0); n as usize]);
+    }
+    let mut out = Vec::new();
+    for part in v.split(|c: char| c == ',' || c.is_whitespace()).filter(|p| !p.is_empty()) {
+        let p = part.to_ascii_lowercase();
+        if p == "auto" || p == "hug" {
+            out.push(Track::Auto);
+        } else if let Some(f) = p.strip_suffix("fr") {
+            let f: f32 = if f.is_empty() { 1.0 } else { f.parse().map_err(|_| format!("`{}` is not a track; write 240, 1fr or auto", part))? };
+            out.push(Track::Fr(f.max(0.0)));
+        } else if p == "fill" {
+            out.push(Track::Fr(1.0));
+        } else {
+            out.push(Track::Px(parse_num(&p).map_err(|_| format!("`{}` is not a track; write 240, 1fr or auto", part))?.max(0.0)));
+        }
+    }
+    if out.is_empty() {
+        return Err("write cols=3 or cols=240,1fr,2fr".into());
+    }
+    Ok(out)
+}
+
+fn parse_pin(v: &str, horizontal: bool) -> Result<Pin, String> {
+    let v = v.trim().to_ascii_lowercase();
+    Ok(match (v.as_str(), horizontal) {
+        ("left" | "start", true) | ("top" | "start", false) => Pin::Start,
+        ("right" | "end", true) | ("bottom" | "end", false) => Pin::End,
+        ("lr" | "left-right" | "leftright" | "both" | "stretch", true) | ("tb" | "top-bottom" | "topbottom" | "both" | "stretch", false) => Pin::Both,
+        ("center" | "centre" | "middle", _) => Pin::Center,
+        ("scale", _) => Pin::Scale,
+        (_, true) => return Err("ch must be left, right, lr, center or scale".into()),
+        (_, false) => return Err("cv must be top, bottom, tb, center or scale".into()),
+    })
+}
+
+pub fn parse_range(v: &str) -> Result<(f32, f32), String> {
+    let bad = || "write responsive=320..430 (narrowest..widest width in px)".to_string();
+    let (a, b) = v.split_once("..").ok_or_else(bad)?;
+    let a = parse_num(a.trim()).map_err(|_| bad())?;
+    let b = parse_num(b.trim()).map_err(|_| bad())?;
+    if !(a >= 1.0 && b >= a && b <= MAX_SIDE) {
+        return Err(bad());
+    }
+    Ok((a, b))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -147,6 +218,18 @@ pub struct El {
     pub rotate: f32,
     pub shape: Option<crate::shapes::Shape>,
     pub chart: Option<crate::chart::Chart>,
+    pub cols: Vec<Track>,
+    pub rows: Vec<Track>,
+    pub col_gap: Option<f32>,
+    pub span: u16,
+    pub rowspan: u16,
+    pub col: Option<u16>,
+    pub row: Option<u16>,
+    pub ch: Pin,
+    pub cv: Pin,
+    pub design_w: Option<f32>,
+    pub design_h: Option<f32>,
+    pub responsive: Option<(f32, f32)>,
 }
 
 impl El {
@@ -232,6 +315,18 @@ impl El {
             rotate: 0.0,
             shape: None,
             chart: None,
+            cols: Vec::new(),
+            rows: Vec::new(),
+            col_gap: None,
+            span: 1,
+            rowspan: 1,
+            col: None,
+            row: None,
+            ch: Pin::Start,
+            cv: Pin::Start,
+            design_w: None,
+            design_h: None,
+            responsive: None,
         }
     }
 
@@ -305,6 +400,7 @@ pub struct Screen {
     pub h: SizeSpec,
     pub grid: f32,
     pub target: f32,
+    pub responsive: Option<(f32, f32)>,
     pub root: El,
     pub diags: Vec<Diag>,
 }
@@ -1033,6 +1129,8 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
         "row" | "hstack" => (Kind::Frame, Some(Dir::Row)),
         "col" | "column" | "vstack" => (Kind::Frame, Some(Dir::Col)),
         "stack" | "zstack" | "layers" | "overlay" => (Kind::Frame, Some(Dir::Stack)),
+        "grid" => (Kind::Frame, Some(Dir::Grid)),
+        "free" => (Kind::Frame, Some(Dir::None)),
         "rect" | "rectangle" | "shape" => (Kind::Rect, None),
         "spacer" => (Kind::Frame, None),
         "slot" => (Kind::Frame, Some(Dir::Col)),
@@ -1045,6 +1143,13 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
     })
 }
 
+
+fn grid_count(v: &str, what: &str) -> Result<u16, String> {
+    match v.trim().parse::<u16>() {
+        Ok(n) if (1..=64).contains(&n) => Ok(n),
+        _ => Err(format!("{} takes a whole number from 1 (columns and rows count from 1)", what)),
+    }
+}
 
 fn to_align(v: &str) -> Result<Align, String> {
     Ok(match v.trim().to_ascii_lowercase().as_str() {
@@ -1173,6 +1278,18 @@ impl<'r, 'a> Ctx<'r, 'a> {
             if let Err(m) = self.apply(&mut e, k, v, n) {
                 self.warn(n.line, format!("{}={}: {}", k, v, m));
             }
+        }
+        if parent_dir == Dir::None {
+            e.abs = true;
+        }
+        if let SizeSpec::Fixed(v) = e.w {
+            e.design_w = Some(v);
+        }
+        if let SizeSpec::Fixed(v) = e.h {
+            e.design_h = Some(v);
+        }
+        if parent_dir != Dir::Grid && (e.span > 1 || e.rowspan > 1 || e.col.is_some() || e.row.is_some()) {
+            self.r.diags.push(Diag { line: n.line, path: String::new(), msg: "span, rowspan, col and row place a child in a grid; its parent is not a grid (write `grid cols=3` or layout=grid on the parent)".into(), error: false });
         }
         if e.kind == Kind::Image && !e.colors.is_empty() {
             if let Some(src) = e.src.as_deref().filter(|s| s.starts_with("art:")) {
@@ -1314,9 +1431,31 @@ impl<'r, 'a> Ctx<'r, 'a> {
                     "row" | "horizontal" | "h" | "x" => Dir::Row,
                     "col" | "column" | "vertical" | "v" | "y" => Dir::Col,
                     "stack" | "z" | "none" => Dir::Stack,
-                    _ => return Err("dir must be row, col or stack".into()),
+                    "grid" => Dir::Grid,
+                    "free" => Dir::None,
+                    _ => return Err("dir must be row, col, stack, grid or free".into()),
                 }
             }
+            "layout" => {
+                e.dir = match v.to_ascii_lowercase().as_str() {
+                    "row" | "horizontal" => Dir::Row,
+                    "col" | "column" | "vertical" => Dir::Col,
+                    "stack" | "layers" => Dir::Stack,
+                    "grid" => Dir::Grid,
+                    "none" | "free" | "absolute" => Dir::None,
+                    _ => return Err("layout must be row, col, stack, grid or none".into()),
+                }
+            }
+            "cols" | "columns" => e.cols = parse_tracks(v)?,
+            "rows" => e.rows = parse_tracks(v)?,
+            "colgap" | "col-gap" => e.col_gap = Some(num(v)?),
+            "span" | "colspan" => e.span = grid_count(v, "span")?,
+            "rowspan" => e.rowspan = grid_count(v, "rowspan")?,
+            "col" => e.col = Some(grid_count(v, "col")?),
+            "row" => e.row = Some(grid_count(v, "row")?),
+            "ch" => e.ch = parse_pin(v, true)?,
+            "cv" => e.cv = parse_pin(v, false)?,
+            "responsive" => e.responsive = Some(parse_range(v)?),
             "gap" | "spacing" => {
                 if v == "auto" || v == "between" {
                     e.justify = Justify::Between;
@@ -1581,7 +1720,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
                     return Err("device must be iphone, iphone-se, iphone-max, android, ipad, laptop, desktop or web".into());
                 }
             }
-            "style" | "grid" | "target" | "responsive" => {}
+            "style" | "grid" | "target" => {}
             "mode" | "href" => {}
             _ if key.contains('.') => {}
             _ => return Err(crate::hints::unknown_prop(k, v)),
@@ -1677,7 +1816,8 @@ pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Sc
         let grid = expanded.prop("grid").and_then(|g| parse_num(g).ok()).unwrap_or(4.0);
         let target = expanded.prop("target").and_then(|g| parse_num(g).ok()).unwrap_or(44.0);
         let diags = std::mem::take(&mut ctx.r.diags);
-        out.push(Screen { id: s.id, name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
+        let responsive = root.responsive;
+        out.push(Screen { id: s.id, name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, responsive, root, diags });
     }
     out
 }

@@ -1,0 +1,28 @@
+tokens
+  accent #5B5BD6
+  ink #111827
+  line #E5E7EB
+
+screen Layout w=420 h=560 fill=#F7F7F8
+  col body w=fill pad=24 gap=20
+    grid tiles w=fill cols=3 gap=12
+      rect a w=fill h=56 radius=10 fill=$accent
+      rect b w=fill h=56 radius=10 fill=#10B981 span=2
+      rect c w=fill h=124 radius=10 fill=#F97316 rowspan=2
+      rect d w=fill h=56 radius=10 fill=#DB2777 col=3 row=2
+      rect e w=fill h=56 radius=10 fill=#F5B544 col=2 row=3
+    free chart w=fill h=140 fill=#FFFFFF radius=12 clip=true
+      rect g1 x=40 y=30 w=312 h=1 fill=$line ch=lr
+      rect g2 x=40 y=70 w=312 h=1 fill=$line ch=lr
+      rect g3 x=40 y=110 w=312 h=1 fill=$line ch=lr
+      text y1 "100" x=8 y=20 w=28 h=16 size=11 color=#6B7280
+      text y2 "50" x=8 y=60 w=28 h=16 size=11 color=#6B7280
+      chart line kind=line data="4,6,5,8,7,9" x=40 y=30 w=312 h=80 color=$accent sw=2 ch=lr
+      col tip x=300 y=12 w=60 h=28 radius=6 fill=$ink ch=right align=center justify=center
+        text v "$9.2K" size=11 weight=600 color=#FFFFFF
+    row tilts gap=24 align=center h=80
+      rect t1 w=56 h=36 radius=8 fill=$accent rotate=-12
+      stack t2 w=72 h=48 rotate=20 align=center justify=center
+        rect bg w=fill h=fill radius=10 fill=$ink
+        text l "Tilt" size=13 weight=600 color=#FFFFFF
+      ellipse t3 w=48 h=24 fill=#10B981 rotate=45
