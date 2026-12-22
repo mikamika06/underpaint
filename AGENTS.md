@@ -2,31 +2,37 @@
 
 Write a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).
 Fix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.
+Render it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.
 
 ## File shape
 
 ```
 tokens                                  // optional: name value, used as $name
-  bg #FFFFFF
-  ink #0F172A
-  primary #2563EB
-  s4 16
-  h1 28/36/700                          // type style: size/line-height/weight
+  bg #F7F7F8
+  ink #0B0B0F
+  muted #5D5D66
+  accent #2457D6
+  title 28/34/700                       // type style: size/line-height/weight
   body 16/24
 
-component Button label="Button" tone=$primary   // params with defaults
-  row h=48 px=20 radius=12 fill={tone} align=center justify=center role=button
-    text label "{label}" style=$body weight=600 color=#FFFFFF
+component Row title="Title" detail="" icon="circle"   // params with defaults
+  row root w=fill h=64 gap=12 align=center role=button
+    row tile w=40 h=40 radius=12 fill=#EDEDF0 align=center justify=center
+      icon glyph "{icon}" size=20 color=$ink
+    col body grow=1 gap=2
+      text name "{title}" style=$body weight=500 color=$ink
+      text sub "{detail}" size=13 lh=18 color=$muted
 
-screen Login w=390 h=844 fill=$bg       // one file may hold several screens
-  col page w=fill h=fill pad=24 gap=16
-    text title "Welcome back" style=$h1 color=$ink
-    Button "Sign in" w=fill             // instance: first string fills the first param
+screen Settings w=393 h=852 fill=$bg    // one file may hold several screens
+  col page w=fill h=fill px=20 gap=8
+    text heading "Settings" style=$title color=$ink
+    Row "Notifications" detail="Push, email" icon="bell"     // one line per row
+    Row "Privacy" detail="Face ID, passcode" icon="scan-face"
 ```
 
 A line is `kind [name] ["text"] key=value ...`. Children are indented two spaces under their parent.
 Quote values with spaces: `alt="Team photo"`. Comments start with `//`. `use "design.up"` imports tokens and components.
-Name the nodes you will want to find later (`text title ...`); paths in reports look like `Login/page/title`.
+Name the nodes you will want to find later (`text title ...`); paths in reports look like `Settings/page/title`.
 
 ## Node kinds
 
@@ -34,60 +40,97 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 |---|---|
 | `screen` | the frame you are designing; needs `w` and `h` (`h=hug` for a scrolling page) |
 | `row`, `col` | auto-layout frames (horizontal, vertical) |
-| `stack` | children sit on top of each other (badges, image + caption); align with `align` (vertical) and `justify` (horizontal) |
+| `stack` | children sit on top of each other (photo + caption, badge on avatar); `align` is vertical, `justify` horizontal |
 | `frame` | like `col`; `dir=row` makes it a row |
 | `rect` | a plain shape; `spacer` takes the free space |
-| `divider` | a 1 px line: horizontal in a `col`, vertical in a `row`. Giving only `w` makes it horizontal, only `h` vertical (`or` between two `divider w=fill` in a row) |
+| `divider` | a 1 px line: horizontal in a `col`, vertical in a `row` |
 | `text "..."` | text; `\n` breaks a line |
-| `image "photo.jpg"` | local PNG or JPEG, path relative to the file; always give `alt`. A hug side follows the picture's aspect ratio |
-| `icon "search"` | Lucide icon; `size=20`; `underpaint icons` lists names |
+| `image "..."` | a local PNG/JPEG, a library image `lib:name` or generated art `art:name/seed` (see Images); always give `alt` |
+| `icon "name"` | 2,204 Lucide and 1,512 Phosphor icons (see Icons) |
 | `Capitalized` | an instance of a `component` |
 
 ## Layout (a flexbox subset)
 
-- `w`, `h`: a number (fixed px), `fill` (take the free space in the parent), or `hug` (fit the content, the default).
+- `w`, `h`: a number (fixed px), `fill` (take the free space in the parent), `hug` (fit the content, the default), or `40%`.
 - `minw maxw minh maxh`, `aspect=16:9`, `grow=1`.
-- `gap=12`, `pad=16` or `pad=8,16` (y,x) or `pad=8,16,12,16` (top,right,bottom,left), `px=`, `py=`, `pt= pr= pb= pl=`.
-  Padding belongs on frames, not on `text`. A negative gap (`gap=-8`) overlaps the children, as in an avatar pile.
+- `gap=12`, `pad=16` or `pad=8,16` (y,x) or `pad=8,16,12,16`, `px=`, `py=`, `pt= pr= pb= pl=`.
+  Padding belongs on frames, not on `text`. A negative gap (`gap=-8`) overlaps the children (avatar pile, a sheet
+  that rides up over a photo); add `overlap=ok` on that frame.
 - `align=start|center|end|stretch|baseline` places children across the axis; `justify=start|center|end|between|around|evenly` along it.
-- `wrap=true` wraps a row onto more lines (`rowgap=` sets the line gap).
-- `self=center` aligns one child differently.
+- `wrap=true` wraps a row onto more lines (`rowgap=` sets the line gap). `self=center` aligns one child differently.
 - Absolute children: `pos=abs x=16 y=24` (or `right=`, `bottom=`); they do not take space in the flow.
-- `clip=true` hides what spills out of a frame.
+- `clip=true` hides what spills out of a frame. Content must fit: there is no scrolling inside a screen.
 
 ## Text
 
-- `size=16 weight=400|500|600|700|bold lh=24 color=#0F172A align=left|center|right`, or `style=$body`.
-- `tracking=0.5`, `underline=true`, `strike=true`, `case=upper`.
+- `size=16 weight=400|500|600|700 lh=24 color=#0B0B0F align=left|center|right`, or `style=$body`.
+- `tracking=-0.4`, `underline=true`, `strike=true`, `case=upper`.
 - **Text is one line and as wide as its content** unless it has `w=fill`, a number width, or `maxw`. Then it wraps.
-  Paragraphs therefore need `w=fill`. A label that is too long for its button is reported as an overflow, in px.
-- `maxlines=2` cuts wrapped text with an ellipsis (reported as a warning, so you know text was hidden).
-- Font: Inter (all weights 100..900). Line height defaults to about 1.4x the size, on a 4 px step.
+  Paragraphs therefore need `w=fill`. A label too long for its button is reported as an overflow, in px.
+- `maxlines=2` cuts wrapped text with an ellipsis (a warning, so you know text was hidden).
+- Font: Inter (100..900). Big numbers and headlines look best with negative tracking: 48 px at `tracking=-1.4`.
 
 ## Paint
 
-- `fill=#2563EB` (also `#RGB`, `#RRGGBBAA`, `$token`, `white`, `transparent`, `linear(180,#FFFFFF,#F1F5F9)`).
-- `stroke=#E2E8F0` or `stroke=2,#2563EB` (inside stroke; `border=` means the same), `radius=12` or `radius=12,12,0,0` or `radius=full`.
-- `shadow=0,4,12,#0F172A1A` (x,y,blur[,spread],colour), or `shadow=sm|md|lg`.
-- `opacity=0.6`, `visible=false`. Icons: `color=`, `sw=1.5` stroke width. Images: `fit=cover|contain|fill`, `radius=`.
-- `color` set on a frame is inherited by the text and icons inside it.
+- `fill=#2457D6` (also `#RGB`, `#RRGGBBAA`, `$token`, `white`, `transparent`, `linear(180,#00000000,#000000CC)`).
+- `stroke=#E6E6EA` or `stroke=2,#2457D6`, `radius=12` or `radius=24,24,0,0` or `radius=full`.
+- `shadow=0,1,2,#0000000F` (x,y,blur[,spread],colour) or `shadow=sm|md|lg`. `opacity=0.6`, `visible=false`.
+- `color` on a frame is inherited by the text and icons inside it.
 
-## Components
+## Icons
+
+- Lucide, outline: `icon "heart" size=20 color=$ink sw=1.75` (or `lucide:heart`). Phosphor in six weights:
+  `ph:heart` (regular), `ph:heart-fill`, `ph:heart-bold`, `ph:heart-duotone`, `ph:heart-light`, `ph:heart-thin`.
+- Search by meaning: `underpaint icons bank` finds `ph:bank`, `landmark`, `piggy-bank`; `underpaint icons face id`
+  finds `scan-face`. Results are `name (tags)`, best first.
+- An unknown name draws the closest icon by meaning and warns: ``unknown icon `bank`; drew `landmark` ``. Write the
+  name it suggests to silence the warning.
+- One family per screen: all Lucide, or all Phosphor in one weight (filled weight for the active tab is fine).
+  Lucide pairs with Inter at 1.75 to 2 stroke; Phosphor `-bold` and `-fill` suit playful or dense screens.
+
+## Images: library and generated art
+
+- `image "lib:album-01" w=344 h=344 radius=12 fit=cover alt="..."`: 42 built-in photos, generated for this project
+  and licensed with it. `underpaint images` lists them; `underpaint images music` searches. 12 portraits
+  (`lib:portrait-01..12`, use them for avatars), 10 album covers, 6 products, 6 places, 4 food, 4 textures.
+- `image "art:aura/7" colors="#0B0A24,#2E2F94,#5A2A8C,#B8923F" alt=""`: artwork drawn at any size, the same
+  every time for the same seed. Kinds: `aura` (soft mesh light), `grain` (gradient with film grain), `blobs`,
+  `waves` (paper-cut bands), `rings` (topographic lines), `grid` (lines for odd seeds, dots for even ones, glowing
+  at one spot), `noise` (marble). Change the seed for another composition.
+- `colors=`: **the first colour is the ground, the rest are the lights**. Dark ground for a night hero, the brand
+  colour as a light. One colour alone gives a ground and a light derived from it.
+- Uses: a hero or header background under a fade (`rect fill=linear(180,#0B0A2400,#0B0A24)`), a card cover, a
+  wind-down banner, a profile cover. Put a gradient between art or a photo and any text on it, then check contrast.
+
+## Components (one line per row or card)
 
 - `component Name param=default ...` with one root node. Use `{param}` anywhere in its strings and values.
 - Instance: `Name [nodename] ["first param"] param=value w=fill`. Keys that are not params go to the instance root.
-- Override a named layer inside: `label.color=#000`, `label.text="New"`, `icon.visible=false`.
-- Children written under an instance replace the component's bare `slot` line, in its place and direction.
-  Without one they fill the layer named `slot`, or go at the end of the root.
-- Paths in reports include the layers inside the instance: `Inbox/list/priya/body/preview`.
+- Override a named layer inside: `label.color=#000`, `name.text="New"`, `glyph.visible=false`.
+- Children written under an instance replace the component's `slot` line (or fill the layer named `slot`).
+- Whenever a screen repeats a shape (list rows, cards, tabs, chips, table rows), write one component and one line
+  per item. It keeps the file short, the rows identical and the fixes in one place.
+- The built-in kit (`use "underpaint:kit"`, 34 components in six themes, `underpaint kit` lists them) draws once
+  core milestone 2 lands variants and modes; until then define your own components as above.
+
+## Taste in one screen
+
+- One accent colour; everything else neutral. Text in 2 or 3 greys: ink, muted (`#5D5D66` on light), subtle.
+- A type scale with real steps (11, 13, 16, 19, 23, 28, 33, 40, 48, 57): one big thing per screen, then body.
+- Spacing on the 4 px grid; 16 or 20 px screen margins on phones, 24 to 32 on desktop; group by space, not by lines.
+- Depth with soft layered shadows (`0,1,2,#0000000A` plus `0,8,24,#00000014`) or with one 1 px line, not both heavy.
+- Real content: real names, prices, times, addresses. Use `lib:` portraits for people and `art:` for colour.
+- Status bar (`9:41`, signal, wifi, battery) at the top of phone screens, a 44 px tab bar or home indicator at the bottom.
+- `underpaint guide taste` has the full rules and the bland-screen checklist.
 
 ## Accessibility and intent
 
-- `role=button|link|input|checkbox|switch|tab|...` marks a touch target; it must be at least 44x44 (`target=48` on the screen for Android).
+- `role=button|link|input|checkbox|switch|tab|...` marks a touch target; it must be at least 44x44
+  (`target=48` on the screen for Android, `target=32` for desktop pointers). A small visual control can sit inside
+  a 44 px hit area: `row root w=44 h=44 role=button` holding a 32 px disc.
 - Icon-only buttons need `label="Close"`. Images need `alt="..."` (`alt=""` when decorative).
-- `overlap=ok` on a node allows overlaps of that node and everything inside it (put it on the avatar pile's row).
-  Prefer a `stack` for layering. `ignore=clipped,off-grid` silences checks on a subtree (for example a carousel that peeks).
-- Screen options: `grid=4` or `grid=8` (default 4), `target=44|48`.
+- `overlap=ok` allows overlaps of that node and everything inside it. `ignore=clipped,off-grid` silences checks on a subtree.
+- Screen options: `grid=4` or `grid=8` (default 4), `target=44|48|32`.
 
 ## What `check` reports
 
@@ -97,23 +140,25 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 | `clipped` | text or an icon is cut off by a `clip=true` parent |
 | `truncated` | `maxlines` hid text (warning) |
 | `overlap` | flow siblings overlap, an absolute layer covers content, or text/icons collide |
-| `contrast` | WCAG ratio of each text against the pixels really behind it (4.5:1, or 3:1 for 24 px+ / 18.66 px+ bold); icons need 3:1 (warning) |
+| `contrast` | WCAG ratio of each text against the pixels really behind it (4.5:1, or 3:1 for large text); icons 3:1 (warning) |
 | `touch-target` | an interactive node smaller than the target size |
-| `off-grid` | a padding, gap, size or position not on the 4/8 px grid (warning) |
-| `spacing` | one gap differs slightly from its siblings, or matching siblings use different padding (warning) |
-| `outside` | a node extends past the screen edge (for a node that also overflows its parent, this is part of the overflow message) |
+| `off-grid` | a width, height or gap not on the 4 px grid (warning) |
+| `spacing` | one gap differs slightly from its siblings (warning) |
+| `outside` | a node extends past the screen edge |
 | `alt-text` | image without `alt`, or an interactive node with no text and no `label` |
-| `missing-image`, `syntax` | the image file failed to load; an unknown property, token, icon or component, or an emoji/character Inter cannot draw |
+| `missing-image`, `syntax` | an image failed to load; an unknown property, token, icon or component, or a character Inter cannot draw |
 
 ## Fixing
 
 - Edit the file, or use `underpaint patch file.up ops.json` / the MCP `patch` tool:
-  `[{"op":"set","path":"Login/page/signin","props":{"w":120}}, {"op":"token","name":"hint","value":"#64748B"}]`.
+  `[{"op":"set","path":"Settings/page/heading","props":{"size":32}}, {"op":"token","name":"muted","value":"#55555E"}]`.
   Other ops: `unset`, `text`, `remove`, `insert` (`parent`, `index`, `source`), `replace` (`find`, `with`).
 - Each defect's `fix` field gives a concrete value when one exists (a wider width, a darker colour).
+- Contrast on a photo or art: add a gradient between the image and the text, darken the art colours, or move the text.
 - `underpaint diff old.up new.up` lists what moved and which defects were fixed or introduced.
 
 ## Commands
 
-`render FILE [-o out.png|out.svg] [--overlay]`, `check FILE [--json] [--png overlay.png]`, `diff A B`, `patch FILE OPS`,
-`layout FILE` (boxes as JSON), `measure "text" --size 16 --weight 600`, `icons [query]`, `fmt FILE`, `mcp`.
+`render FILE [-o out.png|out.svg] [--scale 2] [--overlay]`, `check FILE [--json] [--png overlay.png]`, `diff A B`,
+`patch FILE OPS`, `layout FILE`, `measure "text" --size 16 --weight 600`, `icons [query]`, `images [query]`, `kit`,
+`guide [taste|icons|images]`, `fmt FILE`, `mcp`.

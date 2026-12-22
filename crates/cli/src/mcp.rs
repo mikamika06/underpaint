@@ -24,8 +24,8 @@ fn tools() -> Value {
     json!([
         {
             "name": "guide",
-            "description": "Returns the underpaint screen format reference (node kinds, properties, components, tokens, checks). Read it once before writing a screen.",
-            "inputSchema": {"type": "object", "properties": {}}
+            "description": "Returns the underpaint screen format reference (node kinds, properties, components, tokens, icons, images, checks). Read it once before writing a screen. topic: taste (rules and the bland-screen checklist), icons, images.",
+            "inputSchema": {"type": "object", "properties": {"topic": {"type": "string", "description": "Optional: taste, icons or images."}}}
         },
         {
             "name": "render",
@@ -75,8 +75,18 @@ fn tools() -> Value {
         },
         {
             "name": "icons",
-            "description": "Lists the bundled icon names (Lucide), optionally filtered.",
-            "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}}
+            "description": "Searches 2,204 Lucide and 1,512 Phosphor icons (6 weights) by meaning; returns `name (tags)` lines, best first. Without a query, explains the sets.",
+            "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "What the icon means, for example `bank` or `face id`."}}}
+        },
+        {
+            "name": "images",
+            "description": "Lists or searches the built-in image library (lib:portrait-01, lib:album-01, products, places, food, textures) with sizes, descriptions and tags, and explains generated art (art:aura/7 colors=...).",
+            "inputSchema": {"type": "object", "properties": {"query": {"type": "string", "description": "For example `music`, `portrait woman`, `dark texture`."}}}
+        },
+        {
+            "name": "kit",
+            "description": "Lists the built-in kit: themes, components with their parameters and variants, tokens and styles.",
+            "inputSchema": {"type": "object", "properties": {}}
         },
         {
             "name": "measure",
@@ -134,7 +144,7 @@ fn crop(pm: &tiny_skia::Pixmap, r: Rect, scale: f32) -> Option<Vec<u8>> {
 
 fn call(eng: &Engine, name: &str, args: &Value) -> Result<Vec<Value>, String> {
     match name {
-        "guide" => Ok(vec![text_content(crate::GUIDE.to_string())]),
+        "guide" => Ok(vec![text_content(crate::guide(args.get("topic").and_then(|v| v.as_str()).unwrap_or(""))?)]),
         "render" => {
             let loaded = load_args(eng, args)?;
             let scenes = eng.scenes(&loaded);
@@ -241,6 +251,11 @@ fn call(eng: &Engine, name: &str, args: &Value) -> Result<Vec<Value>, String> {
             let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
             Ok(vec![text_content(icons::listing(q, 16))])
         }
+        "images" => {
+            let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            Ok(vec![text_content(underpaint_core::library::listing(q))])
+        }
+        "kit" => Ok(vec![text_content(underpaint_core::kit::listing())]),
         "measure" => {
             let t = args.get("text").and_then(|v| v.as_str()).ok_or("text is required")?;
             let size = args.get("size").and_then(|v| v.as_f64()).unwrap_or(16.0) as f32;

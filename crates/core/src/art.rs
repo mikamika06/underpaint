@@ -588,7 +588,7 @@ fn grid(pal: &Pal, seed: u32, w: u32, h: u32, scale: f32, diag: f32) -> Option<P
     let glow = pal.lights[0];
     let accent = *pal.lights.get(1).unwrap_or(&glow);
     let ink = if pal.dark { V3(1.0, 1.0, 1.0) } else { V3(0.0, 0.0, 0.0) };
-    let line_c = mix_lab(mix_lab(ground, glow, 0.3), ink, if dots { if pal.dark { 0.45 } else { 0.3 } } else if pal.dark { 0.2 } else { 0.16 });
+    let line_c = mix_lab(mix_lab(ground, glow, 0.3), ink, if dots { if pal.dark { 0.45 } else { 0.3 } } else if pal.dark { 0.16 } else { 0.13 });
     let mut lit = Vec::new();
     for _ in 0..3 {
         let ci = ((gx + r.range(-0.3, 0.3) * fw) / cell).floor() as i32;
@@ -601,9 +601,11 @@ fn grid(pal: &Pal, seed: u32, w: u32, h: u32, scale: f32, diag: f32) -> Option<P
         let d2 = ((x - (fw - gx * 0.5)).powi(2) + (y - fh * 1.05).powi(2)).sqrt() / diag;
         mix_lab(c, accent, (-d2 * d2 * 8.0).exp() * 0.35)
     });
+    let reach = if dots { 0.8 } else { 0.6 };
     let mask = scalar(w, h, 128, &|x, y| {
         let d = ((x - gx).powi(2) + ((y - gy) * 1.2).powi(2)).sqrt() / diag;
-        1.0 - smooth(0.0, 0.8, d)
+        let m = 1.0 - smooth(0.0, reach, d);
+        m * m * (3.0 - 2.0 * m)
     });
     write(w, h, seed, 0.012, scale, &|x, y| {
         let mut c = base.sample(x, y, fw, fh);

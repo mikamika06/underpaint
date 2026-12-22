@@ -3,7 +3,7 @@ use crate::model::{Fit, Kind};
 use crate::text::TextEngine;
 use crate::value::{Color, Paint as VPaint};
 use tiny_skia::{
-    FillRule, FilterQuality, GradientStop, LineCap, LineJoin, LinearGradient, Mask, Paint, Path, PathBuilder, Pattern,
+    FillRule, FilterQuality, GradientStop, LinearGradient, Mask, Paint, Path, PathBuilder, Pattern,
     Pixmap, PixmapPaint, Point, SpreadMode, Stroke, Transform,
 };
 

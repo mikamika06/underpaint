@@ -8,6 +8,29 @@ use std::time::Instant;
 
 pub const GUIDE: &str = include_str!("../../../AGENTS.md");
 
+pub const TOPICS: &[(&str, &str)] = &[
+    ("taste", include_str!("../../../docs/guide/taste.md")),
+    ("icons", include_str!("../../../docs/guide/icons.md")),
+    ("images", include_str!("../../../docs/guide/images.md")),
+];
+
+pub const LATER: &[&str] = &["kit", "patterns", "format"];
+
+pub fn guide(topic: &str) -> Result<String, String> {
+    let t = topic.trim().to_ascii_lowercase();
+    if t.is_empty() {
+        return Ok(GUIDE.to_string());
+    }
+    if let Some((_, text)) = TOPICS.iter().find(|(n, _)| *n == t) {
+        return Ok(text.to_string());
+    }
+    let names = TOPICS.iter().map(|(n, _)| *n).collect::<Vec<_>>().join(", ");
+    if LATER.contains(&t.as_str()) {
+        return Err(format!("guide `{}` teaches the version 2 kit, which draws after core milestone 2; topics now: {}", t, names));
+    }
+    Err(format!("unknown guide topic `{}`; topics: {}", t, names))
+}
+
 const HELP: &str = "underpaint: an agent writes a screen, underpaint draws it and lists every overflow, overlap and low-contrast label.
 
 usage:
@@ -373,7 +396,10 @@ fn main() {
         "images" => println!("{}", underpaint_core::library::listing(&a.pos[1..].join(" "))),
         "kit" => print!("{}", underpaint_core::kit::listing()),
         "measure" => cmd_measure(&a),
-        "guide" => print!("{}", GUIDE),
+        "guide" => match guide(&a.pos[1..].join(" ")) {
+            Ok(t) => print!("{}", t),
+            Err(e) => die(&e, 2),
+        },
         "mcp" => mcp::serve(),
         "bench" => cmd_bench(&a),
         "" | "help" | "-h" | "--help" => println!("{}", HELP),

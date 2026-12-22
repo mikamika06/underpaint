@@ -474,8 +474,21 @@ fn content_hash(b: &[u8]) -> u64 {
 }
 
 pub fn load_image_cached(loader: &Loader, src: &str) -> Result<Rc<ImageData>, String> {
+    if src.starts_with("art:") {
+        let key = content_hash(src.as_bytes()) ^ 0x0A27_0A27;
+        if let Some(img) = DECODED.with(|c| c.borrow().0.get(&key).cloned()) {
+            return Ok(img);
+        }
+        let img = Rc::new(crate::image::load_image(loader, src)?);
+        DECODED.with(|c| c.borrow_mut().0.insert(key, img.clone()));
+        return Ok(img);
+    }
     let bytes = match src.strip_prefix("data:") {
         Some(rest) => b64_decode(&rest[rest.find(',').ok_or("bad data URI")? + 1..])?,
+        None if src.starts_with("lib:") => match crate::library::bytes(src) {
+            Some(b) => b.to_vec(),
+            None => loader(src).map_err(|_| format!("no library image `{}`; {}", src, crate::library::hint(src)))?,
+        },
         None => loader(src)?,
     };
     let key = content_hash(&bytes);
