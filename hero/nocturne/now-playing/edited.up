@@ -1,0 +1,66 @@
+// Nocturne: now playing. Colours come from the cover: rainy-window teal, one lamp-coral accent.
+tokens
+  bg #07141A
+  surface #10222A
+  raised #1D343D
+  ink #F6EBDD
+  muted #A3B4B8
+  accent #F58E72
+  track #FFFFFF2E
+
+component IconButton icon=ph:heart label=Like size=24 color=$ink
+  row root w=44 h=44 align=center justify=center role=button label={label}
+    icon glyph "{icon}" size={size} color={color}
+
+screen NowPlaying w=393 h=852 fill=$bg responsive=375..430
+  stack page w=fill h=fill
+    free scene w=fill h=460 clip=true overlap=ok ignore=outside,overflow,clipped
+      image cover "lib:album-08" x=-44 y=-24 w=480 h=480 fit=cover alt="Album cover: a cat asleep on a rainy night window sill, lit by a desk lamp"
+      rect dusk x=0 y=0 w=482 h=140 fill="linear(180,#07141AE6,#07141A99 55%,#07141A00)"
+      rect fade x=0 y=252 w=482 h=208 fill="linear(180,#07141A00,#07141A8C 45%,#07141AF2 78%,#07141A 88%)"
+    col ui w=fill h=fill
+      row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between
+        text time "12:24" size=16 lh=20 weight=600 color=$ink
+        row signals gap=8 align=center color=$ink
+          icon cell "ph:cell-signal-full-fill" size=18
+          icon wifi "ph:wifi-high-fill" size=18
+          icon battery "ph:battery-medium-fill" size=24
+      row header w=fill h=44 px=12 align=center justify=between
+        IconButton close icon=ph:caret-down label="Close player"
+        text source "Rainy Night Radio" size=14 lh=20 weight=500 color=$ink
+        IconButton more icon=ph:dots-three-bold label="More options"
+      spacer
+      col controls w=fill px=12
+        row heading w=fill gap=12 align=center justify=between pl=12
+          IconButton like icon=ph:heart-fill label="Remove from liked songs" color=$accent
+          col names grow=1 gap=4
+            text title "Rain on the Sill" font=Fraunces size=36 lh=44 weight=400 tracking=-0.7 color=$ink
+            text artist "Mika Orlo" size=16 lh=24 color=$muted
+        col progress w=fill pt=4 gap=-12 overlap=ok pb=16 px=12
+          stack scrubber w=fill h=44 align=center role=slider label="Playback position, 1:52 of 4:48" overlap=ok
+            rect rail w=fill h=4 radius=full fill=$track
+            row played w=fill align=center
+              rect done w=39% h=4 radius=full fill=$accent
+              ellipse knob w=12 h=12 fill=$accent
+          row times w=fill justify=between
+            text elapsed "1:52" size=12 lh=16 weight=500 tabular=true color=$muted
+            text left "−2:56" size=12 lh=16 weight=500 tabular=true color=$muted
+        row transport w=fill h=72 align=center justify=between
+          IconButton output icon=ph:headphones label="Playing on headphones" color=$muted
+          IconButton previous icon=ph:skip-back-fill label="Previous song" size=28
+          row pause w=72 h=72 radius=full fill=$accent align=center justify=center role=button label=Pause
+            icon glyph "ph:pause-fill" size=32 color=$bg
+          IconButton next icon=ph:skip-forward-fill label="Next song" size=28
+          IconButton queue icon=ph:queue label="Up next" color=$muted
+        col timer w=fill px=12 pt=24
+          // Sleep timer: one wedge per remaining song, falling to silence at 12:45.
+          col sleep w=fill pad=16 gap=12 radius=24 fill=$surface
+            row plan w=fill gap=12 align=center
+              col words grow=1 gap=4
+                text when "Fading out at 12:45" size=16 lh=20 weight=600 color=$ink
+                text after "4 more songs, then quiet" size=14 lh=20 color=$muted
+              row extend h=44 px=16 radius=full fill=$raised align=center justify=center role=button label="Add 15 minutes to the sleep timer"
+                text label "+15 min" size=14 lh=20 weight=600 color=$ink
+            path ramp w=fill h=28 vw=313 vh=28 d="M0 0 L41 3.4 L41 28 L0 28 Z M45 3.7 L110 9.1 L110 28 L45 28 Z M114 9.5 L173 14.4 L173 28 L114 28 Z M177 14.7 L248 20.6 L248 28 L177 28 Z M252 20.9 L313 26 L313 28 L252 28 Z" fill="linear(90,$accent,#F58E7266 45%,#F58E722E)"
+      row home w=fill h=32 align=end justify=center pb=8
+        rect bar w=136 h=4 radius=full fill=$ink

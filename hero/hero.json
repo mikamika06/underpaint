@@ -1,0 +1,106 @@
+{
+ "session_s": 69.6,
+ "build_real_s": 69.5,
+ "speed": "40/8",
+ "segments": [
+  {
+   "real_s": 45.2,
+   "speed": 40
+  },
+  {
+   "real_s": 24.3,
+   "speed": 8
+  }
+ ],
+ "planned_s": 14.07,
+ "phase_starts": [
+  [
+   "open",
+   0.0
+  ],
+  [
+   "type",
+   1.5
+  ],
+  [
+   "build",
+   3.29
+  ],
+  [
+   "drag",
+   7.88
+  ],
+  [
+   "export",
+   10.07
+  ],
+  [
+   "final",
+   12.17
+  ]
+ ],
+ "frames_in": 209,
+ "build_frames": 108,
+ "build_s": 4.57,
+ "mp4": {
+  "streams": [
+   {
+    "width": 1280,
+    "height": 720,
+    "nb_read_frames": "422",
+    "side_data_list": [
+     {}
+    ]
+   }
+  ],
+  "format": {
+   "duration": "14.066667",
+   "size": "511759"
+  }
+ },
+ "gif": {
+  "streams": [
+   {
+    "width": 830,
+    "height": 467,
+    "nb_read_frames": "169"
+   }
+  ],
+  "format": {
+   "duration": "14.080000",
+   "size": "855750"
+  }
+ },
+ "exported_via": "editor",
+ "drag": {
+  "score": 21936,
+  "a": "NowPlaying/page/ui/controls/heading/names",
+  "b": "NowPlaying/page/ui/controls/heading/like",
+  "fx": 0.85
+ },
+ "edit_saved": true,
+ "replay": {
+  "from": "hero/nocturne/now-playing/session (transcript.jsonl and timing.tsv of the live run at 19:02 on 22.12)",
+  "calls": [
+   {
+    "at": 44439,
+    "tool": "write",
+    "error": false,
+    "text": "Wrote nocturne.up (65 lines, 1 screen).\nNowPlaying 393x852: 1 error, 1 warning\n  D1 error syntax at NowPlaying/page/ui/controls/sleep (line 56): mt=24: unknown "
+   },
+   {
+    "at": 54106,
+    "tool": "patch",
+    "error": true,
+    "text": "Nothing was changed. op 7 (replace): \"find\" must match exactly once, it matched 0 times"
+   },
+   {
+    "at": 62033,
+    "tool": "patch",
+    "error": false,
+    "text": "Patched nocturne.up:\n  set: changed NowPlaying/page/scene/cover\n  set: changed NowPlaying/page/scene/fade\n  set: changed NowPlaying/page/ui/home\n  set: changed "
+   }
+  ],
+  "how": "each write and patch of the transcript is sent to underpaint mcp at its recorded time; the served editor shows the file as it changes"
+ }
+}

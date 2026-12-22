@@ -1,0 +1,137 @@
+[
+  {
+    "id": "toolu_012bcoLNvoiwGWesrYfY7c2Q",
+    "name": "mcp__underpaint__guide",
+    "input": "{}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 12562,
+    "result_head": "# underpaint screen format (for agents)\n\nWrite a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).\nFix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.\nRender it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.\n\n## File shape\n\n```\ntokens                                  // optional: name value, used as $name\n  bg #F7F7F8\n  ink #0B0B0F\n  muted #5D5D66\n  accent #2457D6\n  title 28/34/700                       // type style: si"
+  },
+  {
+    "id": "toolu_01RZttzHwSkgXA8V2oxCRxNQ",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"taste\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5962,
+    "result_head": "# Taste: the rules the showcase was judged by\n\nA screen passes `check` when nothing overflows and every label can be read. That makes it correct, not good.\nThese rules are what separates the showcase screens (`kit/showcase/*.up`) from a bland first draft. Read them\nbefore you write, and walk the checklist at the end before you call a screen done.\n\n## Start from a reference, not from a blank file\n\nPick the product your screen should feel like and name it in your head: Revolut or Monzo for money, Apple Music\nor Spotify for players, Airbnb for listings, Linear or Vercel for developer tools, Strip"
+  },
+  {
+    "id": "toolu_01MwzVBY5wcouVLKe2BLRXNa",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"images\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 4558,
+    "result_head": "# Images: the library and generated art\n\nA design without pictures looks unfinished. Underpaint gives agents two sources that need no files and no\nnetwork: a library of 42 photos built into the binary, and procedural art drawn at any size.\n\n## The library: `lib:`\n\n```\nimage cover \"lib:album-01\" w=344 h=344 radius=12 fit=cover alt=\"Liquid Hours album cover\"\nAvatar src=\"lib:portrait-04\"                       // in a component parameter\nimage hero \"lib:place-02\" w=393 h=300 fit=cover alt=\"Whitewashed houses above a turquoise bay\"\n```\n\n`underpaint images` lists every image with its size, a descrip"
+  },
+  {
+    "id": "toolu_016RDbbfuuRis3cu8TFpf36d",
+    "name": "mcp__underpaint__images",
+    "input": "{\"query\": \"music album night\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 1511,
+    "result_head": "lib:album-08  800x800  Risograph illustration of a cat asleep on a rainy night window sill  (album, cover, music, lofi, chill, illustration, cat, night)\nlib:album-01  800x800  Swirling iridescent liquid in cobalt, violet and gold  (album, cover, music, electronic, ambient, blue, purple, liquid, abstract)\nlib:album-02  800x800  A lone figure walking through a wheat field at dusk  (album, cover, music, folk, indie, field, sunset, film, warm)\nlib:album-03  800x800  Mid-century collage of an ochre circle, a cobalt half-moon and black bars  (album, cover, music, jazz, collage, geometric, modernist)"
+  },
+  {
+    "id": "toolu_017ox1Cx6GB7whabtjgJ7qUu",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"reference\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 19966,
+    "result_head": "# The `.up` format, version 2 (contract)\n\nThis is the reference every part of Underpaint builds against: the parser and printer, the editor, the\nexporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the\n`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by\n`underpaint guide`) is a shorter teaching version of this file.\n\nA document is a text file. Indentation is two spaces. `//` starts a comment. A line is\n\n```\nkind [name] [\"content\"] key=value key=\"value with spaces\" ...\n```\n\nValues never contain sp"
+  },
+  {
+    "id": "toolu_01KNFrdYtFdPv9fx2knsozZ9",
+    "name": "mcp__underpaint__render",
+    "input": "{\"text\": \"screen A w=1240 h=420 fill=#0B0B0C\\n  row r gap=8 pad=8\\n    image \\\"lib:album-08\\\" w=400 h=400 alt=\\\"a\\\"\\n    image \\\"lib:place-05\\\" w=400 h=400 fit=cover alt=\\\"b\\\"\\n    image \\\"lib:album-05\\\" w=400 h=400 alt=\\\"c\\\"\\n\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 320,
+    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/session/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797958969920-xkpcg4.png]"
+  },
+  {
+    "id": "toolu_016jWRXKjosbfpWeF3Kj8rKi",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:moon\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 148,
+    "result_head": "ph:moon (night evening clear)\nph:moon-stars (night evening clear)\nph:cloud-moon (meteorology cloudy partly)\nph:star-and-crescent (islam muslim moon)"
+  },
+  {
+    "id": "toolu_01FDsALjhSvVnsrZT8JKMaam",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:skip\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 289,
+    "result_head": "ph:skip-back (music audio seek)\nph:skip-forward (music audio seek)\nph:skip-back-circle (music audio seek)\nph:skip-forward-circle (music audio seek)\nph:rewind (music audio seek)\nph:fast-forward (audio music seek)\nph:rewind-circle (music audio seek)\nph:fast-forward-circle (audio music seek)"
+  },
+  {
+    "id": "toolu_01D6Re3qBvrSSepJ25XC6i57",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:airplay speaker headphones\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 651,
+    "result_head": "ph:airplay (apple screencasting television)\nph:speaker-x (music audio muted)\nph:headphones (music audio listening)\nph:speaker-low (music audio volume)\nph:speaker-hifi (music audio sound)\nph:speaker-high (music audio volume)\nph:speaker-none (music audio muted)\nph:speaker-slash (music audio muted)\nph:speaker-simple-x (music audio muted)\nph:speaker-simple-low (music audio volume)\nph:speaker-simple-high (music audio volume)\nph:speaker-simple-none (music audio muted)\nph:speaker-simple-slash (music audio muted)\nph:device-mobile-speaker (cellphone cellular)\nph:device-tablet-speaker (cellphone cellula"
+  },
+  {
+    "id": "toolu_01Scf26CcU46KQKLwP4d2W5x",
+    "name": "mcp__underpaint__write",
+    "input": "{\"path\": \"nocturne.up\", \"text\": \"// Nocturne: now playing. Colours come from the cover: rainy-window teal, one lamp-coral accent.\\ntokens\\n  bg #07141A\\n  surface #10222A\\n  raised #1D343D\\n  ink #F6EBDD\\n  muted #A3B4B8\\n  accent #F58E72\\n  track #FFFFFF2E\\n\\ncomponent IconButton icon=\\\"ph:heart\\\" label=\\\"Like\\\" size=24 color=$ink\\n  row root w=44 h=44 align=center justify=center role=button label=\\\"{label}\\\"\\n    icon glyph \\\"{icon}\\\" size={size} color={color}\\n\\nscreen NowPlaying w=393 h=852 fill=$bg responsive=375..430\\n  stack page w=fill h=fill\\n    free scene w=fill h=460 clip=true overlap=ok ignore=outside,overflow,clipped\\n      image cover \\\"lib:album-08\\\" x=-44 y=-22 w=482 h=482 fit=cover alt=\\\"Album cover: a cat asleep on a rainy night window sill, lit by a desk lamp\\\"\\n      rect dusk x=0 y=0 w=482 h=140 fill=linear(180,#07141AE6,#07141A99 55%,#07141A00)\\n      rect fade x=0 y=270 w=482 h=190 fill=linear(180,#07141A00,#07141A8C 45%,#07141AF2 85%,#07141A)\\n    col ui w=fill h=fill\\n      row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between\\n        text time \\\"12:24\\\" size=16 lh=20 weight=600 color=$ink\\n        row signals gap=8 align=center color=$ink\\n          icon cell \\\"ph:cell-signal-full-fill\\\" size=18\\n          icon wifi \\\"ph:wifi-high-fill\\\" size=18\\n          icon battery \\\"ph:battery-medium-fill\\\" size=24\\n      row header w=fill h=44 px=12 align=center justify=between\\n        IconButton close icon=\\\"ph:caret-down\\\" label=\\\"Close player\\\"\\n        text source \\\"Rainy Night Radio\\\" size=14 lh=20 weight=500 color=$ink\\n        IconButton more icon=\\\"ph:dots-three\\\" label=\\\"More options\\\"\\n      spacer\\n      col controls w=fill px=24\\n        row heading w=fill gap=12 align=center justify=between\\n          col names grow=1 gap=4\\n            text title \\\"Rain on the Sill\\\" font=\\\"Fraunces\\\" size=36 lh=44 weight=400 tracking=-0.7 color=$ink\\n            text artist \\\"Mika Orlo\\\" size=16 lh=24 color=$muted\\n          IconButto... (4246 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 887,
+    "result_head": "Wrote nocturne.up (65 lines, 1 screen).\nNowPlaying 393x852: 1 error, 2 warnings\n  D1 error syntax at NowPlaying/page/ui/controls/sleep (line 56): mt=24: unknown property `mt`: there is no margin: space siblings with gap= on the parent, inset them with pad= (or px, py, pt, pr, pb, pl) on the parent, or put a spacer or a fixed-size rect between them\n  D2 warning off-grid at NowPlaying/page/scene/cover (line 18): image cover uses y=-22, w=482, h=482 off the 4 px grid Fix: use y=-24 w=480 h=480\n  D3 warning off-grid at NowPlaying/page/ui/home (line 64): home uses h=34 off the 4 px grid Fix: use h="
+  },
+  {
+    "id": "toolu_01BDXSDJdQgiLQp1YGVJ4e9v",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"nocturne.up\", \"ops\": [{\"op\": \"set\", \"path\": \"NowPlaying/page/scene/cover\", \"props\": {\"x\": -44, \"y\": -24, \"w\": 480, \"h\": 480}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/scene/fade\", \"props\": {\"y\": 252, \"h\": 208, \"fill\": \"linear(180,#07141A00,#07141A8C 45%,#07141AF2 78%,#07141A 88%)\"}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/home\", \"props\": {\"h\": 32}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls\", \"props\": {\"px\": 12}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls/heading\", \"props\": {\"pl\": 12}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls/progress\", \"props\": {\"px\": 12, \"pt\": 4, \"pb\": 16, \"gap\": -12, \"overlap\": \"ok\"}}, {\"op\": \"replace\", \"find\": \"\\\"ph:dots-three\\\"\", \"with\": \"\\\"ph:dots-three-bold\\\"\"}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls/sleep\", \"props\": {\"mt\": null}}, {\"op\": \"replace\", \"find\": \"        // Sleep timer: one\", \"with\": \"        rect gap w=fill h=24\\n        // Sleep timer: one\"}, {\"op\": \"move\", \"path\": \"NowPlaying/page/ui/controls/sleep\", \"parent\": \"NowPlaying/page/ui\", \"index\": 4}, {\"op\": \"replace\", \"find\": \"col sleep w=fill pad=16\", \"with\": \"col sleep w=fill pad=16\"}], \"render\": false}",
+    "is_error": true,
+    "images": 0,
+    "result_chars": 87,
+    "result_head": "Nothing was changed. op 7 (replace): \"find\" must match exactly once, it matched 0 times"
+  },
+  {
+    "id": "toolu_01NYaYBMihbUeXJSGg3xTn7g",
+    "name": "mcp__underpaint__read",
+    "input": "{\"path\": \"nocturne.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 4494,
+    "result_head": "nocturne.up (65 lines), screens: NowPlaying 393x852\n   1  // Nocturne: now playing. Colours come from the cover: rainy-window teal, one lamp-coral accent.\n   2  tokens\n   3    bg #07141A\n   4    surface #10222A\n   5    raised #1D343D\n   6    ink #F6EBDD\n   7    muted #A3B4B8\n   8    accent #F58E72\n   9    track #FFFFFF2E\n  10  \n  11  component IconButton icon=ph:heart label=Like size=24 color=$ink\n  12    row root w=44 h=44 align=center justify=center role=button label={label}\n  13      icon glyph \"{icon}\" size={size} color={color}\n  14  \n  15  screen NowPlaying w=393 h=852 fill=$bg responsive"
+  },
+  {
+    "id": "toolu_01L3tsTJeMZEgjHhL45cbDEX",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"nocturne.up\", \"ops\": [{\"op\": \"set\", \"path\": \"NowPlaying/page/scene/cover\", \"props\": {\"x\": -44, \"y\": -24, \"w\": 480, \"h\": 480}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/scene/fade\", \"props\": {\"y\": 252, \"h\": 208, \"fill\": \"linear(180,#07141A00,#07141A8C 45%,#07141AF2 78%,#07141A 88%)\"}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/home\", \"props\": {\"h\": 32}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls\", \"props\": {\"px\": 12}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls/heading\", \"props\": {\"pl\": 12}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/controls/progress\", \"props\": {\"px\": 12, \"pt\": 4, \"pb\": 16, \"gap\": -12, \"overlap\": \"ok\"}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/ui/header/more\", \"props\": {\"icon\": \"ph:dots-three-bold\"}}, {\"op\": \"delete\", \"path\": \"NowPlaying/page/ui/controls/sleep\"}, {\"op\": \"insert\", \"parent\": \"NowPlaying/page/ui/controls\", \"source\": \"col timer w=fill px=12 pt=24\\n  // Sleep timer: one wedge per remaining song, falling to silence at 12:45.\\n  col sleep w=fill pad=16 gap=12 radius=24 fill=$surface\\n    row plan w=fill gap=12 align=center\\n      col words grow=1 gap=4\\n        text when \\\"Fading out at 12:45\\\" size=16 lh=20 weight=600 color=$ink\\n        text after \\\"4 more songs, then quiet\\\" size=14 lh=20 color=$muted\\n      row extend h=44 px=16 radius=full fill=$raised align=center justify=center role=button label=\\\"Add 15 minutes to the sleep timer\\\"\\n        text label \\\"+15 min\\\" size=14 lh=20 weight=600 color=$ink\\n    path ramp w=fill h=28 vw=313 vh=28 d=\\\"M0 0 L41 3.4 L41 28 L0 28 Z M45 3.7 L110 9.1 L110 28 L45 28 Z M114 9.5 L173 14.4 L173 28 L114 28 Z M177 14.7 L248 20.6 L248 28 L177 28 Z M252 20.9 L313 26 L313 28 L252 28 Z\\\" fill=\\\"linear(90,$accent,#F58E7266 45%,#F58E722E)\\\"\"}]}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 1166,
+    "result_head": "Patched nocturne.up:\n  set: changed NowPlaying/page/scene/cover\n  set: changed NowPlaying/page/scene/fade\n  set: changed NowPlaying/page/ui/home\n  set: changed NowPlaying/page/ui/controls\n  set: changed NowPlaying/page/ui/controls/heading\n  set: changed NowPlaying/page/ui/controls/progress\n  set: changed NowPlaying/page/ui/header/more\n  delete: changed NowPlaying/page/ui/controls; removed 8 node(s)\n  insert: changed NowPlaying/page/ui/controls; added NowPlaying/page/ui/controls/timer\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: mt=24: unknown property `mt`: there is"
+  },
+  {
+    "id": "toolu_011HCdCXvVckfWrWykQC25ac",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"nocturne.up\", \"screen\": \"NowPlaying\", \"out\": \"nocturne.png\", \"scale\": 3}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 408,
+    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (1179x2556 px, no defect boxes) to nocturne.png.\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797959025991-wbeeaf.png]"
+  },
+  {
+    "id": "toolu_01VbRrq2Mo73PMCnrqkFvj6r",
+    "name": "mcp__underpaint__canvas",
+    "input": "{\"path\": \"nocturne.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 206,
+    "result_head": "The editor is already running: http://127.0.0.1:50492/?file=nocturne.up\nOpen this URL in a browser to see and edit the file live. The server keeps running and stops by itself after 2 hours without visitors."
+  }
+]

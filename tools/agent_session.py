@@ -57,8 +57,34 @@ def find_claude(arg):
     return Path(w).resolve()
 
 
+GUARD_RULES = [
+    "the only MCP server is underpaint",
+    "every tool is mcp__underpaint__*",
+    "every plugin is named cc-plugin-*",
+]
+
+
+def guard(init):
+    if not init:
+        return ["no init event"]
+    bad = []
+    for sv in init.get("mcp_servers") or []:
+        n = sv.get("name") if isinstance(sv, dict) else sv
+        if n != "underpaint":
+            bad.append(f"MCP server {n}")
+    for t in init.get("tools") or []:
+        if not str(t).startswith("mcp__underpaint__"):
+            bad.append(f"tool {t}")
+    for pl in init.get("plugins") or []:
+        n = pl.get("name") if isinstance(pl, dict) else pl
+        if not str(n).startswith("cc-plugin-"):
+            bad.append(f"plugin {n}")
+    return bad
+
+
 def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
     t0 = time.time()
+    checked = {"seen": False, "violations": []}
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
     err_lines = []
 
@@ -76,13 +102,25 @@ def run_claude(cmd, cwd, env, timeout, transcript_path, timing_path):
             tf.write(line)
             tf.flush()
             tm.write(f"{i}\t{time.time() - t0:.3f}\n")
+            if not checked["seen"] and '"init"' in line:
+                try:
+                    ev = json.loads(line)
+                except json.JSONDecodeError:
+                    ev = {}
+                if ev.get("type") == "system" and ev.get("subtype") == "init":
+                    checked["seen"] = True
+                    checked["violations"] = guard(ev)
+                    if checked["violations"]:
+                        proc.kill()
     proc.wait()
     if killer.is_alive():
         killer.cancel()
     else:
         timed_out = True
     th.join(timeout=5)
-    return proc.returncode, time.time() - t0, "".join(err_lines), timed_out
+    if not checked["seen"]:
+        checked["violations"] = guard(None)
+    return proc.returncode, time.time() - t0, "".join(err_lines), timed_out, checked["violations"]
 
 
 def load_events(path):
@@ -362,7 +400,7 @@ def main():
             env.pop(k, None)
     env["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1"
     started = datetime.datetime.now(datetime.timezone.utc).isoformat()
-    code, wall, stderr, timed_out = run_claude(cmd, work, env, a.timeout_min * 60, out_dir / "transcript.jsonl", out_dir / "timing.tsv")
+    code, wall, stderr, timed_out, violations = run_claude(cmd, work, env, a.timeout_min * 60, out_dir / "transcript.jsonl", out_dir / "timing.tsv")
     (out_dir / "stderr.txt").write_text(stderr)
     events = load_events(out_dir / "transcript.jsonl")
     stats, md, seen_names = analyse(events, out_dir / "seen")
@@ -370,7 +408,7 @@ def main():
     produced = render_outputs(binary, work, out_dir)
     servers = stop_servers(base, binary)
     sid = stats["result"].get("session_id") or next((e.get("session_id") for e in events if e.get("session_id")), None)
-    if sid and code == 0:
+    if sid and code == 0 and not violations:
         state_file.write_text(json.dumps({"session_id": sid, "last_screen": a.screen, "screens": state.get("screens", []) + [a.screen] if a.follow_up else [a.screen]}, indent=2))
     version = subprocess.run([str(binary), "version"], capture_output=True, text=True).stdout.strip()
     meta = {
@@ -382,6 +420,7 @@ def main():
         "wall_s": round(wall, 1),
         "exit_code": code,
         "timed_out": timed_out,
+        "guard": {"ok": not violations, "rules": GUARD_RULES, "violations": violations, "on_violation": "the run is stopped when the init event arrives and counts as failed"},
         "follow_up": bool(a.follow_up),
         "resumed_session": resume_id,
         "setup": {
@@ -421,6 +460,9 @@ def main():
         "",
     ]
     (out_dir / "transcript.md").write_text("\n".join(head) + md)
+    if violations:
+        print(json.dumps({"session": str(out_dir), "failed": "guard", "violations": violations}, indent=2))
+        sys.exit(3)
     print(json.dumps({"session": str(out_dir), "wall_s": round(wall, 1), "turns": r.get("num_turns"), "tool_calls": stats["tool_calls"], "tool_counts": stats["tool_counts"], "tool_errors": stats["tool_errors"], "cost_usd": r.get("total_cost_usd"), "exit": code, "timed_out": timed_out, "outputs": produced}, indent=2))
 
 
