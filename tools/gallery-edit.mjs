@@ -65,9 +65,10 @@ try {
   const focusScreen = async (screen) => {
     await page.evaluate((screen) => {
       const { store } = window.__up;
-      const f = store.tree.value.nodes.find((x) => x.path === screen);
+      const f = store.tree.value.nodes.find((x) => x.path === screen && !x.sub);
+      const r = { x: f.m[4], y: f.m[5], w: f.w, h: f.h };
       store.select([]);
-      store.zoomTo({ x: f.m[4], y: f.m[5], w: f.w, h: f.h }, { padding: 48, animate: false, maxZoom: 1 });
+      store.zoomTo(r, { padding: 48, animate: false, maxZoom: 1 });
     }, screen);
     await settle(400);
   };
@@ -99,7 +100,7 @@ try {
     const dir = resolve(e.out);
     mkdirSync(dir, { recursive: true });
     render(e.screen, join(dir, 'before.png'));
-    await focusScreen(e.screen);
+    await focusScreen(e.focus ?? e.screen);
     const before = readFileSync(docPath, 'utf8');
     const t0 = Date.now();
     if (e.type === 'text') {

@@ -1,0 +1,13 @@
+{
+  "screen": "Desktop",
+  "type": "color",
+  "path": "Desktop/pricing/plans/team/cost/price",
+  "value": "$open",
+  "ms": 3728,
+  "removed": [
+    "          text price \"€6\" style=display size=64 lh=72 tracking=-2.4"
+  ],
+  "added": [
+    "          text price \"€6\" style=display size=64 lh=72 tracking=-2.4 color=$open"
+  ]
+}

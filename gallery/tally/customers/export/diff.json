@@ -1,0 +1,8 @@
+{
+  "html": 0.33,
+  "react": 0.64,
+  "react_errors": [
+    "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+  ],
+  "react-vs-html": 0.31
+}

@@ -1,0 +1,21 @@
+{
+  "screen": "Desktop",
+  "type": "reorder",
+  "path": "Desktop/features/pair/focus",
+  "after": "Desktop/features/pair/morning",
+  "ms": 2435,
+  "removed": [
+    "      col morning w=648 gap=28",
+    "        col note w=648 h=240 pad=36 radius=12 fill=$slate justify=between",
+    "          text when \"Thursday, 8:30\" style=small",
+    "          text summary \"Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00.\" w=fill font=Manrope size=24 lh=32 weight=500 tracking=-0.4 color=$chalk",
+    "        Feature \"One note in the morning\" body=\"Changes wait for a single summary before the day starts, so your phone stays quiet while you work.\""
+  ],
+  "added": [
+    "      col morning w=648 gap=28",
+    "        col note w=648 h=240 pad=36 radius=12 fill=$slate justify=between",
+    "          text when \"Thursday, 8:30\" style=small",
+    "          text summary \"Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00.\" w=fill font=Manrope size=24 lh=32 weight=500 tracking=-0.4 color=$chalk",
+    "        Feature \"One note in the morning\" body=\"Changes wait for a single summary before the day starts, so your phone stays quiet while you work.\""
+  ]
+}

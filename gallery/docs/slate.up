@@ -52,6 +52,12 @@ component Feature title=Title body=Body
     text title "{title}" w=fill font=Manrope size=28 lh=36 weight=600 tracking=-0.8 color=$ink
     text body "{body}" w=fill maxw=480 style=lead color=$stone
 
+component PlanButton label=Start kind=main|quiet
+  row root w=216 h=56 radius=8 fill=$open align=center justify=center role=button
+    text label "{label}" style=ui color=$ink
+  when kind=quiet
+    root.fill=transparent root.stroke=1,#7D8D95 label.color=$chalk
+
 component Busy
   rect root w=56 h=44 radius=6 fill=$block
 
@@ -66,7 +72,7 @@ screen Desktop w=1440 h=hug fill=$slate x=0 y=0
     text headline "Your team’s day,\nwith room left in it." x=44 y=132 style=display size=96 lh=100 tracking=-4
     text sub "Slate puts everyone’s calendar on one page. Find the time you share, and leave the rest of the day alone." x=960 y=148 w=400 style=lead
     row cta x=960 y=268 w=216 h=56 radius=8 fill=$open align=center justify=center role=button
-      text label "Start a team calendar" style=ui color=$ink
+      text label "Try Slate free" style=ui color=$ink
     row sample x=1200 y=268 w=160 h=56 align=center role=link
       text label "See a sample day" style=ui underline=true
     free day x=48 y=400 w=1344 h=460
@@ -126,6 +132,11 @@ screen Desktop w=1440 h=hug fill=$slate x=0 y=0
         Day "Thu 14" top=240 len=72 time="14:00 – 15:30"
         Day "Fri 15" top=0 len=96 time="9:00 – 11:00"
     row pair w=fill gap=48
+      col morning w=648 gap=28
+        col note w=648 h=240 pad=36 radius=12 fill=$slate justify=between
+          text when "Thursday, 8:30" style=small
+          text summary "Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00." w=fill font=Manrope size=24 lh=32 weight=500 tracking=-0.4 color=$chalk
+        Feature "One note in the morning" body="Changes wait for a single summary before the day starts, so your phone stays quiet while you work."
       col focus w=648 gap=28
         free plan w=648 h=240 radius=12 fill=$mist
           text h11 "11:00" x=36 y=24 style=small color=$stone
@@ -137,11 +148,35 @@ screen Desktop w=1440 h=hug fill=$slate x=0 y=0
           Slot pairing "Pairing" time="13:00 – 14:00" x=324 y=144 fill=#C5D0CE w=140
           Slot moved "Vendor demo" time="14:00 – 15:00" x=468 y=144 fill=$open w=144
         Feature "Focus time stays put" body="Block out two hours and they hold. A meeting that lands on top is offered the next time everyone has free."
-      col morning w=648 gap=28
-        col note w=648 h=240 pad=36 radius=12 fill=$slate justify=between
-          text when "Thursday, 8:30" style=small
-          text summary "Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00." w=fill font=Manrope size=24 lh=32 weight=500 tracking=-0.4 color=$chalk
-        Feature "One note in the morning" body="Changes wait for a single summary before the day starts, so your phone stays quiet while you work."
+  col pricing w=1440 px=48 pt=120 pb=120 gap=72 fill=$slate
+    col intro w=fill gap=20
+      text heading "Free for small teams.\n€6 a person for bigger ones." style=display size=64 lh=72 tracking=-2.4
+      text example "A team of 12 pays €72 a month." style=lead
+    col plans w=fill gap=0
+      row free w=fill py=40 align=start sides=top stroke=1,#5A6970
+        col name w=192 gap=4
+          text title "Free" font=Manrope size=28 lh=36 weight=600 tracking=-0.8 color=$chalk
+          text who "Up to 5 people" style=ui weight=500 color=$dust
+        col cost w=384 gap=4
+          text price "€0" style=display size=64 lh=72 tracking=-2.4
+          text unit "for as long as you like" style=ui weight=500 color=$dust
+        col includes w=552 gap=8
+          text a "Everyone’s day and week on one page" style=lead color=$chalk
+          text b "Shared openings and protected focus time" style=lead color=$chalk
+          text c "One note in the morning" style=lead color=$chalk
+        PlanButton start "Start for free" kind=quiet
+      row team w=fill py=40 align=start pb=0 sides=top stroke=1,#5A6970
+        col name w=192 gap=4
+          text title "Team" font=Manrope size=28 lh=36 weight=600 tracking=-0.8 color=$chalk
+          text who "6 people or more" style=ui weight=500 color=$dust
+        col cost w=384 gap=4
+          text price "€6" style=display size=64 lh=72 tracking=-2.4 color=$open
+          text unit "per person, per month" style=ui weight=500 color=$dust
+        col includes w=552 gap=8
+          text a "Everything in Free" style=lead color=$chalk
+          text b "Several teams side by side" style=lead color=$chalk
+          text c "Openings shared outside your team" style=lead color=$chalk
+        PlanButton start "Start a team calendar"
 
 screen Phone w=390 h=hug fill=$slate ignore=safe-area,off-grid x=1520 y=0
   free page w=390 h=844
@@ -206,3 +241,34 @@ screen Phone w=390 h=hug fill=$slate ignore=safe-area,off-grid x=1520 y=0
       col note w=fill pad=24 gap=24 radius=12 fill=$slate
         text when "Thursday, 8:30" style=small
         text summary "Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00." w=fill font=Manrope size=18 lh=28 weight=500 color=$chalk
+  col pricing w=390 px=20 pt=72 pb=72 gap=40 fill=$slate
+    col intro w=fill gap=16
+      text heading "Free for small teams. €6 a person for bigger ones." w=fill style=display size=40 lh=44 tracking=-1.4
+      text example "A team of 12 pays €72 a month." w=fill style=lead size=16 lh=24
+    col plans w=fill gap=0
+      col free w=fill py=32 gap=24 sides=top stroke=1,#5A6970
+        row head w=fill justify=between align=start
+          col name gap=4
+            text title "Free" font=Manrope size=24 lh=32 weight=600 tracking=-0.8 color=$chalk
+            text who "Up to 5 people" style=ui weight=500 color=$dust
+          col cost gap=4 align=end
+            text price "€0" style=display size=40 lh=44 tracking=-1.4
+            text unit "for as long as you like" style=small
+        col includes w=fill gap=8
+          text a "Everyone’s day and week on one page" w=fill style=lead size=16 lh=24 color=$chalk
+          text b "Shared openings and protected focus time" w=fill style=lead size=16 lh=24 color=$chalk
+          text c "One note in the morning" w=fill style=lead size=16 lh=24 color=$chalk
+        PlanButton start "Start for free" kind=quiet w=fill h=52
+      col team w=fill pt=32 gap=24 sides=top stroke=1,#5A6970
+        row head w=fill justify=between align=start
+          col name gap=4
+            text title "Team" font=Manrope size=24 lh=32 weight=600 tracking=-0.8 color=$chalk
+            text who "6 people or more" style=ui weight=500 color=$dust
+          col cost gap=4 align=end
+            text price "€6" style=display size=40 lh=44 tracking=-1.4
+            text unit "per person, per month" style=small
+        col includes w=fill gap=8
+          text a "Everything in Free" w=fill style=lead size=16 lh=24 color=$chalk
+          text b "Several teams side by side" w=fill style=lead size=16 lh=24 color=$chalk
+          text c "Openings shared outside your team" w=fill style=lead size=16 lh=24 color=$chalk
+        PlanButton start "Start a team calendar" w=fill h=52

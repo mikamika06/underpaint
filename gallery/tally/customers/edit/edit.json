@@ -1,0 +1,13 @@
+{
+  "screen": "Customers",
+  "type": "text",
+  "path": "Customers/app/main/header/export/label",
+  "value": "Download CSV",
+  "ms": 6568,
+  "removed": [
+    "          text label \"Export CSV\" style=strong color=#FFFFFF"
+  ],
+  "added": [
+    "          text label \"Download CSV\" style=strong color=#FFFFFF"
+  ]
+}

@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 REPO = Path(__file__).resolve().parent.parent
 PRODUCTS = [
@@ -116,6 +116,33 @@ def images(it):
             webp(p, edit / f"{name}.webp", 786 if name != "editor" else 1440)
     if (edit / "edit.json").exists():
         it["edit"] = json.loads((edit / "edit.json").read_text())
+        a = Image.open(edit / "before.png").convert("RGB")
+        b = Image.open(edit / "after.png").convert("RGB")
+        if a.size == b.size:
+            r, g, bl = ImageChops.difference(a, b).split()
+            m = ImageChops.lighter(ImageChops.lighter(r, g), bl).point(lambda v: 255 if v > 25 else 0)
+            it["edit"]["pixels_changed"] = round(100 * m.histogram()[255] / (a.size[0] * a.size[1]), 2)
+
+
+def checks(binary, it):
+    if not it["doc"]:
+        return
+    r = sh([str(binary), "check", str(it["doc"]), "--json"])
+    try:
+        v = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        return
+    for sc in v if isinstance(v, list) else [v]:
+        if sc.get("screen") != it["frame"]:
+            continue
+        it["check"] = {"errors": sc["errors"], "warnings": sc["warnings"]}
+        lines = [f"{d.get('severity', '')} {d.get('check', '')} {d.get('path', '')}: {d.get('message', '')}" for d in sc.get("defects", [])]
+        f = it["dir"] / "check.txt"
+        if lines:
+            f.write_text(f"underpaint check on the document as the agent left it, screen {it['frame']}\n\n" + "\n".join(lines) + "\n")
+            it["check_file"] = f
+        elif f.exists():
+            f.unlink()
 
 
 def relative_dist(dist):
@@ -205,7 +232,8 @@ def edit_line(e):
         detail = f"to {e['value']}"
     else:
         detail = f"after {e['after'].split('/')[-1]}"
-    return f"{kind} on {what} {detail}"
+    px = f", {e['pixels_changed']:.2f}% of pixels changed" if "pixels_changed" in e else ""
+    return f"{kind} on {what} {detail}{px}"
 
 
 def page(gallery, data, notes):
@@ -234,6 +262,12 @@ def page(gallery, data, notes):
                 parts = [f"{t} {dd[t]:.1f}%" for t in ("react", "html") if t in dd]
                 if parts:
                     facts.append("Export vs canvas, pixels that differ: " + ", ".join(parts))
+            ck = it.get("check")
+            if ck:
+                txt = f"Checker on the agent's document: {ck['errors']} errors, {ck['warnings']} warnings"
+                if it.get("check_file"):
+                    txt += f' (<a href="{esc(rel(it["check_file"], gallery))}">list</a>)'
+                facts.append(txt)
             note = notes.get(f"{p['key']}/{it['key']}")
             if note:
                 facts.append(esc(note))
@@ -310,6 +344,7 @@ def main():
     for p in data:
         for it in p["items"]:
             images(it)
+            checks(Path(a.bin), it)
     if a.pixeldiff:
         exports(gallery, data, Path(a.pixeldiff))
     for p in data:
@@ -327,7 +362,7 @@ def main():
     for p in data:
         for it in p["items"]:
             diff = it["dir"] / "export" / "diff.json"
-            summary.append({"product": p["key"], "screen": it["key"], "frame": it["frame"], "wall_s": it["wall_s"], "turns": it["turns"], "tool_calls": it["tool_calls"], "tool_errors": it["tool_errors"], "attempts": it["attempts"], "cost_usd": round(it["cost"], 2) if it["cost"] else None, "edit": edit_line(it.get("edit")), "export_diff": json.loads(diff.read_text()) if diff.exists() else None})
+            summary.append({"product": p["key"], "screen": it["key"], "frame": it["frame"], "wall_s": it["wall_s"], "turns": it["turns"], "tool_calls": it["tool_calls"], "tool_errors": it["tool_errors"], "attempts": it["attempts"], "cost_usd": round(it["cost"], 2) if it["cost"] else None, "check": it.get("check"), "edit": edit_line(it.get("edit")), "export_diff": json.loads(diff.read_text()) if diff.exists() else None})
     (gallery / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
     print(json.dumps(summary, indent=1, ensure_ascii=False))
 

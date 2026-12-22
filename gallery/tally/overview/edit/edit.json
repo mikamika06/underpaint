@@ -1,0 +1,13 @@
+{
+  "screen": "Overview",
+  "type": "reorder",
+  "path": "Overview/app/main/kpis/Kpi[1]",
+  "after": "Overview/app/main/kpis/Kpi[2]",
+  "ms": 2496,
+  "removed": [
+    "        Kpi \"Annual run rate\" value=$5.19M was=\"$4.95M in November\""
+  ],
+  "added": [
+    "        Kpi \"Annual run rate\" value=$5.19M was=\"$4.95M in November\""
+  ]
+}

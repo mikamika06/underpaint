@@ -1,0 +1,906 @@
+.billing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 auto;
+  width: 1440px;
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
+.app {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px 12px;
+  width: 224px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  align-self: stretch;
+}
+
+.mark {
+  width: 24px;
+  height: 24px;
+}
+
+.name {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--color-ink);
+  letter-spacing: -0.7px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.nav-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  align-self: stretch;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.glyph {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-nav-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.sidebar-spacer {
+  flex: 1 1 0px;
+  min-height: 0;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.foot-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  align-self: stretch;
+  height: 36px;
+  border-radius: 8px;
+}
+
+.foot-nav-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.nav-2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  align-self: stretch;
+  height: 36px;
+  background: var(--color-hover);
+  border-radius: 8px;
+}
+
+.nav-2-glyph {
+  width: 18px;
+  height: 18px;
+  color: var(--color-accent);
+}
+
+.nav-2-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 12px 0;
+  align-self: stretch;
+}
+
+.avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.person {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.org {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 32px 32px 8px;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  height: 40px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--color-ink);
+  letter-spacing: -0.5px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.tabs {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.tab-name {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.count {
+  flex-shrink: 0;
+  display: none;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.name-2 {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.tab-count {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.tabs-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  background: var(--color-hover);
+  border-radius: 8px;
+}
+
+.tabs-tab-name {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.body {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px;
+  align-self: stretch;
+  background: var(--color-surface);
+  border-radius: 12px;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.usage-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+  letter-spacing: -0.1px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.tracked {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.value {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 48px;
+  color: var(--color-ink);
+  letter-spacing: -1.6px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.of {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.note {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.tiers {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.tier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 256px;
+}
+
+.track {
+  display: flex;
+  align-items: flex-start;
+  align-self: stretch;
+  height: 12px;
+  overflow: hidden;
+  background: var(--color-hover);
+  border-radius: 4px;
+}
+
+.bar {
+  flex: 1 1 0px;
+  height: 12px;
+  min-width: 0;
+  background: var(--color-accent);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.words-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.price {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.limit {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.tiers-tier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 108px;
+}
+
+.track-bar {
+  width: 54.9%;
+  height: 12px;
+  background: var(--color-accent);
+}
+
+.name-3 {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-accent);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.tier-2 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 364px;
+}
+
+.bar-2 {
+  width: 0%;
+  height: 12px;
+  background: var(--color-accent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+}
+
+.change {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 40px;
+  background: #1F7A5A;
+  border-radius: 8px;
+}
+
+.label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #FFFFFF;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.yearly {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 40px;
+  background: var(--color-bg);
+  border-radius: 8px;
+}
+
+.yearly-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.actions-spacer {
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.cancel {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+
+.cancel-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.invoices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  align-self: stretch;
+  background: var(--color-surface);
+  border-radius: 12px;
+}
+
+.invoices-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+  letter-spacing: -0.1px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.invoice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  align-self: stretch;
+  height: 48px;
+}
+
+.invoice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0 solid var(--color-line);
+  border-top-width: 1px;
+  pointer-events: none;
+}
+
+.date {
+  width: 112px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.item {
+  flex: 1 1 0px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 80px;
+}
+
+.state-glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.status {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.amount {
+  width: 80px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  text-align: right;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.get {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.get-glyph {
+  width: 16px;
+  height: 16px;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  width: 376px;
+}
+
+.next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  align-self: stretch;
+  background: var(--color-surface);
+  border-radius: 12px;
+}
+
+.next-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+  letter-spacing: -0.1px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  align-self: stretch;
+}
+
+.l1 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.l1-item {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.cost {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.l2 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.l2-item {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.line {
+  align-self: stretch;
+  height: 1px;
+  background: var(--color-line);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.total-item {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.total-cost {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--color-ink);
+  letter-spacing: -0.5px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.payment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  align-self: stretch;
+  background: var(--color-surface);
+  border-radius: 12px;
+}
+
+.payment-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+  letter-spacing: -0.1px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+}
+
+.card-glyph {
+  width: 20px;
+  height: 20px;
+}
+
+.card-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.card-words-name {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.exp {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.update {
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  height: 40px;
+  background: var(--color-bg);
+  border-radius: 8px;
+}
+
+.update-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+  flex: 1 1 0px;
+  align-self: stretch;
+  min-height: 0;
+  background: var(--color-surface);
+  border-radius: 12px;
+}
+
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.intro-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-ink);
+  letter-spacing: -0.1px;
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.edit {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.edit-label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-accent);
+  white-space: pre;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
+.pairs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.pair {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  align-self: stretch;
+}
+
+.pair-label {
+  width: 112px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.pair-value {
+  flex: 1 1 0px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-ink);
+  white-space: pre-wrap;
+  font-family: "Geist","Inter","Noto Sans Symbols 2",sans-serif;
+  font-feature-settings: "tnum";
+}
+
