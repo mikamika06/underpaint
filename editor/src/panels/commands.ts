@@ -3,11 +3,12 @@ import type { Op } from '../state/types';
 import { registerPaletteSource, matchShortcut, isTypingTarget, toast, type PaletteItem, type IconName } from '../ui';
 import { toggleTheme } from '../theme/theme';
 import { kindIcon, components, colorTokens, modes, rightTab, leftTab, showLeft, showRight, targets } from './model';
-import { labelOf, toggleHidden, toggleLocked, revealSelection } from './LeftPanel';
+import { labelOf, toggleHidden, toggleLocked, revealSelection, renameRequest } from './LeftPanel';
 import { openExport } from './ExportDialog';
+import { runAllChecks } from './ChecksPanel';
 import { addPage } from './PagesSection';
 import { runCode, exportTargetNode } from './actions';
-import { removeAutoLayoutOps, directionOps } from './design/Layout';
+import { removeAutoLayoutOps, applyDirection } from './design/Layout';
 import { isContainer, layoutDir } from './design/context';
 
 const ICON_BY_GROUP: Record<string, IconName> = { Edit: 'pencil', Layer: 'layers', View: 'scan', Tools: 'mouse-pointer-2', Insert: 'plus', Panels: 'panel-left', File: 'file' };
@@ -64,15 +65,22 @@ function panelActions(): void {
     leftTab.value = 'layers';
     showLeft.value = true;
   });
-  A('toggle-theme', 'Switch the editor between light and dark', 'shift+mod+l', toggleTheme);
+  A('toggle-theme', 'Switch the editor between light and dark', undefined, toggleTheme);
+  A('rename-layer', 'Rename layer', 'mod+r', () => {
+    const s = store.selection.value[store.selection.value.length - 1];
+    if (!s || s.sub) return;
+    leftTab.value = 'layers';
+    showLeft.value = true;
+    renameRequest.value = keyOf(s);
+  }, () => store.selection.value.length > 0 && !store.selection.value[store.selection.value.length - 1].sub);
   A('add-page', 'Add page', undefined, addPage);
   A('hide-selection', 'Show or hide the selection', 'shift+mod+h', () => toggleHidden(store.selection.value), hasSel);
-  A('lock-selection', 'Lock or unlock the selection', 'shift+alt+l', () => toggleLocked(store.selection.value), onlyNodes);
+  A('lock-selection', 'Lock or unlock the selection', 'shift+mod+l', () => toggleLocked(store.selection.value), onlyNodes);
   A('remove-auto-layout', 'Remove auto layout', 'alt+shift+a', () => store.apply(removeAutoLayoutOps(targets.value)), () => targets.value.some((t) => isContainer(t) && layoutDir(t) !== 'none'));
-  A('layout-row', 'Horizontal auto layout', undefined, () => store.apply(directionOps(targets.value, 'row')), () => targets.value.some(isContainer));
-  A('layout-col', 'Vertical auto layout', undefined, () => store.apply(directionOps(targets.value, 'col')), () => targets.value.some(isContainer));
+  A('layout-row', 'Horizontal auto layout', undefined, () => applyDirection(targets.value, 'row'), () => targets.value.some(isContainer));
+  A('layout-col', 'Vertical auto layout', undefined, () => applyDirection(targets.value, 'col'), () => targets.value.some(isContainer));
   A('run-checks', 'Run checks', undefined, () => {
-    const d = store.runChecks();
+    const d = runAllChecks();
     toast(d.length ? `${d.length} issues found` : 'All checks pass', { kind: d.length ? 'info' : 'success' });
   });
   A('reveal-layer', 'Reveal the selection in the layers panel', undefined, () => {

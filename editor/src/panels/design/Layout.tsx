@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { store } from '../../state/store';
-import type { Op } from '../../state/types';
+import type { Op, AstNode } from '../../state/types';
+import { findAst, printNode } from '../../state/print';
 import { Section, Row, Button, Segmented, Checkbox, AlignGrid, Icon, Select, NumberField, type AxisAlign, type MenuItem, type Phase } from '../../ui';
-import { common, commonProp, propOf, setProps, fmt, num, type Target } from '../model';
+import { common, commonProp, propOf, setProps, fmt, num, docJson, type Target } from '../model';
 import { PropNumber, openMenu } from './fields';
 import { parsePad, padProps, type Pad } from '../format';
 import { isTop, positionable, inAutoLayout, relXY, rotationOf, layoutDir, isContainer, parentDir, isAbs, kindOf, TEXTY } from './context';
@@ -130,8 +131,9 @@ export function PositionSection({ list }: { list: Target[] }) {
       </Row>
       <Row>
         <PropNumber list={list} k="rotate" icon="rotate-cw" tip="Rotation" suffix="°" precision={1} fallback={rotationOf} write={(v) => ({ rotate: Math.abs(v % 360) < 0.01 ? null : fmt(((v % 360) + 540) % 360 - 180) })} />
-        <Button icon="flip-horizontal" tip="Rotate 90°" onClick={() => setProps(list, (t) => ({ rotate: fmt((((rotationOf(t) + 90) % 360) + 540) % 360 - 180) || null }))} />
-        <span class="up-row-spacer" />
+        <span class="up-half">
+          <Button icon="rotate-cw" tip="Rotate 90° clockwise" onClick={() => setProps(list, (t) => ({ rotate: fmt((((rotationOf(t) + 90) % 360) + 540) % 360 - 180) || null }))} />
+        </span>
       </Row>
       {inFlow && !canMove && <p class="up-note">Placed by auto layout. Use absolute position to move it freely.</p>}
       {freeParent && anyChild && <Constraints list={list} />}
@@ -256,7 +258,6 @@ const DIRS = [
   { value: 'col', icon: 'arrow-down' as const, tip: 'Vertical layout', kbd: 'shift+v' },
   { value: 'row', icon: 'arrow-right' as const, tip: 'Horizontal layout', kbd: 'shift+h' },
   { value: 'wrap', icon: 'wrap-text' as const, tip: 'Wrap' },
-  { value: 'grid', icon: 'layout-grid' as const, tip: 'Grid' },
   { value: 'stack', icon: 'layers-2' as const, tip: 'Stack (children on top of each other)' },
 ];
 
@@ -266,22 +267,54 @@ function dirOf(t: Target): string {
   return d;
 }
 
+function rebuildOps(id: number, edit: (a: AstNode) => void): Op[] {
+  const root = docJson.value;
+  const a = findAst(root, id);
+  const pn = store.parentOf({ id, sub: null });
+  if (!a || !pn || pn.sub) return [];
+  const parent = pn.id;
+  const pa = findAst(root, parent);
+  const index = pa?.children?.findIndex((c) => (c as AstNode & { id?: number }).id === id) ?? -1;
+  if (index < 0) return [];
+  const next = JSON.parse(JSON.stringify(a)) as AstNode;
+  edit(next);
+  return [{ op: 'delete', id }, { op: 'insert', parent, index, source: printNode(next) }];
+}
+
+function setPair(a: AstNode, key: string, value: string | null) {
+  const props = (a.props ?? []).filter(([k]) => k !== key);
+  if (value != null) props.push([key, value]);
+  a.props = props;
+}
+
 export function directionOps(list: Target[], dir: string): Op[] {
   const ops: Op[] = [];
   for (const t of list) {
     if (t.ref.sub) continue;
     const kind = kindOf(t);
     const base = dir === 'wrap' ? 'row' : dir;
-    const props: Record<string, string | null> = { wrap: dir === 'wrap' ? 'true' : null };
+    const wrap = dir === 'wrap' ? 'true' : null;
     if (kind === 'screen' || kind === 'frame') {
-      props.layout = base === 'col' && kind === 'screen' ? null : base;
-      ops.push({ op: 'set', id: t.ref.id, props });
+      ops.push({ op: 'set', id: t.ref.id, props: { dir: base === 'col' ? null : base, wrap } });
+    } else if (kind === base) {
+      ops.push({ op: 'set', id: t.ref.id, props: { wrap } });
     } else {
-      if (propOf(t, 'layout') != null) props.layout = null;
-      ops.push({ op: 'set', id: t.ref.id, kind: base, props } as Op);
+      ops.push(
+        ...rebuildOps(t.ref.id, (a) => {
+          a.kind = base;
+          setPair(a, 'wrap', wrap);
+        }),
+      );
     }
   }
   return ops;
+}
+
+export function applyDirection(list: Target[], dir: string) {
+  const ops = directionOps(list, dir);
+  if (!ops.length) return;
+  const rebuilt = ops.some((o) => o.op === 'delete');
+  store.apply(ops, rebuilt ? { select: 'inserted' } : {});
 }
 
 export function removeAutoLayoutOps(list: Target[]): Op[] {
@@ -289,15 +322,40 @@ export function removeAutoLayoutOps(list: Target[]): Op[] {
   for (const t of list) {
     if (t.ref.sub) continue;
     const kind = kindOf(t);
-    const props: Record<string, string | null> = { wrap: null, gap: null, justify: null, align: null };
+    const pos = new Map<number, [number, number, number, number]>();
     for (const c of store.childrenOf(t.ref)) {
       if (c.sub) continue;
-      const x = c.m[4] - (t.rn?.m[4] ?? 0);
-      const y = c.m[5] - (t.rn?.m[5] ?? 0);
-      ops.push({ op: 'set', id: c.id, props: { x: fmt(x), y: fmt(y), w: fmt(c.w), h: fmt(c.h) } });
+      pos.set(c.id, [c.m[4] - (t.rn?.m[4] ?? 0), c.m[5] - (t.rn?.m[5] ?? 0), c.w, c.h]);
     }
-    if (kind === 'screen' || kind === 'frame') ops.unshift({ op: 'set', id: t.ref.id, props: { ...props, layout: 'none' } });
-    else ops.unshift({ op: 'set', id: t.ref.id, kind: 'free', props: { ...props, layout: null } } as Op);
+    const place = (a: AstNode) => {
+      for (const k of ['wrap', 'gap', 'justify', 'align', 'rowgap']) setPair(a, k, null);
+      for (const c of a.children ?? []) {
+        const p = pos.get((c as AstNode & { id?: number }).id ?? -1);
+        if (!p) continue;
+        setPair(c, 'pos', 'abs');
+        setPair(c, 'x', fmt(p[0]));
+        setPair(c, 'y', fmt(p[1]));
+        setPair(c, 'w', fmt(p[2]));
+        setPair(c, 'h', fmt(p[3]));
+      }
+    };
+    if (kind === 'screen') {
+      const a = findAst(docJson.value, t.ref.id);
+      if (!a) continue;
+      ops.push({ op: 'set', id: t.ref.id, props: { dir: 'stack', wrap: null, gap: null, justify: null, align: null } });
+      for (const c of a.children ?? []) {
+        const p = pos.get((c as AstNode & { id?: number }).id ?? -1);
+        if (p) ops.push({ op: 'set', id: (c as AstNode & { id: number }).id, props: { pos: 'abs', x: fmt(p[0]), y: fmt(p[1]), w: fmt(p[2]), h: fmt(p[3]) } });
+      }
+    } else {
+      ops.push(
+        ...rebuildOps(t.ref.id, (a) => {
+          if (a.kind === 'frame') setPair(a, 'dir', 'stack');
+          else a.kind = 'stack';
+          place(a);
+        }),
+      );
+    }
   }
   return ops;
 }
@@ -340,7 +398,7 @@ function Padding({ list }: { list: Target[] }) {
           <Row>
             {field(3, 'between-horizontal-start', 'Left padding', (p, v) => [p[0], p[1], p[2], v])}
             {field(0, 'arrow-up-to-line', 'Top padding', (p, v) => [v, p[1], p[2], p[3]])}
-            <Button icon="scaling" tip="Same padding on opposite sides" active onClick={() => setSplit(false)} />
+            <Button icon="square-dashed" tip="Same padding on opposite sides" active onClick={() => setSplit(false)} />
           </Row>
           <Row>
             {field(1, 'between-horizontal-start', 'Right padding', (p, v) => [p[0], v, p[2], p[3]])}
@@ -352,7 +410,7 @@ function Padding({ list }: { list: Target[] }) {
         <Row>
           {field(1, 'fold-horizontal', 'Horizontal padding', (p, v) => [p[0], v, p[2], v])}
           {field(0, 'fold-vertical', 'Vertical padding', (p, v) => [v, p[1], v, p[3]])}
-          <Button icon="scaling" tip="Padding per side" onClick={() => setSplit(true)} />
+          <Button icon="square-dashed" tip="Padding per side" onClick={() => setSplit(true)} />
         </Row>
       )}
     </>
@@ -385,7 +443,7 @@ export function LayoutSection({ list }: { list: Target[] }) {
         (auto ? (
           <Button icon="minus" tip="Remove auto layout" kbd="alt+shift+a" onClick={() => store.apply(removeAutoLayoutOps(list))} />
         ) : (
-          <Button icon="plus" tip="Add auto layout" kbd="shift+a" onClick={() => store.apply(directionOps(list, 'col'))} />
+          <Button icon="plus" tip="Add auto layout" kbd="shift+a" onClick={() => applyDirection(list, 'col')} />
         ))
       }
     >
@@ -406,7 +464,7 @@ export function LayoutSection({ list }: { list: Target[] }) {
         <>
           <div class="up-al">
             <div class="up-al-left">
-              <Segmented value={dir === 'mixed' ? 'mixed' : d} options={DIRS} full onChange={(nd) => store.apply(directionOps(list, nd))} label="Direction" />
+              <Segmented value={dir === 'mixed' ? 'mixed' : d} options={DIRS} full onChange={(nd) => applyDirection(list, nd)} label="Direction" />
               {d === 'grid' ? (
                 <Row>
                   <PropNumber list={list} k="cols" icon="columns-3" tip="Columns" min={1} fallback={() => 2} />
@@ -452,7 +510,7 @@ export function LayoutSection({ list }: { list: Target[] }) {
           <Padding list={list} />
           <div class="up-row up-row-checks">
             <Checkbox checked={clip === 'mixed' ? 'mixed' : !!clip} onChange={(c) => setProps(list, (t) => ({ clip: c ? (kindOf(t) === 'screen' ? null : 'true') : kindOf(t) === 'screen' ? 'false' : null }))} label="Clip content" />
-            {isRow && <Checkbox checked={d === 'wrap'} onChange={(c) => store.apply(directionOps(list, c ? 'wrap' : 'row'))} label="Wrap" />}
+            {isRow && <Checkbox checked={d === 'wrap'} onChange={(c) => applyDirection(list, c ? 'wrap' : 'row')} label="Wrap" />}
           </div>
         </>
       )}

@@ -9,6 +9,7 @@ import { PagesSection } from './PagesSection';
 import './left.css';
 
 export const expanded = signal<Set<string>>(new Set());
+export const renameRequest = signal<string | null>(null);
 const query = signal('');
 const searching = signal(false);
 const contentCache = new Map<number, string | null>();
@@ -107,7 +108,8 @@ function refOf(key: string): { id: number; sub: string | null } {
 }
 
 function parentId(n: RNode): number | null {
-  if (n.parent != null) return n.parent;
+  const p = store.parentOf({ id: n.id, sub: n.sub });
+  if (p) return p.sub ? null : p.id;
   return store.page.value;
 }
 
@@ -178,13 +180,13 @@ function layerMenu(key: string, renameStart: (k: string) => void): MenuItem[] {
     return { label, shortcut: shortcut ?? a.shortcut, disabled: a.enabled ? !a.enabled() : false, run: () => store.runAction(id), ...extra } as MenuItem;
   };
   const items: (MenuItem | null)[] = [
-    act('copy', 'Copy', 'mod+c'),
-    act('paste', 'Paste here', 'mod+v'),
-    act('duplicate', 'Duplicate', 'mod+d'),
+    act('copy', 'Copy'),
+    act('paste', 'Paste here'),
+    act('duplicate', 'Duplicate'),
     { separator: true },
-    act('frame-selection', 'Frame selection', 'mod+alt+g'),
-    act('auto-layout', 'Add auto layout', 'shift+a'),
-    act('create-component', 'Create component', 'mod+alt+k', { icon: 'component', tone: 'component' }),
+    act('frame-selection', 'Frame selection'),
+    act('auto-layout', 'Add auto layout'),
+    act('create-component', 'Create component', undefined, { icon: 'component', tone: 'component' }),
     { separator: true },
     { label: 'Zoom to selection', shortcut: 'shift+2', run: () => store.fitSelection() },
     { label: n?.visible === false ? 'Show' : 'Hide', shortcut: 'shift+mod+h', run: () => toggleHidden(sel) },
@@ -201,6 +203,13 @@ function LayersTree() {
   const rows = layerRows.value;
   const [renaming, setRenaming] = useState<string | null>(null);
   const lastSel = useRef<string | null>(null);
+  const req = renameRequest.value;
+  useEffect(() => {
+    if (!req) return;
+    revealSelection();
+    setRenaming(req);
+    renameRequest.value = null;
+  }, [req]);
   const sel = store.selection.value;
   const focusKey = sel.length ? keyOf(sel[sel.length - 1]) : null;
   useEffect(() => {

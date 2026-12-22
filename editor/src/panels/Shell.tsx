@@ -7,7 +7,7 @@ import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
 import { Toolbar } from './Toolbar';
 import { ExportDialogHost } from './ExportDialog';
-import { ChecksPanel } from './ChecksPanel';
+import { ChecksPanel, startChecks } from './ChecksPanel';
 import { LayersSheetTree } from './LayersSheet';
 import { registerEditorCommands } from './commands';
 import { showLeft, showRight } from './model';
@@ -21,7 +21,14 @@ export interface ShellProps extends TopBarProps {
 
 export function Shell(p: ShellProps) {
   const [sheet, setSheet] = useState<null | 'layers' | 'checks'>(null);
-  useEffect(() => registerEditorCommands(), []);
+  useEffect(() => {
+    const a = registerEditorCommands();
+    const b = startChecks();
+    return () => {
+      a();
+      b();
+    };
+  }, []);
   const phone = isPhone.value;
   const narrow = isNarrow.value && !phone;
   const left = showLeft.value && !phone;

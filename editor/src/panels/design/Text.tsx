@@ -120,6 +120,7 @@ export function TextSection({ list }: { list: Target[] }) {
         </>
       }
     >
+      <TextContent list={list} />
       {typeof style === 'string' && (
         <div class="up-stylechip">
           <span class="up-stylechip-aa" style={{ fontFamily: fontCss(typeof family === 'string' ? family : 'Inter') }}>

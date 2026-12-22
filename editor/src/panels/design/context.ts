@@ -52,8 +52,8 @@ export function rotationOf(t: Target): number {
 export function layoutDir(t: Target): string | null {
   const rn = t.rn;
   if (!rn) return null;
-  const lay = propOf(t, 'layout');
-  if (lay) return lay;
+  const lay = propOf(t, 'dir') ?? propOf(t, 'layout');
+  if (lay) return lay === 'none' ? 'stack' : lay;
   if (rn.layout) return rn.layout.dir;
   const k = rn.kind;
   if (k === 'row' || k === 'col' || k === 'stack' || k === 'grid') return k;

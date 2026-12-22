@@ -44,12 +44,29 @@ export function AppearanceSection({ list }: { list: Target[] }) {
     <Section
       title="Appearance"
       actions={
-        <Button
-          icon={visible === false ? 'eye-off' : 'eye'}
-          tip={visible === false ? 'Show' : 'Hide'}
-          kbd="shift+mod+h"
-          onClick={() => setProps(list, { visible: visible === false ? null : 'false' })}
-        />
+        <>
+          <Button
+            icon="blend"
+            tip={blend && blend !== 'mixed' && blend !== 'normal' ? `Blend: ${title(blend)}` : 'Blend mode'}
+            active={!!blend && blend !== 'normal'}
+            onClick={(e) =>
+              openMenu(
+                e.currentTarget as Element,
+                BLENDS.flatMap((b, i) => {
+                  const item: MenuItem = { label: title(b), checked: (blend ?? 'normal') === b, run: () => setProps(list, { blend: b === 'normal' ? null : b }) };
+                  return [1, 3, 5, 9, 11].includes(i) ? [{ separator: true } as MenuItem, item] : [item];
+                }),
+                'bottom-end',
+              )
+            }
+          />
+          <Button
+            icon={visible === false ? 'eye-off' : 'eye'}
+            tip={visible === false ? 'Show' : 'Hide'}
+            kbd="shift+mod+h"
+            onClick={() => setProps(list, { visible: visible === false ? null : 'false' })}
+          />
+        </>
       }
     >
       <Row>
@@ -67,7 +84,9 @@ export function AppearanceSection({ list }: { list: Target[] }) {
             write={(v) => ({ radius: v ? fmt(v) : null })}
           />
         )}
-        {hasRadius && <Button icon="scaling" tip={showSplit ? 'Same radius on every corner' : 'Radius per corner'} active={showSplit} onClick={() => setSplit(!showSplit)} />}
+        {hasRadius && showSplit && <span class="up-half" />}
+        {hasRadius && <Button icon="scan" tip={showSplit ? 'Same radius on every corner' : 'Radius per corner'} active={showSplit} onClick={() => setSplit(!showSplit)} />}
+        {!hasRadius && <span class="up-half" />}
         {!hasRadius && <span class="up-row-spacer" />}
       </Row>
       {hasRadius && showSplit && (
@@ -84,15 +103,6 @@ export function AppearanceSection({ list }: { list: Target[] }) {
           </Row>
         </>
       )}
-      <Row>
-        <Select
-          value={blend === 'mixed' ? 'mixed' : blend ?? 'normal'}
-          icon="blend"
-          tip="Blend mode"
-          options={BLENDS.map((b) => ({ value: b, label: title(b), group: ['normal'].includes(b) ? undefined : undefined }))}
-          onChange={(v) => setProps(list, { blend: v === 'normal' ? null : v })}
-        />
-      </Row>
     </Section>
   );
 }

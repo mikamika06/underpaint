@@ -1,10 +1,10 @@
 import { store } from '../state/store';
-import { Tabs, Section, Row, Segmented, PaintRow, Button, Icon } from '../ui';
+import { Tabs, Section, Row, Segmented, PaintRow, Button } from '../ui';
 import { targets, rightTab, modes, colorTokens, docColors, resolveColor, hexOf, setProps, type Target } from './model';
 import { printPaints, parsePaints } from './format';
 import { FrameSection, AlignBar, PositionSection, LayoutSection, selectionKindLabel } from './design/Layout';
 import { AppearanceSection, FillSection, StrokeSection, EffectsSection } from './design/Paint';
-import { TextSection, TextContent } from './design/Text';
+import { TextSection } from './design/Text';
 import { InstanceSection } from './design/Instance';
 import { DesignMenuHost } from './design/fields';
 import { kindOf, isTop } from './design/context';
@@ -49,10 +49,12 @@ function PageSection() {
       <Section title="Colours on this page" empty={!docColors.value.length}>
         <div class="up-swatches">
           {docColors.value.map((c) => {
-            const tok = colorTokens.value.find((t) => t.value.toUpperCase() === c.toUpperCase());
+            const hex = resolveColor(c);
             return (
-              <span class="up-swatch-chip" data-tip={tok ? `$${tok.name} · ${c}` : c}>
-                <span class="up-swatch-dot" style={{ background: c }} />
+              <span class="up-swatch-chip" data-tip={c.startsWith('$') ? `${c} · ${hex.slice(1)}` : hex.slice(1)}>
+                <span class="up-swatch-dot up-checker">
+                  <i style={{ background: hex }} />
+                </span>
               </span>
             );
           })}
@@ -88,7 +90,6 @@ function DesignTab() {
       <PositionSection list={list} />
       <LayoutSection list={list} />
       <AppearanceSection list={list} />
-      <TextContent list={list} />
       <TextSection list={list} />
       <FillSection list={list} />
       <StrokeSection list={list} />
@@ -139,8 +140,4 @@ export function RightPanel() {
       <DesignMenuHost />
     </div>
   );
-}
-
-export function SelectionIcon() {
-  return <Icon name="square-mouse-pointer" size={14} />;
 }
