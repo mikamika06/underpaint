@@ -571,6 +571,7 @@ class MockDoc implements CoreDoc {
         id: n.id,
         sub: null,
         parent,
+        end: 0,
         path,
         kind: n.kind,
         name: n.name,
@@ -594,7 +595,8 @@ class MockDoc implements CoreDoc {
         layout: LAYOUT_KINDS[n.kind] ? { dir: get(n, 'layout') ?? LAYOUT_KINDS[n.kind], gap: num(get(n, 'gap') ?? '', 0), pad: pads(n) } : null,
       };
       nodes.push(rn);
-      if (isInst) return;
+      const fin = () => (rn.end = nodes.length);
+      if (isInst) return fin();
       const dir = get(n, 'layout') ?? LAYOUT_KINDS[n.kind] ?? 'col';
       const [pt, pr, pb, pl] = pads(n);
       const gap = num(this.tokenValue(get(n, 'gap') ?? '0', md), 0);
@@ -618,6 +620,7 @@ class MockDoc implements CoreDoc {
           cy += s.h + gap;
         }
       }
+      fin();
     };
     for (const top of page.children) {
       const s = size(top, 393, 852);
@@ -627,7 +630,7 @@ class MockDoc implements CoreDoc {
       frames.push(top.id);
       place(top, null, x, y, s.w, s.h, top.name ?? top.kind);
     }
-    return { page: page.id, bg: hex8(get(page, 'bg') ?? '#E9E9EC'), frames, nodes, fonts: [] };
+    return { page: page.id, bg: hex8(get(page, 'bg') ?? '#E9E9EC'), frames, nodes, fonts: [], diags: [] };
   }
 
   private measureKids(n: N, availW: number, size: (n: N, w: number, h: number) => { w: number; h: number }): { w: number; h: number } {

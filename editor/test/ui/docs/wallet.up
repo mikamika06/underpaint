@@ -18,20 +18,25 @@ styles
   card   fill=$surface radius=$radius.lg pad=20
   label  size=13 weight=500 color=$muted
 
-component Button label="Button" variant=primary|secondary|ghost size=md|sm|lg icon=none
-  row root h=44 px=18 gap=8 radius=12 fill=$accent align=center justify=center role=button
-    icon lead "{icon}" size=18 color=$onAccent visible={icon!=none}
+component Button label="Button" variant=primary|secondary|ghost size=md|sm|lg icon="arrow-up"
+  row root h=44 px=16 gap=8 radius=12 fill=$accent align=center justify=center role=button
+    icon lead "{icon}" size=18 color=$onAccent
     text label "{label}" size=15 weight=600 color=$onAccent
   when variant=secondary
     root.fill=$surface2 label.color=$ink lead.color=$ink
   when variant=ghost
-    root.fill=transparent label.color=$accent
+    root.fill=transparent label.color=$accent lead.color=$accent
+  when size=sm
+    root.h=36 root.px=12 root.gap=6 label.size=13 lead.size=16
+  when size=lg
+    root.h=52 root.px=24 label.size=17 lead.size=20
 
-component Row title="Title" amount="$0.00"
+component Row title="Title" amount="$0.00" icon="coffee" tint=$surface2 hue=$ink
   row root w=fill h=56 gap=12 align=center
-    ellipse dot w=36 h=36 fill=$surface2
+    row badge w=36 h=36 radius=full fill={tint} align=center justify=center
+      icon glyph "{icon}" size=18 color={hue}
     text title "{title}" size=15 weight=500 color=$ink w=fill
-    text amount "{amount}" size=15 weight=600 color=$ink tabular=true
+    text amount "{amount}" size=15 weight=600 color=$ink
 
 page "Mobile" bg=#E9E9EC
   screen Home w=393 h=852 x=0 y=0 fill=$bg
@@ -45,30 +50,59 @@ page "Mobile" bg=#E9E9EC
       col balance w=fill gap=8 fill=$accent radius=24 pad=24
         text label "Total balance" size=13 color=#FFFFFFB3
         text amount "$12,480.20" size=36 weight=700 color=#FFFFFF tracking=-0.8
-        chart spend kind=area data="12,18,14,22,19,28,24,31" w=fill h=64 color=#FFFFFF fill=linear(180,#FFFFFF40,#FFFFFF00) smooth=true
+        row spend w=fill h=64 gap=8 align=end
+          rect d1 w=fill h=24 radius=4 fill=#FFFFFF33
+          rect d2 w=fill h=36 radius=4 fill=#FFFFFF33
+          rect d3 w=fill h=28 radius=4 fill=#FFFFFF33
+          rect d4 w=fill h=44 radius=4 fill=#FFFFFF33
+          rect d5 w=fill h=40 radius=4 fill=#FFFFFF33
+          rect d6 w=fill h=56 radius=4 fill=#FFFFFF33
+          rect d7 w=fill h=48 radius=4 fill=#FFFFFF33
+          rect d8 w=fill h=64 radius=4 fill=#FFFFFF
       row actions w=fill gap=12
-        Button send "Send" icon=arrow-up-right w=fill
-        Button request "Request" variant=secondary w=fill
+        Button send "Send" icon=arrow-up w=fill
+        Button request "Request" icon=arrow-down variant=secondary w=fill fill=$surface2 label.color=$ink lead.color=$ink
       col list w=fill gap=4 fill=$surface radius=$radius.lg pad=16,20
         text heading "Recent" size=13 weight=600 color=$muted
-        Row coffee title="Blue Bottle" amount="-$6.40"
-        Row salary title="Salary" amount="+$4,200.00"
-        Row rent title="Rent" amount="-$1,850.00"
+        Row coffee title="Blue Bottle" amount="-$6.40" icon=coffee tint=#FFB2241F hue=#B26B00
+        Row salary title="Salary" amount="+$4,200.00" icon=briefcase tint=#12A5941F hue=#0E8174
+        Row rent title="Rent" amount="-$1,850.00" icon=house tint=#5B5BD61F hue=$accent
   screen Settings w=393 h=852 x=473 y=0 fill=$bg
     col page w=fill h=fill pad=24 gap=16
       text title "Settings" size=28 weight=700 color=$ink
       col card w=fill gap=0 fill=$surface radius=$radius.lg pad=4,16
-        row r1 w=fill h=52 align=center justify=between
+        row r1 w=fill h=52 align=center justify=between role=switch label="Face ID"
           text "Face ID" size=15 color=$ink
-          rect toggle w=44 h=26 radius=full fill=$accent
-        row r2 w=fill h=52 align=center justify=between
+          row toggle w=44 h=24 radius=full fill=$accent pad=2 justify=end align=center
+            rect knob w=20 h=20 radius=full fill=#FFFFFF
+        row r2 w=fill h=52 align=center justify=between role=switch label="Notifications"
           text "Notifications" size=15 color=$ink
-          rect toggle w=44 h=26 radius=full fill=$surface2
+          row toggle w=44 h=24 radius=full fill=$line pad=2 justify=start align=center
+            rect knob w=20 h=20 radius=full fill=#FFFFFF
       text hint "Signed in as maya@fischer.dev" size=13 color=#A9B2BF
 page "Desktop"
   screen Dashboard w=1280 h=832 x=0 y=0 fill=$bg
     row shell w=fill h=fill
-      col side w=240 h=fill fill=$surface pad=20 gap=8
+      col side w=240 h=fill fill=$surface pad=20 gap=4
         text brand "Ledger" size=18 weight=700 color=$ink
+        row nav1 w=fill h=36 px=12 gap=8 radius=8 fill=$surface2 align=center
+          icon "layout-dashboard" size=16 color=$ink
+          text "Overview" size=14 weight=600 color=$ink
+        row nav2 w=fill h=36 px=12 gap=8 radius=8 align=center
+          icon "receipt" size=16 color=$muted
+          text "Transactions" size=14 color=$muted
+        row nav3 w=fill h=36 px=12 gap=8 radius=8 align=center
+          icon "credit-card" size=16 color=$muted
+          text "Cards" size=14 color=$muted
       col main w=fill h=fill pad=32 gap=24
         text title "Overview" size=28 weight=700 color=$ink
+        row stats w=fill gap=16
+          col s1 w=fill gap=4 fill=$surface radius=$radius.lg pad=20
+            text "Balance" size=13 color=$muted
+            text "$12,480.20" size=24 weight=700 color=$ink
+          col s2 w=fill gap=4 fill=$surface radius=$radius.lg pad=20
+            text "Income" size=13 color=$muted
+            text "+$4,200.00" size=24 weight=700 color=$teal
+          col s3 w=fill gap=4 fill=$surface radius=$radius.lg pad=20
+            text "Spent" size=13 color=$muted
+            text "-$1,856.40" size=24 weight=700 color=$ink
