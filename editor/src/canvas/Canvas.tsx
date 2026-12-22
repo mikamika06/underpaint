@@ -8,6 +8,7 @@ import { resolveImage } from './assets';
 import { paintBase } from './overlay';
 import { Interaction } from './interact';
 import { LiveBadge } from './LiveBadge';
+import { corePngUrl, openText } from '../state/boot';
 import { indexTree } from './renderer';
 import { keyOf } from '../state/tree';
 import { boundsOf, intersects } from './geom';
@@ -57,7 +58,9 @@ export function Canvas() {
     });
     activeView = view;
     activeInteraction = ix;
-    (window as unknown as { __up: unknown }).__up = { store, view, ix, renderFrame: (id: number, scale: number) => renderFrameUrl(view, id, scale) };
+    const w = window as unknown as Record<string, unknown>;
+    w.__up = { store, view, ix, renderFrame: (id: number, scale: number) => renderFrameUrl(view, id, scale), corePng: (id: number, scale: number) => corePngUrl(id, scale) };
+    w.__upOpenText = (text: string) => openText(text, 'test.up', 'test');
     return () => {
       offReplace();
       ix.dispose();

@@ -38,6 +38,7 @@ function copyFonts() {
 }
 
 function copyWasm() {
+  if (existsSync(join(here, 'public', 'underpaint.wasm'))) return;
   const target = process.env.CARGO_TARGET_DIR || join(repo, '..', 'underpaint-wt', 'target');
   const cands = [process.env.UP_WASM, join(target, 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm'), join(repo, 'target', 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm')].filter(Boolean);
   const found = cands.filter((p) => existsSync(p)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
