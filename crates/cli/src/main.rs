@@ -377,18 +377,29 @@ fn cmd_fmt(a: &Args) {
 }
 
 fn cmd_icons(a: &Args) {
-    let q = a.pos.get(1).map(|s| s.to_ascii_lowercase());
-    let names: Vec<String> = icons::names().into_iter().filter(|n| q.as_ref().map(|q| n.contains(q.as_str())).unwrap_or(true)).collect();
-    if names.is_empty() {
-        if let Some(q) = &q {
-            eprintln!("no icon matches `{}`{}", q, icons::suggest(q));
-            exit(1);
+    let q = a.pos[1..].join(" ").to_ascii_lowercase();
+    let words: Vec<&str> = q.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).collect();
+    let all = icons::names();
+    if words.is_empty() {
+        println!("{}", all.join("\n"));
+        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
+        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", all.len(), al.join(" "));
+        return;
+    }
+    let mut found = 0;
+    for w in &words {
+        let hits: Vec<&String> = all.iter().filter(|n| n.contains(w)).collect();
+        found += hits.len();
+        if hits.is_empty() {
+            eprintln!("no icon matches `{}`{}", w, icons::suggest(w));
+        } else if words.len() == 1 {
+            println!("{}", hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
+        } else {
+            println!("{}: {}", w, hits.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
         }
     }
-    println!("{}", names.join("\n"));
-    if q.is_none() {
-        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
-        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", names.len(), al.join(" "));
+    if found == 0 {
+        exit(1);
     }
 }
 
