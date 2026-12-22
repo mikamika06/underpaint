@@ -161,7 +161,15 @@ class Store {
 
   open(text: string, opts: { name?: string; path?: string | null; key?: string; doc?: CoreDoc } = {}): DocEntry | null {
     const core = this.core.value;
-    const doc = opts.doc ?? core?.open(text);
+    let doc: CoreDoc | undefined;
+    try {
+      doc = opts.doc ?? core?.open(text);
+    } catch (e) {
+      const errors = (e as { errors?: { msg?: string; line?: number }[] }).errors ?? [];
+      this.errors.value = errors.map((x) => ({ message: x.msg ?? String(e), line: x.line }));
+      this.emit('error', { message: (e as Error).message, errors });
+      return null;
+    }
     if (!doc) {
       this.emit('error', { message: 'core is not loaded' });
       return null;
