@@ -68,7 +68,9 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 - **Text is one line and as wide as its content** unless it has `w=fill`, a number width, or `maxw`. Then it wraps.
   Paragraphs therefore need `w=fill`. A label too long for its button is reported as an overflow, in px.
 - `maxlines=2` cuts wrapped text with an ellipsis (a warning, so you know text was hidden).
-- Font: Inter (100..900). Big numbers and headlines look best with negative tracking: 48 px at `tracking=-1.4`.
+- `font="Fraunces"`: Inter is the default; also Geist, Manrope, Plus Jakarta Sans, DM Sans, Space Grotesk,
+  Instrument Serif, Fraunces, Newsreader, JetBrains Mono and Geist Mono are built in. Big numbers and headlines
+  look best with negative tracking: 48 px at `tracking=-1.4`.
 
 ## Paint
 
@@ -177,4 +179,4 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 
 `render FILE [-o out.png|out.svg] [--scale 2] [--overlay]`, `check FILE [--json] [--png overlay.png]`, `diff A B`,
 `patch FILE OPS`, `layout FILE`, `measure "text" --size 16 --weight 600`, `icons [query]`, `images [query]`, `kit`,
-`guide [taste|icons|images]`, `fmt FILE`, `mcp`.
+`fonts`, `guide [taste|icons|images|kit|patterns|format]`, `fmt FILE`, `mcp`.
