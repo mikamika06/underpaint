@@ -69,6 +69,21 @@ export interface CoreDoc {
   canUndo?(): boolean;
   canRedo?(): boolean;
   close?(): void;
+  json?(): unknown;
+}
+
+export interface IconInfo {
+  name: string;
+  set: 'lucide' | 'ph' | string;
+  svg?: string;
+  tags?: string[];
+}
+
+export interface ImageInfo {
+  src: string;
+  w?: number;
+  h?: number;
+  tags?: string[];
 }
 
 export interface CoreApi {
@@ -76,4 +91,7 @@ export interface CoreApi {
   glyphPath(font: string, gid: number): string;
   addFont?(bytes: Uint8Array): unknown;
   addImage?(src: string, bytes: Uint8Array): { w: number; h: number } | unknown;
+  kitList?(): unknown;
+  icons?(query: string): IconInfo[];
+  images?(query: string): ImageInfo[];
 }

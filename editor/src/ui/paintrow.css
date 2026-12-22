@@ -1,0 +1,79 @@
+.up-paintrow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: var(--h-control);
+}
+
+.up-paintrow-main {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: var(--h-control);
+  margin-right: 4px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow var(--t-fast);
+}
+
+.up-paintrow-main:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.up-paintrow.is-open .up-paintrow-main {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.up-paintrow-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 100%;
+  flex: none;
+}
+
+.up-paintrow-label {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.up-paintrow-label.is-token {
+  display: inline-flex;
+  align-items: center;
+}
+
+.up-paintrow-label.is-token::before {
+  content: '$';
+  margin-right: 3px;
+  color: var(--ink-3);
+  font-weight: var(--w-strong);
+}
+
+.up-paintrow-alpha {
+  background: transparent;
+  box-shadow: none !important;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.up-paintrow-alpha .up-field-input {
+  padding-left: 8px;
+}
+
+.up-paintrow.is-hidden .up-paintrow-main {
+  opacity: 0.5;
+}
+
+.up-paintrow-pop {
+  padding: 0;
+}
