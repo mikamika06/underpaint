@@ -1,0 +1,32 @@
+tokens
+  accent #5B5BD6
+  ink #111827
+  line #E5E7EB
+
+screen Free w=390 h=720 fill=#F7F7F8
+  col body w=fill pad=20 gap=16
+    free chart w=fill h=160 fill=#FFFFFF radius=12 clip=true
+      rect g1 x=40 y=30 w=270 h=1 fill=$line ch=lr
+      rect g2 x=40 y=70 w=270 h=1 fill=$line ch=lr
+      rect g3 x=40 y=110 w=270 h=1 fill=$line ch=lr
+      text y1 "100" x=8 y=20 w=28 h=16 size=11 color=#6B7280
+      text y2 "50" x=8 y=60 w=28 h=16 size=11 color=#6B7280
+      col tip x=260 y=12 w=70 h=28 radius=6 fill=$ink ch=right align=center justify=center
+        text v "$9.2K" size=11 weight=600 color=#FFFFFF
+      rect dot x=165 y=130 w=20 h=20 radius=10 fill=$accent ch=center cv=bottom
+    free design w=300 h=120 fill=#EEF2FF radius=12
+      rect tl x=10 y=10 w=40 h=24 radius=6 fill=$accent
+      rect br x=250 y=86 w=40 h=24 radius=6 fill=#10B981 ch=right cv=bottom
+      rect mid x=100 y=48 w=100 h=24 radius=6 fill=#F97316 ch=scale cv=scale
+      rect pinned w=30 h=30 right=10 y=10 radius=6 fill=#DB2777
+    free hugged radius=12 fill=#FFFFFF
+      rect a x=12 y=12 w=80 h=40 radius=8 fill=$ink
+      rect b x=104 y=24 w=80 h=40 radius=8 fill=$accent
+    row tilts gap=24 align=center h=90
+      rect t1 w=56 h=36 radius=8 fill=$accent rotate=-12
+      stack t2 w=72 h=48 rotate=20 align=center justify=center
+        rect bg w=fill h=fill radius=10 fill=$ink
+        text l "Tilt" size=13 weight=600 color=#FFFFFF
+    free stretch w=fill h=80 fill=#FFFFFF radius=12
+      rect bar x=12 y=12 w=326 h=12 radius=6 fill=$line ch=lr
+      rect knob x=12 y=40 w=28 h=28 radius=14 fill=$accent ch=scale
