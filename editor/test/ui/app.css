@@ -1,0 +1,9 @@
+.mini-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.mini-canvas svg {
+  display: block;
+}

@@ -1,0 +1,14 @@
+.up-kbd {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.up-kbd-inverse {
+  color: var(--tooltip-ink-2);
+}

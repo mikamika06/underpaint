@@ -114,9 +114,13 @@ class WasmDoc implements CoreDoc {
     return out;
   }
 
-  source(id: number): string | undefined {
+  json(): unknown {
     if (!this.jsonCache || this.jsonCache.v !== this.ver) this.jsonCache = { v: this.ver, j: this.d.json() };
-    const a = findAst(this.jsonCache.j, id);
+    return this.jsonCache.j;
+  }
+
+  source(id: number): string | undefined {
+    const a = findAst(this.json(), id);
     return a ? printNode(a).replace(/\n$/, '') : undefined;
   }
 

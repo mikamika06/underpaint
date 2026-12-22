@@ -15,7 +15,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 await page.goto(`${url}?blank=1`);
-await page.waitForFunction(() => window.__upOpenText && window.__up);
+await page.waitForFunction(() => window.__upBoot && window.__upOpenText && window.__up);
 
 const results = [];
 let failed = 0;
@@ -118,8 +118,11 @@ await test('shift-click adds, marquee selects in a screen and on the canvas', as
   await drag([m.x + 300 * z, m.y + 600 * z], [m.x + 10 * z, m.y + 100 * z]);
   const s2 = await sel();
   expect(s2.length === 2 && s2.includes('list') && s2.includes('board'), `marquee in a screen: ${s2}`);
-  await page.mouse.click(host.x + 360, host.y + 740);
-  await drag([host.x + 340, host.y + 760], [m.x - 20, m.y - 20]);
+  await page.evaluate(() => window.__up.store.setViewport({ x: -40, y: -40, zoom: 0.5 }));
+  await settle(page, 200);
+  const m2 = await nodeBox('Main');
+  await page.mouse.click(m2.x + m2.w + 20, m2.y + m2.h + 20);
+  await drag([m2.x + m2.w + 10, m2.y + m2.h + 10], [m2.x - 20, m2.y - 20]);
   const s3 = await sel();
   expect(s3.length === 1 && s3[0] === 'Main', `marquee on the canvas: ${s3}`);
 });

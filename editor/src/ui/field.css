@@ -1,0 +1,137 @@
+.up-field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-control);
+  min-width: 0;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  box-shadow: inset 0 0 0 1px transparent;
+  color: var(--ink);
+  transition: box-shadow var(--t-fast), background-color var(--t-fast);
+}
+
+.up-field:hover {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.up-field.is-editing,
+.up-field:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--bg);
+}
+
+.up-field.is-scrubbing {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.up-field.is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.up-field-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 24px;
+  height: 100%;
+  padding: 0 0 0 2px;
+  color: var(--ink-3);
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.up-field-handle.is-static {
+  cursor: default;
+}
+
+.up-field-handle:hover,
+.up-field.is-scrubbing .up-field-handle {
+  color: var(--ink-2);
+}
+
+.up-field-label {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--w-medium);
+}
+
+.up-field-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px 0 2px;
+  color: var(--ink);
+  cursor: default;
+}
+
+.up-field-input:focus {
+  cursor: text;
+}
+
+.up-field > .up-field-input:first-child {
+  padding-left: 8px;
+}
+
+.up-field-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+}
+
+.up-field-token {
+  padding-right: 2px;
+}
+
+.up-token-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--r-xs);
+  background: var(--fill-2);
+  color: var(--ink);
+  font-size: var(--fs-caption);
+}
+
+.up-token-chip:hover {
+  background: var(--fill-3);
+}
+
+.up-token-glyph {
+  color: var(--ink-3);
+  font-weight: var(--w-strong);
+}
+
+.up-token-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.up-field-detach {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-xs);
+  color: var(--ink-3);
+  opacity: 0;
+}
+
+.up-field-token:hover .up-field-detach {
+  opacity: 1;
+}
+
+.up-field-detach:hover {
+  background: var(--fill-2);
+  color: var(--ink);
+}
