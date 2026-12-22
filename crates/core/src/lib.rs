@@ -79,17 +79,24 @@ impl Engine {
             if kit::is_kit(u) {
                 match kit::sources(u) {
                     Ok(list) => {
+                        let mut layered: Option<ast::Doc> = None;
                         for (name, text) in list {
                             let p = PathBuf::from(&name);
                             if seen.contains(&p) {
                                 continue;
                             }
                             seen.push(p);
-                            let (other, inner) = ast::parse_all(text);
+                            let (mut other, inner) = ast::parse_all(text);
                             for e in inner {
                                 errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", name, e.line, e.msg) });
                             }
-                            model::merge_docs(&mut doc, other);
+                            if let Some(below) = layered.take() {
+                                model::merge_docs(&mut other, below);
+                            }
+                            layered = Some(other);
+                        }
+                        if let Some(kit_doc) = layered {
+                            model::merge_docs(&mut doc, kit_doc);
                         }
                     }
                     Err(msg) => errs.push(ast::ParseError { line: use_line.line, msg }),

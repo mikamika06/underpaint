@@ -46,7 +46,7 @@ page "Dashboard"
               Segment label="30d" active=true
               Segment label="90d"
               Segment label="12m"
-          grid kpis w=fill cols=4 gap=16
+          row kpis w=fill gap=16 align=stretch
             Card root.p=20 root.gap=16
               Stat label="Gross volume" value="$1.28M" delta="+18.2%"
               chart volume kind=area data="42,48,45,53,51,58,62,59,66,71,69,78" w=fill h=40 color=$chart.1 fill=linear(180,#3E63DD33,#3E63DD00) smooth=true
