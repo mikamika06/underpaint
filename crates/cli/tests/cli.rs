@@ -515,4 +515,6 @@ fn pages_pick_their_own_screens_and_patch_uses_core_ops() {
     assert_eq!(o.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&o.stderr).contains("nothing was changed"), "{}", String::from_utf8_lossy(&o.stderr));
     assert_eq!(std::fs::read_to_string(&f).unwrap(), text);
+    let fmt = run(&["fmt", f.to_str().unwrap()]);
+    assert_eq!(String::from_utf8_lossy(&fmt.stdout), text, "patch output is canonical");
 }

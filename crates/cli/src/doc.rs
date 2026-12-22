@@ -346,7 +346,14 @@ pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<St
         log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
         text = underpaint_core::ast::print_doc(&d);
     }
-    Ok((text, log))
+    Ok((canonical(&text), log))
+}
+
+pub fn canonical(text: &str) -> String {
+    match underpaint_core::ast::parse(text) {
+        Ok(d) => underpaint_core::ast::print_doc(&d),
+        Err(_) => text.to_string(),
+    }
 }
 
 pub fn apply_ops_checked(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path, file: &str) -> Result<(String, Vec<String>), String> {

@@ -26,7 +26,8 @@ def sh(cmd):
 def screens_of(binary, doc):
     r = sh([str(binary), "check", str(doc), "--json"])
     try:
-        return [x["screen"] for x in json.loads(r.stdout)]
+        v = json.loads(r.stdout)
+        return [x["screen"] for x in (v if isinstance(v, list) else [v])]
     except (json.JSONDecodeError, KeyError, TypeError):
         return []
 
@@ -230,7 +231,7 @@ def page(gallery, data, notes):
             tools = ", ".join(f"{k.split('__')[-1]} {v}" for k, v in sorted(it["tool_counts"].items(), key=lambda kv: -kv[1]))
             rows.append(f"""
       <figure class="shot">
-        <a class="pic" href="{esc(img)}"><img src="{esc(img)}" alt="{esc(p['title'])}: {esc(it['frame'] or it['key'])}" loading="lazy"></a>
+        <a class="pic" href="{esc(img)}"><img src="{esc(img)}" alt="{esc(p['title'])}: {esc(it['frame'] or it['key'])}, the agent's render" loading="lazy"><span class="tag">agent's render</span></a>
         <figcaption>
           <p class="prompt">{'<span class="cont">same chat</span> ' if it['follow_up'] else ''}“{esc(it['prompt'])}”</p>
           <p class="nums">{fmt_s(it['wall_s'])} · {it['turns']} turns · {it['tool_calls']} tool calls · {it['attempts']} attempt{'s' if it['attempts'] != 1 else ''}{f" · ${it['cost']:.2f}" if it['cost'] else ''}</p>
@@ -265,7 +266,8 @@ h1{{font-size:40px;letter-spacing:-1px;margin:0 0 8px}}
 .product header span{{color:var(--muted)}}
 .row{{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}}
 .shot{{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}}
-.pic{{display:block;background:#E9E9EC}}
+.pic{{display:block;position:relative;background:#E9E9EC}}
+.tag{{position:absolute;left:12px;top:12px;font-size:11px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 8px}}
 .shot img{{display:block;width:100%;height:520px;object-fit:contain}}
 figcaption{{padding:14px 16px 16px;font-size:13px}}
 figcaption p{{margin:0 0 6px}}
