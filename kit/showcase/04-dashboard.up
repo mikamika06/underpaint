@@ -1,7 +1,7 @@
 use "underpaint:kit"
 
 page "Dashboard"
-  screen Overview w=1440 h=1024 fill=$surface target=32
+  screen Overview w=1440 h=1024 fill=$surface
     row app w=fill h=fill
       col sidebar w=248 h=fill px=12 py=16 gap=24 fill=$bg stroke=1,$line sides=right
         row workspace w=fill h=40 px=8 gap=12 align=center role=button

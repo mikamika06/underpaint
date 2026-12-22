@@ -479,9 +479,13 @@ Core modules owned by the kit:
   `search(query)`, `listing(query)`, `hint(name)`. `tools/build_library.py` resizes and encodes the generated
   sources and rewrites the embed list.
 
-Guide: `AGENTS.md` (printed by `underpaint guide` and the MCP `guide` tool) teaches only what main draws.
-`underpaint guide taste|icons|images` prints `docs/guide/*.md`; `docs/guide/kit.md`, `patterns.md` and
-`format.md` teach the version 2 kit and are printed once core milestone 2 lands.
+Guide: `AGENTS.md` (printed by `underpaint guide` and the MCP `guide` tool) teaches only what the binary draws.
+`underpaint guide TOPIC` prints `docs/guide/TOPIC.md`: `taste`, `icons`, `images`, `kit` (the built-in kit and
+themes), `patterns` (screen recipes taken from `kit/showcase/`) and `format` (version 2 syntax with a runnable
+example). Every runnable example in them is checked with the release binary before a change lands.
+
+Theme layering: `use "underpaint:kit/NAME"` parses the kit, then the theme on top of it (the theme's tokens and
+styles win), then merges that into the document (the document's own tokens and styles win).
 
 ## 12. Measurements
 

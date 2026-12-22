@@ -110,8 +110,11 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 - Children written under an instance replace the component's `slot` line (or fill the layer named `slot`).
 - Whenever a screen repeats a shape (list rows, cards, tabs, chips, table rows), write one component and one line
   per item. It keeps the file short, the rows identical and the fixes in one place.
-- The built-in kit (`use "underpaint:kit"`, 34 components in six themes, `underpaint kit` lists them) draws once
-  core milestone 2 lands variants and modes; until then define your own components as above.
+- Start from the built-in kit: `use "underpaint:kit"` (or a theme: `underpaint:kit/onyx`, `linen`, `pop`, `sage`,
+  `coral`) gives light and dark tokens, named text styles and 34 components with variants: StatusBar, NavBar,
+  TabBar, Button, IconButton, ListRow, Card, Stat, Badge, Chip, Avatar, Toast and more. `underpaint kit` lists
+  them with their parameters; `underpaint guide kit` shows how to use them, `guide patterns` gives screen
+  recipes and `guide format` the version 2 syntax (styles, modes, variants, `when` blocks).
 
 ## Taste in one screen
 

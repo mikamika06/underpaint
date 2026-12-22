@@ -1,7 +1,7 @@
 use "underpaint:kit"
 
 page "Landing"
-  screen Landing w=1440 h=1024 mode=dark fill=#08080A clip=true target=32
+  screen Landing w=1440 h=1024 mode=dark fill=#08080A clip=true
     image field "art:grid/13" w=1440 h=760 pos=abs x=0 y=0 colors="#08080A,#2F3AA8,#7C3AED" alt=""
     rect veil w=1440 h=360 pos=abs x=0 y=420 fill=linear(180,#08080A00,#08080A)
     col page w=fill h=fill align=center

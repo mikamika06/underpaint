@@ -1,7 +1,4 @@
-# Screen patterns (version 2)
-
-> Version 2 material: these recipes use the built-in kit, which draws once core milestone 2 lands on main.
-> `underpaint guide` does not print this file until then.
+# Screen patterns
 
 Each pattern names the screen it was taken from in `kit/showcase/`. Open that file for the full source; the
 skeletons below show the structure and the numbers that matter.
@@ -50,19 +47,19 @@ col page w=fill h=fill
 ## Desktop dashboard: `04-dashboard`
 
 ```
-screen Overview w=1440 h=1024 fill=$surface target=32
+screen Overview w=1440 h=1024 fill=$surface
   row app w=fill h=fill
     col sidebar w=248 h=fill px=12 py=16 gap=24 fill=$bg stroke=1,$line sides=right
     col main grow=1 h=fill
       row header w=fill h=64 px=32 gap=16 align=center stroke=1,$line sides=bottom
       col content w=fill px=32 pt=24 pb=20 gap=20
         row titlebar ...                       // greeting + Segmented range
-        grid kpis w=fill cols=4 gap=16         // 4 Cards: Stat + a 40 px chart
+        row kpis w=fill gap=16 align=stretch   // 4 Cards w=fill: Stat + a 40 px chart
         row middle w=fill gap=16 align=stretch // revenue area chart (grow) + donut card (360)
         Card root.p=0                          // table: TableHeader + 3 TableRows
 ```
 
-- `target=32` on desktop screens: pointer targets, not fingers.
+- Desktop screens (1280 wide or more) check 24 px pointer targets on their own; phones check 44.
 - KPI cards each get a different small chart (area, area, bar with the last bar highlighted, spark).
 - Tables: fixed widths for number, method, status and date columns, `w=fill` for the name column, numbers
   right-aligned and tabular.

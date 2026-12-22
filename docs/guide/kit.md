@@ -1,7 +1,4 @@
-# The built-in kit (version 2)
-
-> Version 2 material: the kit's variants, `when` blocks, named styles and token modes draw once core milestone 2
-> lands on main. `underpaint guide` does not print this file until then.
+# The built-in kit
 
 `use "underpaint:kit"` gives a complete design system in one line: colour roles in light and dark, a type
 scale, spacing, radii, layered shadows, named text styles and 34 components with variants. A theme changes the
