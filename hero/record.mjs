@@ -47,6 +47,38 @@ const children = [];
 process.on('exit', () => {
   for (const c of children) if (c.exitCode === null) c.kill('SIGTERM');
 });
+function startMcp(cwd) {
+  const p = spawn(bin, ['mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+  children.push(p);
+  let buf = '';
+  let id = 0;
+  const waiting = new Map();
+  p.stdout.on('data', (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      if (!line.trim()) continue;
+      const m = JSON.parse(line);
+      if (m.id != null && waiting.has(m.id)) {
+        waiting.get(m.id)(m);
+        waiting.delete(m.id);
+      }
+    }
+  });
+  return {
+    proc: p,
+    call: (method, params) =>
+      new Promise((ok) => {
+        const k = ++id;
+        waiting.set(k, ok);
+        p.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: k, method, params }) + '\n');
+      }),
+    notify: (method) => p.stdin.write(JSON.stringify({ jsonrpc: '2.0', method }) + '\n'),
+  };
+}
+
 function openServer(root) {
   const p = spawn(bin, ['open', root, '--serve', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'] });
   children.push(p);
@@ -78,9 +110,28 @@ async function snap(phase, dur) {
 const st = (fn, ...a) => page.evaluate(([fn, a]) => window.stage[fn](...a), [fn, a]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const replay = arg('--replay') ? resolve(arg('--replay')) : null;
+const work = join(workBase, product, 'work');
+let server = null;
+let editorFrame = null;
+async function bootEditor(url, withDoc = true) {
+  await st('editor', url);
+  await sleep(100);
+  editorFrame = page.frames().find((f) => f.url().startsWith(url.split('?')[0]));
+  await editorFrame.waitForFunction((withDoc) => window.__upBoot && window.__up && (!withDoc || window.__up.store.tree.value), withDoc, { timeout: 30000 });
+  if (withDoc) await editorFrame.evaluate(() => window.__up.store.fitAll(false));
+}
+if (replay || arg('--dry')) {
+  rmSync(join(workBase, product), { recursive: true, force: true });
+  mkdirSync(work, { recursive: true });
+  server = await openServer(work);
+  await bootEditor(server.url, false);
+  await sleep(400);
+}
+
 await st('caption', '1', 'Ask <b>Claude Code</b> for a screen');
 await st('sub', '');
-await st('foot', 'claude -p, only the Underpaint MCP tools', '');
+await st('foot', 'claude -p, only the Underpaint MCP tools', replay ? 'replayed from its transcript at its own timing' : '');
 for (let i = 0; i <= prompt.length; i += 2) {
   await st('type', prompt.slice(0, i));
   await snap('type', 55);
@@ -107,18 +158,26 @@ function describe(t) {
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 
 await st('caption', '2', 'It builds the screen <b>live</b> in the editor');
-const outDir = join(here, product, screenKey, 'session');
-if (existsSync(outDir) && !arg('--dry')) {
+const outDir = replay ?? join(here, product, screenKey, 'session');
+if (existsSync(outDir) && !arg('--dry') && !replay) {
   const keep = join(here, product, screenKey, `attempt-${new Date().toISOString().replace(/[:.]/g, '-')}`);
   execFileSync('mv', [outDir, keep]);
 }
 const dry = arg('--dry');
 let harnessDone = false;
 let harnessOut = '';
-if (dry) {
-  rmSync(join(workBase, product), { recursive: true, force: true });
-  mkdirSync(join(workBase, product, 'work'), { recursive: true });
-  setTimeout(() => execFileSync('cp', [dry, join(workBase, product, 'work')]), 1500);
+let events = [];
+let mcp = null;
+if (replay) {
+  const ev = readFileSync(join(replay, 'transcript.jsonl'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const tm = readFileSync(join(replay, 'timing.tsv'), 'utf8').split('\n').filter((l) => l.trim()).map((l) => Number(l.split('\t')[1]));
+  if (ev.length !== tm.length) throw new Error(`transcript has ${ev.length} events, timing ${tm.length}`);
+  events = ev.map((e, i) => ({ e, at: tm[i] * 1000 }));
+  mcp = startMcp(work);
+  await mcp.call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'hero-replay', version: '1' } });
+  mcp.notify('notifications/initialized');
+} else if (dry) {
+  setTimeout(() => execFileSync('cp', [dry, work]), 1500);
   setTimeout(() => (harnessDone = true), 4000);
 } else {
   const harness = spawn('python3', [join(repo, 'tools', 'agent_session.py'), '--product', product, '--screen', screenKey, '--bin', bin, '--gallery', here, '--work-base', workBase, '--prompt', prompt], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -127,33 +186,49 @@ if (dry) {
   harness.on('exit', () => (harnessDone = true));
 }
 const t0 = Date.now();
-const work = join(workBase, product, 'work');
 while (!existsSync(work) && Date.now() - t0 < 30000) await sleep(100);
-await sleep(300);
-let server = await openServer(work);
+if (!server) {
+  await sleep(300);
+  server = await openServer(work);
+}
 let docName = null;
-let editorFrame = null;
 let pos = 0;
 let lastFit = 0;
 const transcript = join(outDir, 'transcript.jsonl');
+const replayLog = [];
 
-async function bootEditor(url) {
-  await st('editor', url);
-  editorFrame = page.frames().find((f) => f.url().startsWith(url.split('?')[0]));
-  await editorFrame.waitForFunction(() => window.__upBoot && window.__up && window.__up.store.tree.value, null, { timeout: 30000 });
-  await editorFrame.evaluate(() => window.__up.store.fitAll(false));
-}
-
-async function pump() {
-  if (!existsSync(transcript)) return;
+function newLines() {
+  if (replay) {
+    const now = Date.now() - t0;
+    const due = [];
+    while (pos < events.length && events[pos].at <= now) due.push(events[pos++].e);
+    if (pos >= events.length) harnessDone = true;
+    return due;
+  }
+  if (!existsSync(transcript)) return [];
   const buf = readFileSync(transcript, 'utf8');
   const lines = buf.slice(pos).split('\n');
   const tail = lines.pop();
   pos = buf.length - tail.length;
+  const out = [];
   for (const l of lines) {
     if (!l.trim()) continue;
-    let e;
-    try { e = JSON.parse(l); } catch { continue; }
+    try { out.push(JSON.parse(l)); } catch {}
+  }
+  return out;
+}
+
+async function pump() {
+  for (const e of newLines()) {
+    if (replay && e.type === 'assistant') {
+      for (const b of e.message?.content ?? []) {
+        const name = b.type === 'tool_use' ? S(b.name) : '';
+        if (name === 'write' || name === 'patch') {
+          const r = await mcp.call('tools/call', { name, arguments: b.input });
+          replayLog.push({ at: Date.now() - t0, tool: name, error: !!r.result?.isError, text: (r.result?.content ?? []).map((c) => c.text ?? '').join(' ').slice(0, 160) });
+        }
+      }
+    }
     if (e.type === 'assistant') {
       for (const b of e.message?.content ?? []) {
         if (b.type === 'tool_use') await st('line', `⏺ ${describe(b)}`);
@@ -189,6 +264,7 @@ await pump();
 await st('sub', '');
 await snap('build');
 const sessionMs = Date.now() - t0;
+if (mcp) mcp.proc.kill('SIGTERM');
 
 if (server.proc.exitCode !== null || server.proc.signalCode) server = await openServer(work);
 else {
@@ -360,9 +436,9 @@ await snap('final', 1900);
 await st('caption', '', 'One sentence → a <b>designed screen</b> → <b>running React</b>');
 await snap('open', 1500);
 
-writeFileSync(join(frames, 'frames.json'), JSON.stringify({ shots, sessionMs, buildMs, exportedVia, pick, docName, project: proj, edit: { before: before.length, after: after.length, changed: before !== after }, harness: harnessOut.slice(0, 2000) }, null, 1));
+writeFileSync(join(frames, 'frames.json'), JSON.stringify({ shots, sessionMs, buildMs, exportedVia, pick, docName, project: proj, replay: replay ? { from: replay, calls: replayLog } : null, edit: { before: before.length, after: after.length, changed: before !== after }, harness: harnessOut.slice(0, 2000) }, null, 1));
 await browser.close();
 server.proc.kill('SIGTERM');
 stageSrv.srv.close();
 appSrv.srv.close();
-console.log(JSON.stringify({ frames: shots.length, sessionMs, buildMs, pick, changed: before !== after }));
+console.log(JSON.stringify({ frames: shots.length, sessionMs, buildMs, exportedVia, pick, changed: before !== after, replay: replayLog }));
