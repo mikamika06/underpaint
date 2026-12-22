@@ -5,6 +5,7 @@ pub mod checks;
 pub mod diff;
 pub mod doc;
 pub mod effects;
+pub mod export;
 pub mod fonts;
 pub mod hints;
 pub mod html;

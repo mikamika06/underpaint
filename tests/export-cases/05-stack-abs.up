@@ -1,0 +1,34 @@
+screen Layers w=390 h=hug fill=#F8FAFC
+  col page w=fill pad=16 gap=16
+    stack center w=fill h=120 radius=12 fill=#CBD5E1 align=center justify=center
+      rect w=160 h=64 radius=10 fill=#64748B
+      text "Centred on top" size=14 weight=500 color=#FFFFFF
+    stack corner w=fill h=100 radius=12 fill=#E2E8F0 align=end justify=end
+      rect w=fill h=fill fill=#CBD5E1 radius=12
+      rect w=48 h=48 radius=10 fill=#334155
+      text "Bottom right" size=12 color=#0F172A
+    col card w=fill h=150 pad=16 gap=6 radius=16 fill=#FFFFFF stroke=1,#E2E8F0
+      text title "Absolute children" size=16 weight=600
+      text "Badges pin to the corners while the text stays in flow." size=13 lh=18 color=#64748B w=fill
+      rect badge pos=abs right=12 top=12 w=44 h=22 radius=11 fill=#F43F5E
+      rect bar pos=abs x=0 bottom=0 w=fill h=6 fill=#0EA5E9
+    stack under w=fill h=110 radius=16 fill=#0F172A clip=true
+      rect glow pos=abs x=-40 y=-40 w=200 h=200 radius=full fill=#6366F166
+      col content w=fill h=fill pad=18 gap=4
+        text "Content above a glow" size=16 weight=600 color=#FFFFFF
+        text "The glow is listed first and must stay underneath." size=13 lh=18 color=#94A3B8 w=fill
+    row avatars gap=-12 overlap=ok
+      stack a1 w=44 h=44 radius=full fill=#FDE68A stroke=3,#F8FAFC align=center justify=center
+        text "AK" size=14 weight=600 color=#92400E
+      stack a2 w=44 h=44 radius=full fill=#BBF7D0 stroke=3,#F8FAFC align=center justify=center
+        text "MR" size=14 weight=600 color=#166534
+      stack a3 w=44 h=44 radius=full fill=#BFDBFE stroke=3,#F8FAFC align=center justify=center
+        text "JS" size=14 weight=600 color=#1E40AF
+      stack more w=44 h=44 radius=full fill=#E2E8F0 stroke=3,#F8FAFC align=center justify=center
+        text "+5" size=13 weight=600 color=#475569
+    stack clipcard w=fill h=90 radius=24 fill=#FEF3C7 clip=true
+      rect pos=abs right=-20 y=-30 w=150 h=150 radius=full fill=#FCD34D
+      rect pos=abs x=-30 bottom=-50 w=120 h=120 radius=full fill=#FBBF24
+      col pad=18 gap=2
+        text "Clipped to radius" size=16 weight=600 color=#78350F
+        text "Circles spill out of a rounded card." size=13 color=#92400E

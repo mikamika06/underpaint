@@ -59,7 +59,8 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 - `align=start|center|end|stretch|baseline` places children across the axis; `justify=start|center|end|between|around|evenly` along it.
 - `wrap=true` wraps a row onto more lines (`rowgap=` sets the line gap). `self=center` aligns one child differently.
 - Absolute children: `pos=abs x=16 y=24` (or `right=`, `bottom=`); they do not take space in the flow.
-- `clip=true` hides what spills out of a frame. Content must fit: there is no scrolling inside a screen.
+- `clip=true` hides what spills out of a frame. Content must fit: there is no scrolling inside a screen. A list or
+  gallery meant to run on below the fold takes `ignore=overflow,outside,safe-area` (or use `h=hug` on the screen).
 
 ## Text
 

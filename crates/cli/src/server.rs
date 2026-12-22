@@ -526,7 +526,7 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
                 let (_, l) = load_for(eng, &sh, &rel)?;
                 let scenes = doc::scenes(eng, &l, None);
                 let list = doc::pick_screens(&scenes, req.q.get("node").or_else(|| req.q.get("screen")).map(|s| s.as_str()))?;
-                let files = crate::export::export(eng, &list, &target, &sh.root.join("export"))?;
+                let files = crate::export::export(eng, &l, &list, &target, &sh.root.join("export"))?;
                 Ok(files.iter().map(|f| f.strip_prefix(&sh.root).map(|r| r.to_string_lossy().replace('\\', "/")).unwrap_or_default()).collect())
             });
             match res {
