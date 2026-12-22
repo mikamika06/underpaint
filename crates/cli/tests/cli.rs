@@ -444,3 +444,34 @@ fn evaluation_screens_catch_every_planted_defect() {
         assert_eq!(planted, caught);
     }
 }
+
+#[test]
+fn figma_import_maps_layout_components_and_paint() {
+    let dir = scratch("figma");
+    let src = root().join("tests/figma/handmade-welcome.json");
+    let out = dir.join("welcome.up");
+    let o = run(&["import", "figma", src.to_str().unwrap(), "-o", out.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let stdout = String::from_utf8_lossy(&o.stdout);
+    assert!(stdout.contains("1 pages, 2 frames, 1 components"), "{}", stdout);
+    let up = std::fs::read_to_string(&out).unwrap();
+    for want in [
+        "component Button variant=Primary|Secondary labelText=\"Continue\"",
+        "  when variant=Secondary\n    root.fill=#F0F0F5 Label.color=#121217",
+        "page \"Mobile\" bg=#E9E9EC",
+        "screen Welcome w=393 h=852 x=0 y=0 fill=#FAFAF7",
+        "fill=\"linear(",
+        "ellipse Sun x=224 y=24 ch=right w=120 h=120",
+        "path Ridge x=0 y=160 ch=lr cv=bottom w=345 h=120 d=\"M0 120L0 70",
+        "text Title \"Plan trips with friends,\" w=fill style=heading.h1 color=$color.ink",
+        "span \" not spreadsheets\" weight=800 color=#5B5BD6",
+        "image Avatar \"images/a1b2c3.png\" w=48 h=48 radius=full alt=\"\"",
+        "Button Button variant=Secondary labelText=\"Skip for now\" w=fill",
+        "Button Button-2 labelText=\"Create account\" w=fill",
+        "rect Tilted x=140 y=40 w=80 h=40 fill=#5B5BD6 radius=8 rotate=15",
+        "heading.h1 size=28 weight=700 lh=36 tracking=-0.4",
+        "color.ink #121217",
+    ] {
+        assert!(up.contains(want), "missing {:?} in\n{}", want, up);
+    }
+}

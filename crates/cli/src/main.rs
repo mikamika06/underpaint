@@ -497,9 +497,19 @@ fn cmd_import(a: &Args) {
     match a.get(&["-o", "--out"]) {
         Some(o) => {
             write_or_die(Path::new(o), out.text.as_bytes());
-            println!("{} -> {} ({} pages, {} frames, {} nodes)", file, o, out.pages, out.frames, out.nodes);
+            println!(
+                "{} -> {}: {} pages, {} frames, {} components, {} layers",
+                file, o, out.pages, out.frames, out.components, out.nodes
+            );
             for w in out.warnings.iter().take(20) {
                 eprintln!("note: {}", w);
+            }
+            if !out.images.is_empty() {
+                eprintln!(
+                    "note: {} image fills point at images/<ref>.png next to {}; Figma serves them from GET /v1/files/KEY/images",
+                    out.images.len(),
+                    o
+                );
             }
         }
         None => print!("{}", out.text),

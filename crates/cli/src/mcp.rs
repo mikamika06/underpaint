@@ -698,7 +698,10 @@ fn tool_import_figma(ctx: &Ctx, args: &Value) -> Out {
     if let Err(e) = doc::write_atomic(Path::new(&out), res.text.as_bytes()) {
         return Out::fail(format!("{}: {}", out, e));
     }
-    let mut t = format!("Imported {} into {}: {} pages, {} frames, {} nodes.\n", file, out, res.pages, res.frames, res.nodes);
+    let mut t = format!("Imported {} into {}: {} pages, {} frames, {} components, {} layers.\n", file, out, res.pages, res.frames, res.components, res.nodes);
+    if !res.images.is_empty() {
+        t.push_str(&format!("  note: {} image fills point at images/<ref>.png next to {}\n", res.images.len(), out));
+    }
     for w in res.warnings.iter().take(30) {
         t.push_str(&format!("  note: {}\n", w));
     }
