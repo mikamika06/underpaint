@@ -8,7 +8,7 @@ import { resolveImage } from './assets';
 import { paintBase } from './overlay';
 import { Interaction } from './interact';
 import { LiveBadge } from './LiveBadge';
-import { corePngUrl, openText } from '../state/boot';
+import { corePngUrl, openText, registerAssets } from '../state/boot';
 import { indexTree } from './renderer';
 import { keyOf } from '../state/tree';
 import type { RNode } from '../state/types';
@@ -70,6 +70,7 @@ export function Canvas() {
     const w = window as unknown as Record<string, unknown>;
     w.__up = { store, view, ix, renderFrame: (id: number, scale: number) => renderFrameUrl(view, id, scale), corePng: (id: number, scale: number) => corePngUrl(id, scale) };
     w.__upOpenText = (text: string) => openText(text, 'test.up', 'test');
+    w.__upAssets = (map: Record<string, string>) => registerAssets(map);
     return () => {
       offReplace();
       ix.dispose();

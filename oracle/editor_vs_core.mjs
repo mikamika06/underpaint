@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -86,8 +86,20 @@ try {
     for (const doc of docs) {
       const text = readFileSync(doc, 'utf8');
       const { page } = await lib.openEditor(browser, `${url}?blank=1`, { w: 1200, h: 800, dpr: 1, blank: true });
+      const assets = {};
+      const walk = (dir, rel) => {
+        if (!existsSync(dir)) return;
+        for (const f of readdirSync(dir)) {
+          const p = join(dir, f);
+          if (statSync(p).isDirectory()) walk(p, `${rel}${f}/`);
+          else if (/\.(png|jpe?g|webp|gif|svg)$/i.test(f)) assets[`${rel}${f}`] = readFileSync(p).toString('base64');
+        }
+      };
+      walk(dirname(resolve(doc)), '');
+      await page.evaluate((m) => window.__upAssets(m), assets);
       const frames = await page.evaluate(async (text) => window.__upOpenText(text), text);
-      await page.waitForTimeout(300);
+      await page.waitForFunction(() => window.__up.store.tree.value.nodes.every((n) => !n.image || !n.image.error || !/not loaded/.test(n.image.error)), null, { timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(400);
       for (const f of frames) {
         const pair = await page.evaluate(([id, s]) => ({ editor: window.__up.renderFrame(id, s), core: window.__up.corePng(id, s), name: window.__up.store.rnode({ id })?.name ?? String(id) }), [f, scale]);
         if (!pair.core) continue;
