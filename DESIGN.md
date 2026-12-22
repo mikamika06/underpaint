@@ -446,14 +446,46 @@ folder against its `// expect: check path` lines.
 
 ## 11. Built-in kit
 
-`use "underpaint:kit"` gives tokens (colour roles in light and dark: `bg`, `surface`, `surface2`, `ink`,
-`muted`, `subtle`, `line`, `accent`, `onAccent`, `success`, `warning`, `danger`, plus palettes), a type scale,
-spacing `space.1..space.16`, radii, shadows `shadow.1..shadow.4`, and components with variants (Button,
-IconButton, Input, Search, Select, Checkbox, Switch, Radio, Segmented, Tabs, Chip, Badge, Avatar, AvatarGroup,
-Card, ListRow, NavBar, TabBar, Sidebar items, Table rows, Stat, Progress, Slider, Toast, Sheet, EmptyState).
-Themes switch the whole kit: `use "underpaint:kit/graphite"` and others listed by `underpaint kit`.
-`underpaint guide patterns` documents screen recipes; `underpaint guide taste` gives the taste rules the
-gallery was judged by.
+`use "underpaint:kit"` gives tokens (colour roles in light and dark: `bg`, `surface`, `surface2`, `surface3`,
+`ink`, `muted`, `subtle`, `line`, `line2`, `accent`, `accent.soft`, `accent.ink`, `onAccent`, `link`, `success`,
+`warning`, `danger` with `.soft` and `.solid`, `inverse`, `onInverse`, `focus`, `scrim`, `glass`, palettes and
+`chart.1..5`), a type scale `font.xs..font.7xl` (11 to 69, ratio 1.2), spacing `space.0..space.24`, radii,
+two-layer shadows `shadow.1..shadow.4`, named styles (`display`, `title1..3`, `headline`, `body`, `footnote`,
+`label`, `caption`, `overline`, `numeral`, `mono`, `card`, `panel`) and 34 components with variants (StatusBar,
+HomeIndicator, Button, IconButton, Input, Search, Select, Checkbox, Radio, Switch, Segmented, Segment, Tabs,
+Tab, Chip, Badge, Avatar, AvatarGroup, Card, SectionHeader, ListRow, NavBar, TabBar, TabItem, SidebarItem,
+TableHeader, TableRow, Stat, Progress, Slider, Toast, Sheet, EmptyState, Kbd). Themes switch the whole kit:
+`use "underpaint:kit/THEME"` with `graphite` (default), `onyx`, `coral`, `linen`, `sage`, `pop`; `underpaint kit`
+and the MCP `kit` tool list them. Sources: `kit/kit.up`, `kit/themes/*.up`; sheets in `kit/previews/`, screens
+in `kit/showcase/`.
+
+Core modules owned by the kit:
+
+- `kit.rs`: the kit and themes embedded with `include_str!`; `Engine::parse_with` resolves `use "underpaint:..."`
+  through `kit::sources(path)` before touching the file system. `kit::listing()` feeds `underpaint kit`.
+- `icons.rs`: Lucide and Phosphor packed by `tools/build_icons.py` into `assets/icons/lucide.z` (147,192 bytes,
+  2,204 icons, 329 aliases) and `phosphor.z` (818,686 bytes, 1,512 icons x 6 weights), zlib, inflated lazily on
+  first use. API: `lookup(name)` (exact, prefixes `lucide:` and `ph:`, weights, aliases), `resolve(name)` (lookup,
+  else the closest by meaning), `substitute(name)`, `search(query, limit)`, `listing(query, limit)`, `draw(...)`
+  for raster, `svg_group(...)` and `svg_element(...)` for SVG and HTML. An icon is a list of parts with a view
+  box (24 or 256), stroke or fill, and opacity (Phosphor duotone).
+- `art.rs`: `parse(src)`, `with_colors(src, colors)`, `render_src(src, w, h, scale)`; seven kinds drawn on
+  low-resolution OKLab fields upsampled with grain and dithering. Measured on the box at 786x1704 px (a phone
+  at 2x), release build, load average about 109: aura 81 ms, grain 72, blobs 89, waves 100, rings 220, grid 139, noise 129. The renderer
+  draws art at the node's device size (capped at 4096 px a side); layout uses a 256 px placeholder.
+- `library.rs`: `assets/library/manifest.json` (name, size, alt, tags) plus 42 JPEGs embedded with
+  `include_bytes!` under the default `embed-library` feature (2,510,397 bytes in total); `bytes(name)`,
+  `register(name, bytes)` for builds without the feature (a smaller wasm bundle can fetch the files and register them),
+  `search(query)`, `listing(query)`, `hint(name)`. `tools/build_library.py` resizes and encodes the generated
+  sources and rewrites the embed list.
+
+Guide: `AGENTS.md` (printed by `underpaint guide` and the MCP `guide` tool) teaches only what the binary draws.
+`underpaint guide TOPIC` prints `docs/guide/TOPIC.md`: `taste`, `icons`, `images`, `kit` (the built-in kit and
+themes), `patterns` (screen recipes taken from `kit/showcase/`) and `format` (version 2 syntax with a runnable
+example). Every runnable example in them is checked with the release binary before a change lands.
+
+Theme layering: `use "underpaint:kit/NAME"` parses the kit, then the theme on top of it (the theme's tokens and
+styles win), then merges that into the document (the document's own tokens and styles win).
 
 ## 12. Measurements
 

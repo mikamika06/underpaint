@@ -1,0 +1,67 @@
+use "underpaint:kit/linen"
+
+component Task title="Task" note=none tag=none time=none done=false|true
+  row root w=fill minh=52 py=12 gap=12 align=start role=checkbox
+    row box w=20 h=20 radius=full stroke=1.5,$line2 fill=$surface align=center justify=center
+      icon tick "check" size=13 sw=3 color=$onAccent visible=false
+    col body grow=1 gap=4
+      text name "{title}" style=body color=$ink w=fill
+      row meta gap=8 align=center visible={note!=none}
+        row clock gap=4 align=center visible={time!=none}
+          icon clockIcon "ph:clock" size=13 color=$muted
+          text clockText "{time}" style=footnote color=$muted tabular=true
+        text noteText "{note}" style=footnote color=$muted
+    row chip h=24 px=9 radius=full fill=$surface2 align=center visible={tag!=none}
+      text chipText "{tag}" style=caption weight=600 color=$muted
+  when done=true
+    box.fill=$accent box.stroke=1.5,$accent tick.visible=true name.color=$subtle name.strike=true
+
+page "Today"
+  screen Today w=393 h=852 fill=$bg clip=true
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=16 h=44 align=center justify=between
+        IconButton icon="ph:sidebar-simple" label="Lists"
+        row topRight gap=4
+          IconButton icon="ph:magnifying-glass" label="Search"
+          IconButton icon="ph:dots-three-outline-fill" label="More"
+      col heading w=fill px=24 pt=12 pb=20 gap=8
+        row titleRow gap=12 align=center
+          icon star "ph:star-fill" size=28 color=#A8730B
+          text title "Today" style=display color=$ink
+        text date "Tuesday, 22 December · Clear, 14°" style=footnote color=$muted
+      row week w=fill px=20 pb=20 justify=between
+        col d1 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d1a "M" style=caption color=$subtle
+          text d1b "21" style=body color=$muted tabular=true
+        col d2 w=44 h=60 gap=4 radius=14 fill=$ink align=center justify=center
+          text d2a "T" style=caption color=$surface
+          text d2b "22" style=bodyStrong color=$surface tabular=true
+        col d3 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d3a "W" style=caption color=$subtle
+          text d3b "23" style=body color=$ink tabular=true
+        col d4 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d4a "T" style=caption color=$subtle
+          text d4b "24" style=body color=$ink tabular=true
+        col d5 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d5a "F" style=caption color=$subtle
+          text d5b "25" style=body color=$ink tabular=true
+        col d6 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d6a "S" style=caption color=$subtle
+          text d6b "26" style=body color=$ink tabular=true
+        col d7 w=44 h=60 gap=4 radius=14 align=center justify=center
+          text d7a "S" style=caption color=$subtle
+          text d7b "27" style=body color=$ink tabular=true
+      col list w=fill px=24 gap=0
+        Task title="Send the Lisbon proposal to Inês" note="Draft in Notes" time="09:30" tag="Studio"
+        Task title="Morning run along the river" done=true
+        Task title="Call the framer about the prints" note="Ask for oak, not walnut" tag="Home"
+        row eveningHead w=fill pt=20 pb=4 gap=8 align=center
+          icon moon "ph:moon-stars-fill" size=16 color=#7A86B8
+          text evening "This Evening" style=headline color=$ink
+        Task title="Finish chapter four of The Overstory" tag="Reading"
+        Task title="Prep dough for Saturday focaccia" note="Needs 18 hours" time="21:00"
+      spacer
+      row fabRow w=fill px=24 pb=8 justify=end
+        IconButton icon="plus" label="New to-do" variant=solid size=lg root.shadow=$shadow.3
+      HomeIndicator

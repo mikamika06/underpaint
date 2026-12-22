@@ -1,0 +1,56 @@
+use "underpaint:kit/pop"
+
+page "Order"
+  screen Order w=393 h=852 fill=$bg clip=true
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=20 h=52 gap=12 align=center
+        col where grow=1 gap=0
+          text deliver "Deliver to" style=caption color=$muted
+          row addr gap=4 align=center
+            text addrText "Rua das Flores 28" style=headline color=$ink
+            icon addrChevron "ph:caret-down-bold" size=14 color=$ink
+        IconButton icon="ph:bag-simple-bold" label="Basket" variant=outline
+      col hello w=fill px=20 pt=8 pb=12 gap=4
+        text big "What are we\neating today?" style=title1 color=$ink
+      row search w=fill px=20 pb=16
+        Search text="Ramen, bowls, pastries" variant=outline
+      row cats w=fill px=20 pb=20 gap=8
+        Chip label="All" selected=true
+        Chip label="Bowls" icon="ph:bowl-food-bold"
+        Chip label="Bakery" icon="ph:bread-bold"
+      stack feature w=fill px=20
+        col card w=fill h=232 radius=$radius.card fill=#FFD84D stroke=2,$ink shadow=4,4,0,$ink clip=true
+          image dish "lib:food-03" w=fill h=144 fit=cover alt="Grain bowl with salmon, edamame, mango and avocado"
+          row cardBody w=fill grow=1 px=16 gap=12 align=center stroke=2,$ink sides=top
+            col cardText grow=1 gap=2
+              text dishName "Sunny salmon bowl" style=headline color=$ink
+              row dishMeta gap=8 align=center
+                icon dishTime "ph:timer-bold" size=14 color=$ink
+                text dishTimeText "15–20 min" style=footnote weight=600 color=$ink
+                text dishDot "·" style=footnote color=$ink
+                text dishPrice "€12.50" style=footnote weight=600 color=$ink tabular=true
+            IconButton icon="ph:plus-bold" label="Add to basket" variant=solid
+        row badge h=28 px=12 radius=full fill=$accent stroke=2,$ink pos=abs x=36 y=16 align=center
+          text badgeText "Chef's pick" style=caption weight=700 color=$onAccent
+      row near w=fill px=20 pt=24
+        SectionHeader title="Near you" action="See all"
+      row rail w=fill px=20 gap=12
+        col r1 grow=1 gap=8
+          image r1img "lib:food-01" w=fill h=96 radius=$radius.lg fit=cover stroke=2,$ink alt="Tonkotsu ramen"
+          col r1Text gap=0
+            text r1Name "Kumo Ramen" style=label weight=700 color=$ink
+            text r1Meta "4.8 · 25 min" style=caption color=$muted
+        col r2 grow=1 gap=8
+          image r2img "lib:food-04" w=fill h=96 radius=$radius.lg fit=cover stroke=2,$ink alt="Croissants and espresso"
+          col r2Text gap=0
+            text r2Name "Manteiga Bakery" style=label weight=700 color=$ink
+            text r2Meta "4.9 · 12 min" style=caption color=$muted
+      spacer
+      row basketWrap w=fill px=20 pt=12
+        row basket w=fill h=56 pl=8 pr=20 gap=12 radius=full fill=$ink shadow=4,4,0,$accent align=center role=button
+          row count w=40 h=40 radius=full fill=$accent align=center justify=center
+            text countText "2" style=headline color=$onAccent tabular=true
+          text basketLabel "View basket" style=bodyStrong color=$bg w=fill
+          text basketTotal "€24.80" style=bodyStrong color=$bg tabular=true
+      HomeIndicator

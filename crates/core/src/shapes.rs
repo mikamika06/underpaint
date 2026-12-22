@@ -427,19 +427,26 @@ pub fn node_paths(e: &El, w: f32, h: f32) -> Vec<ShapePath> {
     }
     if e.kind == crate::model::Kind::Icon {
         let name = e.icon.clone().unwrap_or_default();
-        if let Some(icon) = crate::icons::lookup(&name) {
-            let k = (w / 24.0).min(h / 24.0);
-            let ox = (w - 24.0 * k) / 2.0;
-            let oy = (h - 24.0 * k) / 2.0;
-            if let Some(p) = icon.path.clone().transform(Transform::from_row(k, 0.0, 0.0, k, ox, oy)) {
-                return vec![ShapePath {
-                    path: p,
-                    fills: Vec::new(),
-                    stroke: Some(ShapeStroke { color: e.color, width: e.icon_stroke * k, align: StrokeAlign::Center, dash: Vec::new(), cap: LineCap::Round, join: LineJoin::Round }),
-                    opacity: 1.0,
-                    closed: false,
-                }];
+        if let Some(icon) = crate::icons::resolve(&name) {
+            let v = icon.view;
+            let k = (w / v).min(h / v);
+            let t = Transform::from_row(k, 0.0, 0.0, k, (w - v * k) / 2.0, (h - v * k) / 2.0);
+            let mut out = Vec::new();
+            for part in &icon.parts {
+                let Some(p) = part.path.clone().transform(t) else { continue };
+                if icon.outline {
+                    out.push(ShapePath {
+                        path: p,
+                        fills: if part.fill { vec![Paint::Solid(e.color)] } else { Vec::new() },
+                        stroke: part.stroke.then(|| ShapeStroke { color: e.color, width: e.icon_stroke * k, align: StrokeAlign::Center, dash: Vec::new(), cap: LineCap::Round, join: LineJoin::Round }),
+                        opacity: 1.0,
+                        closed: part.fill,
+                    });
+                } else {
+                    out.push(ShapePath { path: p, fills: vec![Paint::Solid(e.color)], stroke: None, opacity: part.opacity, closed: true });
+                }
             }
+            return out;
         }
     }
     Vec::new()

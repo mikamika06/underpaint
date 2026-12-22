@@ -1,0 +1,29 @@
+use "underpaint:kit/linen"
+
+page "Welcome"
+  screen Welcome w=393 h=852 fill=$bg clip=true
+    image wash "art:aura/21" w=393 h=520 pos=abs x=0 y=0 colors="#F3EEE5,#E9B48F,#D9805B,#F0D6A8" alt=""
+    rect melt w=393 h=200 pos=abs x=0 y=320 fill=linear(180,#F3EEE500,#F3EEE5)
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=24 h=44 align=center justify=between
+        row brand gap=8 align=center
+          icon brandMark "ph:sun-horizon-fill" size=22 color=$ink
+          text brandName "Slow Mornings" style=headline color=$ink
+        text skip "Skip" style=label color=$ink
+      col art w=fill pt=40 align=center
+        stack stackup w=264 h=300
+          image back "lib:place-06" w=188 h=236 radius=20 fit=cover pos=abs x=0 y=40 opacity=0.95 stroke=6,#FFFFFF shadow=$shadow.3 alt="Calm hotel bedroom with white linen"
+          image front "lib:food-04" w=188 h=236 radius=20 fit=cover pos=abs x=76 y=0 stroke=6,#FFFFFF shadow=$shadow.3 alt="Croissants and espresso"
+      col copy w=fill px=28 pt=36 gap=12
+        text title "Start the day\nyour way" style=display color=$ink
+        text body "A small ritual for every morning: one recipe, one walk, one page to read. Nothing more." style=body color=$muted w=fill
+      row dots w=fill px=28 pt=20 gap=6
+        rect dot1 w=20 h=4 radius=full fill=$ink
+        rect dot2 w=4 h=4 radius=full fill=$line2
+        rect dot3 w=4 h=4 radius=full fill=$line2
+      spacer
+      col actions w=fill px=24 pb=8 gap=12
+        Button "Create an account" size=lg root.w=fill
+        Button "I already have one" variant=ghost size=lg root.w=fill label.color=$ink
+      HomeIndicator

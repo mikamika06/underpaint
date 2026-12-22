@@ -1,3 +1,4 @@
+pub mod art;
 pub mod ast;
 pub mod chart;
 pub mod checks;
@@ -10,7 +11,9 @@ pub mod html;
 pub mod icons;
 pub mod image;
 pub mod import;
+pub mod kit;
 pub mod layout;
+pub mod library;
 pub mod model;
 pub mod ops;
 pub mod paint;
@@ -73,6 +76,33 @@ impl Engine {
         let uses = std::mem::take(&mut doc.uses);
         for use_line in uses.iter().filter(|u| !u.font) {
             let u = &use_line.path;
+            if kit::is_kit(u) {
+                match kit::sources(u) {
+                    Ok(list) => {
+                        let mut layered: Option<ast::Doc> = None;
+                        for (name, text) in list {
+                            let p = PathBuf::from(&name);
+                            if seen.contains(&p) {
+                                continue;
+                            }
+                            seen.push(p);
+                            let (mut other, inner) = ast::parse_all(text);
+                            for e in inner {
+                                errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", name, e.line, e.msg) });
+                            }
+                            if let Some(below) = layered.take() {
+                                model::merge_docs(&mut other, below);
+                            }
+                            layered = Some(other);
+                        }
+                        if let Some(kit_doc) = layered {
+                            model::merge_docs(&mut doc, kit_doc);
+                        }
+                    }
+                    Err(msg) => errs.push(ast::ParseError { line: use_line.line, msg }),
+                }
+                continue;
+            }
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),

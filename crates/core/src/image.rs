@@ -128,6 +128,14 @@ pub fn load_image(loader: &Loader, src: &str) -> Result<ImageData, String> {
         let bytes = b64_decode(&rest[comma + 1..])?;
         return decode(&bytes);
     }
+    if src.starts_with("art:") {
+        let pixmap = crate::art::render_src(src, 256, 256, 1.0)?;
+        return Ok(ImageData { w: pixmap.width(), h: pixmap.height(), png: None, pixmap });
+    }
+    if let Some(name) = src.strip_prefix("lib:") {
+        let bytes = crate::library::bytes(name).ok_or_else(|| format!("no library image `{}`; {}", name, crate::library::hint(name)))?;
+        return decode(bytes);
+    }
     let bytes = loader(src)?;
     decode(&bytes)
 }

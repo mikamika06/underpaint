@@ -1,0 +1,457 @@
+tokens modes=light,dark
+  bg            #F7F7F8    #0B0B0D
+  surface       #FFFFFF    #141417
+  surface2      #F1F1F3    #1C1C20
+  surface3      #E7E7EB    #27272C
+  ink           #0B0B0F    #F5F5F7
+  muted         #5D5D66    #A1A1AB
+  subtle        #6B6B74    #8A8A94
+  line          #E6E6EA    #232328
+  line2         #D4D4DA    #34343B
+  accent        #0B0B0F    #F5F5F7
+  accent.soft   #EDEDF0    #222227
+  accent.ink    #0B0B0F    #F5F5F7
+  onAccent      #FFFFFF    #0B0B0F
+  link          #2457D6    #7CA2FF
+  success       #0E7442    #3DD68C
+  success.soft  #E5F4EC    #10291C
+  warning       #A34B07    #F5B544
+  warning.soft  #FCF1E1    #2C2110
+  danger        #C01F33    #FF6B7A
+  danger.soft   #FCEBED    #2E1216
+  success.solid #0E7442    #18794A
+  warning.solid #A34B07    #A6560C
+  danger.solid  #C01F33    #C62F3E
+  inverse       #111114    #2A2A2F
+  onInverse     #FFFFFF    #F5F5F7
+  focus         #2457D633  #7CA2FF40
+  scrim         #0B0B0F66  #000000A6
+  glass         #FFFFFFB8  #141417B8
+  red           #E5484D
+  orange        #F76B15
+  amber         #FFB224
+  lime          #99D52A
+  green         #30A46C
+  teal          #12A594
+  cyan          #05A2C2
+  blue          #3E63DD
+  indigo        #5B5BD6
+  violet        #8E4EC6
+  pink          #D6409F
+  chart.1       #3E63DD    #7CA2FF
+  chart.2       #12A594    #3DD6C0
+  chart.3       #F76B15    #FF9B5C
+  chart.4       #D6409F    #F27BC4
+  chart.5       #FFB224    #FFC85C
+  space.0       0
+  space.1       4
+  space.2       8
+  space.3       12
+  space.4       16
+  space.5       20
+  space.6       24
+  space.7       28
+  space.8       32
+  space.10      40
+  space.12      48
+  space.14      56
+  space.16      64
+  space.20      80
+  space.24      96
+  radius.xs     6
+  radius.sm     8
+  radius.md     12
+  radius.lg     16
+  radius.xl     20
+  radius.2xl    28
+  radius.full   9999
+  radius.control 10
+  radius.card   16
+  radius.sheet  28
+  font.xs       11
+  font.sm       13
+  font.md       16
+  font.lg       19
+  font.xl       23
+  font.2xl      28
+  font.3xl      33
+  font.4xl      40
+  font.5xl      48
+  font.6xl      57
+  font.7xl      69
+  shadow.1      0,1,2,#0B0B0F0D;0,1,1,#0B0B0F08                     0,1,2,#00000066
+  shadow.2      0,1,2,#0B0B0F0A;0,4,12,#0B0B0F0F                    0,1,2,#00000066;0,4,12,#00000066
+  shadow.3      0,2,4,#0B0B0F0A;0,12,28,#0B0B0F14                   0,2,4,#00000080;0,12,28,#00000099
+  shadow.4      0,4,8,#0B0B0F0D;0,24,56,#0B0B0F24                   0,4,8,#00000080;0,24,56,#000000B3
+  shadow.focus  0,0,0,3,$focus
+
+styles
+  display     size=$font.5xl lh=52 weight=650 tracking=-1.6
+  title1      size=$font.3xl lh=40 weight=650 tracking=-0.9
+  title2      size=$font.2xl lh=32 weight=650 tracking=-0.6
+  title3      size=$font.xl lh=28 weight=600 tracking=-0.35
+  headline    size=$font.lg lh=24 weight=600 tracking=-0.2
+  body        size=$font.md lh=24 weight=400 tracking=-0.1
+  bodyStrong  size=$font.md lh=24 weight=600 tracking=-0.15
+  footnote    size=$font.sm lh=20 weight=400
+  label       size=$font.sm lh=16 weight=550
+  caption     size=$font.xs lh=16 weight=500 tracking=0.1
+  overline    size=$font.xs lh=16 weight=600 tracking=0.9 case=upper
+  button      size=$font.md lh=20 weight=600 tracking=-0.1
+  numeral     size=$font.4xl lh=44 weight=600 tracking=-1.4 tabular=true
+  mono        font="Geist Mono" size=$font.sm lh=20
+  card        fill=$surface radius=$radius.card stroke=1,$line shadow=$shadow.1
+  panel       fill=$surface2 radius=$radius.card
+
+component StatusBar time="9:41" tone=auto|light|dark island=false|true
+  row root w=fill h=56 pt=4 align=center
+    row left w=fill justify=center
+      text time "{time}" size=$font.md lh=20 weight=600 tracking=-0.3 color=$ink tabular=true
+    row island w=124 h=36 radius=full fill=transparent
+    row right w=fill gap=8 justify=center align=center
+      row signal w=20 h=12 gap=1.5 align=end
+        rect b1 w=16% h=36% radius=1 fill=$ink
+        rect b2 w=16% h=54% radius=1 fill=$ink
+        rect b3 w=16% h=74% radius=1 fill=$ink
+        rect b4 w=16% h=94% radius=1 fill=$ink
+      icon wifi "ph:wifi-high-bold" size=17 color=$ink
+      row battery gap=1 align=center
+        stack cell w=24 h=12
+          rect frame w=24 h=12 radius=4 stroke=1,$ink opacity=0.38
+          rect level w=20 h=8 radius=2 fill=$ink
+        rect nub w=1.5 h=4 radius=0,1,1,0 fill=$ink opacity=0.4
+  when tone=light
+    time.color=#FFFFFF wifi.color=#FFFFFF b1.fill=#FFFFFF b2.fill=#FFFFFF b3.fill=#FFFFFF b4.fill=#FFFFFF
+    frame.stroke=1,#FFFFFF level.fill=#FFFFFF nub.fill=#FFFFFF
+  when tone=dark
+    time.color=#000000 wifi.color=#000000 b1.fill=#000000 b2.fill=#000000 b3.fill=#000000 b4.fill=#000000
+    frame.stroke=1,#000000 level.fill=#000000 nub.fill=#000000
+  when island=true
+    island.fill=#000000
+
+component HomeIndicator tone=auto|light|dark
+  col root w=fill h=32 justify=end align=center pb=8
+    rect bar w=136 h=4 radius=full fill=$ink
+  when tone=light
+    bar.fill=#FFFFFF
+  when tone=dark
+    bar.fill=#000000
+
+component Button label="Continue" variant=primary|secondary|outline|ghost|danger size=md|sm|lg icon=none trail=none
+  row root h=44 px=18 gap=8 radius=$radius.control fill=$accent align=center justify=center role=button
+    icon lead "{icon}" size=18 color=$onAccent visible={icon!=none}
+    text label "{label}" style=button color=$onAccent
+    icon tail "{trail}" size=18 color=$onAccent visible={trail!=none}
+  when variant=secondary
+    root.fill=$surface2 label.color=$ink lead.color=$ink tail.color=$ink
+  when variant=outline
+    root.fill=$surface root.stroke=1,$line2 label.color=$ink lead.color=$ink tail.color=$ink
+  when variant=ghost
+    root.fill=transparent label.color=$accent.ink lead.color=$accent.ink tail.color=$accent.ink
+  when variant=danger
+    root.fill=$danger.solid label.color=#FFFFFF lead.color=#FFFFFF tail.color=#FFFFFF
+  when size=sm
+    root.h=36 root.px=14 root.gap=8 label.size=$font.sm label.lh=16 lead.size=16 tail.size=16
+  when size=lg
+    root.h=52 root.px=24 root.radius=$radius.md
+
+component IconButton icon="plus" label="Add" variant=ghost|soft|outline|solid|glass|float size=md|sm|lg
+  row root w=44 h=44 align=center justify=center role=button label="{label}"
+    row disc w=44 h=44 radius=full fill=transparent align=center justify=center
+      icon glyph "{icon}" size=20 color=$ink
+  when variant=soft
+    disc.fill=$surface2
+  when variant=outline
+    disc.fill=$surface disc.stroke=1,$line
+  when variant=solid
+    disc.fill=$accent glyph.color=$onAccent
+  when variant=glass
+    disc.fill=$glass disc.bgblur=20 disc.stroke=1,#FFFFFF33
+  when variant=float
+    disc.fill=#FFFFFF glyph.color=#1A1A1A disc.shadow=0,1,2,#00000014;0,4,12,#0000001F
+  when size=sm
+    disc.w=32 disc.h=32 glyph.size=16
+  when size=lg
+    root.w=56 root.h=56 disc.w=56 disc.h=56 glyph.size=24
+
+component Input label="Email" text="name@example.com" icon=none hint=none state=empty|filled|focus|error|disabled
+  col root w=fill gap=8
+    text title "{label}" style=label color=$ink visible={label!=none}
+    row field w=fill h=48 px=14 gap=8 radius=$radius.control fill=$surface stroke=1,$line2 align=center role=input
+      icon lead "{icon}" size=18 color=$subtle visible={icon!=none}
+      text value "{text}" style=body color=$subtle w=fill maxlines=1
+    text note "{hint}" style=footnote color=$muted visible={hint!=none}
+  when state=filled
+    value.color=$ink
+  when state=focus
+    value.color=$ink field.stroke=1.5,$accent field.shadow=$shadow.focus
+  when state=error
+    value.color=$ink field.stroke=1.5,$danger note.color=$danger lead.color=$danger
+  when state=disabled
+    field.fill=$surface2 field.stroke=1,$line root.opacity=0.6
+
+component Search text="Search" shortcut=none variant=soft|outline|glass
+  row root w=fill h=44 px=14 gap=8 radius=$radius.control fill=$surface2 align=center role=input
+    icon lead "search" size=18 color=$subtle
+    text value "{text}" style=body color=$subtle w=fill maxlines=1
+    row kbd h=20 px=6 radius=5 fill=$surface stroke=1,$line align=center visible={shortcut!=none}
+      text keys "{shortcut}" style=caption color=$muted
+  when variant=outline
+    root.fill=$surface root.stroke=1,$line2
+  when variant=glass
+    root.fill=$glass root.bgblur=24 root.stroke=1,#FFFFFF26
+
+component Select label="Country" text="Portugal" icon=none state=default|open|disabled
+  col root w=fill gap=8
+    text title "{label}" style=label color=$ink visible={label!=none}
+    row field w=fill h=48 px=14 gap=8 radius=$radius.control fill=$surface stroke=1,$line2 align=center role=button
+      icon lead "{icon}" size=18 color=$muted visible={icon!=none}
+      text value "{text}" style=body color=$ink w=fill maxlines=1
+      icon chev "chevrons-up-down" size=16 color=$subtle
+  when state=open
+    field.stroke=1.5,$accent field.shadow=$shadow.focus
+  when state=disabled
+    field.fill=$surface2 root.opacity=0.6
+
+component Checkbox label="Remember me" checked=false|true
+  row root h=44 gap=12 align=center role=checkbox
+    row box w=20 h=20 radius=6 fill=$surface stroke=1.5,$line2 align=center justify=center
+      icon mark "check" size=14 sw=3 color=$onAccent visible=false
+    text text "{label}" style=body color=$ink
+  when checked=true
+    box.fill=$accent box.stroke=1.5,$accent mark.visible=true
+
+component Radio label="Monthly" selected=false|true
+  row root h=44 gap=12 align=center role=radio
+    stack ring w=20 h=20 radius=full fill=$surface stroke=1.5,$line2 align=center justify=center
+      rect dot w=8 h=8 radius=full fill=$onAccent visible=false
+    text text "{label}" style=body color=$ink
+  when selected=true
+    ring.fill=$accent ring.stroke=1.5,$accent dot.visible=true
+
+component Switch label="Notifications" on=true|false
+  row root w=52 h=44 align=center role=switch label="{label}"
+    row track w=52 h=32 radius=full fill=$accent px=2 align=center justify=end
+      rect knob w=28 h=28 radius=full fill=$onAccent shadow=0,1,2,#0000001F;0,2,6,#00000014
+  when on=false
+    track.fill=$surface3 track.justify=start knob.fill=#FFFFFF
+
+component Segmented
+  row root w=fill h=40 p=4 gap=2 radius=$radius.control fill=$surface2 align=center role=tablist
+    slot
+
+component Segment label="Week" active=false|true
+  row root h=32 px=14 grow=1 radius=7 align=center justify=center
+    text text "{label}" style=label color=$muted
+  when active=true
+    root.fill=$surface root.shadow=$shadow.1 text.color=$ink
+
+component Tabs
+  row root w=fill h=44 gap=24 stroke=1,$line sides=bottom align=end
+    slot
+
+component Tab label="Overview" active=false|true count=none
+  col root h=44 minw=44 gap=0 justify=end align=center role=tab
+    row body h=40 gap=8 align=center
+      text text "{label}" style=label color=$muted
+      row pill h=20 px=6 radius=full fill=$surface2 align=center visible={count!=none}
+        text num "{count}" style=caption color=$muted tabular=true
+    rect bar w=fill h=2 radius=1 fill=transparent
+  when active=true
+    text.color=$ink bar.fill=$accent
+
+component Chip label="Design" icon=none selected=false|true size=md|sm
+  row root h=36 px=14 gap=8 radius=full fill=$surface stroke=1,$line2 align=center
+    icon lead "{icon}" size=16 color=$muted visible={icon!=none}
+    text text "{label}" style=label color=$ink
+  when selected=true
+    root.fill=$accent root.stroke=1,$accent text.color=$onAccent lead.color=$onAccent
+  when size=sm
+    root.h=28 root.px=10 text.size=$font.xs
+
+component Badge label="New" tone=neutral|accent|success|warning|danger variant=soft|solid|outline dot=false|true
+  row root h=24 px=8 gap=4 radius=full fill=$surface2 align=center
+    icon mark "ph:circle-fill" size=6 color=$muted visible={dot}
+    text text "{label}" style=caption weight=600 color=$muted
+  when tone=accent
+    root.fill=$accent.soft text.color=$accent.ink mark.color=$accent.ink
+  when tone=success
+    root.fill=$success.soft text.color=$success mark.color=$success
+  when tone=warning
+    root.fill=$warning.soft text.color=$warning mark.color=$warning
+  when tone=danger
+    root.fill=$danger.soft text.color=$danger mark.color=$danger
+  when variant=solid
+    root.fill=$ink text.color=$bg mark.color=$bg
+  when variant=solid tone=accent
+    root.fill=$accent text.color=$onAccent mark.color=$onAccent
+  when variant=solid tone=success
+    root.fill=$success.solid text.color=#FFFFFF mark.color=#FFFFFF
+  when variant=solid tone=warning
+    root.fill=$warning.solid text.color=#FFFFFF mark.color=#FFFFFF
+  when variant=solid tone=danger
+    root.fill=$danger.solid text.color=#FFFFFF mark.color=#FFFFFF
+  when variant=outline
+    root.fill=transparent root.stroke=1,$line2
+
+component Avatar src="lib:portrait-01" initials="AK" kind=photo|initials size=md|xs|sm|lg|xl ring=false|true
+  stack root w=40 h=40 radius=full fill=$surface3 align=center justify=center clip=true
+    image photo "{src}" w=fill h=fill fit=cover alt=""
+    text mono "{initials}" style=label weight=600 color=$muted visible=false
+  when kind=initials
+    photo.visible=false mono.visible=true
+  when size=xs
+    root.w=24 root.h=24 mono.size=$font.xs
+  when size=sm
+    root.w=32 root.h=32 mono.size=$font.xs
+  when size=lg
+    root.w=56 root.h=56 mono.size=$font.md
+  when size=xl
+    root.w=88 root.h=88 mono.size=$font.xl
+  when ring=true
+    root.stroke=2,$surface,outside
+
+component AvatarGroup
+  row root gap=-8 align=center overlap=ok
+    slot
+
+component Card variant=raised|outline|flat|tinted
+  col root w=fill p=20 gap=12 radius=$radius.card fill=$surface stroke=1,$line shadow=$shadow.1
+    slot
+  when variant=outline
+    root.shadow=none
+  when variant=flat
+    root.stroke=none root.shadow=none root.fill=$surface2
+  when variant=tinted
+    root.stroke=none root.shadow=none root.fill=$accent.soft
+
+component SectionHeader title="Recent" action="See all"
+  row root w=fill h=44 align=center justify=between
+    text heading "{title}" style=headline color=$ink
+    row link h=44 minw=44 align=center justify=end role=link visible={action!=none}
+      text more "{action}" style=label color=$muted
+
+component ListRow title="Title" detail=none icon=none value=none trail="chevron-right" tone=default|accent|danger divider=false|true
+  row root w=fill minh=60 py=10 gap=12 align=center role=button
+    row tile w=40 h=40 radius=12 fill=$surface2 align=center justify=center visible={icon!=none}
+      icon glyph "{icon}" size=20 color=$ink
+    slot
+    col body grow=1 gap=2
+      text title "{title}" style=body weight=500 color=$ink maxlines=1 w=fill
+      text detail "{detail}" style=footnote color=$muted maxlines=1 w=fill visible={detail!=none}
+    text value "{value}" style=body color=$muted tabular=true visible={value!=none}
+    icon chev "{trail}" size=18 color=$subtle visible={trail!=none}
+  when tone=accent
+    tile.fill=$accent.soft glyph.color=$accent.ink
+  when tone=danger
+    tile.fill=$danger.soft glyph.color=$danger title.color=$danger
+  when divider=true
+    root.stroke=1,$line root.sides=bottom
+
+component NavBar title="Settings" lead="chevron-left" action=none variant=inline|large
+  col root w=fill px=8 gap=2
+    row bar w=fill h=52 align=center justify=between
+      row left w=44 h=44 align=center justify=center role=button label="Back"
+        icon back "{lead}" size=24 color=$ink visible={lead!=none}
+      text inline "{title}" style=headline color=$ink maxlines=1
+      row right w=44 h=44 align=center justify=center role=button label="{action}"
+        icon act "{action}" size=22 color=$ink visible={action!=none}
+    row bigrow w=fill px=8 visible=false
+      text big "{title}" style=title1 color=$ink
+  when variant=large
+    inline.visible=false bigrow.visible=true root.pb=8
+
+component TabBar
+  row root w=fill h=84 pt=8 px=8 fill=$surface stroke=1,$line sides=top justify=around align=start
+    slot
+
+component TabItem icon="house" label="Home" active=false|true
+  col root w=64 h=48 gap=4 align=center justify=center role=tab
+    icon glyph "{icon}" size=24 color=$subtle
+    text text "{label}" style=caption color=$subtle
+  when active=true
+    glyph.color=$accent text.color=$accent
+
+component SidebarItem icon="house" label="Home" active=false|true count=none
+  row root w=fill h=36 px=10 gap=12 radius=8 align=center role=link
+    icon glyph "{icon}" size=18 color=$muted
+    text text "{label}" style=label weight=500 color=$muted w=fill maxlines=1
+    text num "{count}" style=caption color=$subtle tabular=true visible={count!=none}
+  when active=true
+    root.fill=$surface2 glyph.color=$ink text.color=$ink
+
+component TableHeader
+  row root w=fill h=40 px=16 gap=16 align=center fill=$surface2 stroke=1,$line sides=bottom
+    slot
+
+component TableRow
+  row root w=fill h=56 px=16 gap=16 align=center stroke=1,$line sides=bottom
+    slot
+
+component Stat label="Revenue" value="$48,210" delta="+12.4%" trend=up|down|flat
+  col root w=fill gap=8
+    text name "{label}" style=label color=$muted
+    row line w=fill gap=8 rowgap=4 align=center wrap=true
+      text amount "{value}" style=title2 color=$ink tabular=true
+      row chip h=24 px=8 gap=4 radius=full fill=$success.soft align=center
+        icon arrow "arrow-up-right" size=12 sw=2.5 color=$success
+        text change "{delta}" style=caption weight=600 color=$success tabular=true
+    slot
+  when trend=down
+    chip.fill=$danger.soft arrow.icon=arrow-down-right arrow.color=$danger change.color=$danger
+  when trend=flat
+    chip.fill=$surface2 arrow.icon=arrow-right arrow.color=$muted change.color=$muted
+
+component Progress value=64 tone=accent|success|warning|danger size=md|sm|lg
+  row root w=fill h=8 radius=full fill=$surface3 clip=true
+    rect bar w={value}% h=fill radius=full fill=$accent
+  when tone=success
+    bar.fill=$success
+  when tone=warning
+    bar.fill=$warning
+  when tone=danger
+    bar.fill=$danger
+  when size=sm
+    root.h=4
+  when size=lg
+    root.h=12
+
+component Slider value=40 label="Volume"
+  stack root w=fill h=44 align=center role=slider label="{label}"
+    row track w=fill h=8 radius=full fill=$surface3 clip=true
+      rect done w={value}% h=fill radius=full fill=$accent
+    row thumbrow w=fill h=44 align=center
+      rect spacer w={value}% h=1
+      rect thumb w=24 h=24 radius=full fill=#FFFFFF stroke=0.5,#0000001A shadow=0,1,2,#00000026;0,3,8,#0000001F self=center
+
+component Toast message="Changes saved" icon="circle-check" action=none tone=neutral|success|danger
+  row root w=fill minh=52 px=16 py=12 gap=12 radius=$radius.md fill=$inverse stroke=1,$line align=center shadow=$shadow.3
+    icon glyph "{icon}" size=20 color=$onInverse
+    text text "{message}" style=label weight=500 color=$onInverse w=fill
+    row act h=44 px=4 align=center role=button visible={action!=none}
+      text acttext "{action}" style=label weight=600 color=$onInverse
+  when tone=success
+    glyph.color=$success
+  when tone=danger
+    glyph.color=$danger
+
+component Sheet title="Share" detail=none
+  col root w=fill pt=8 px=20 pb=34 gap=16 radius=$radius.sheet,$radius.sheet,0,0 fill=$surface shadow=$shadow.4
+    rect grab w=36 h=4 radius=full fill=$line2 self=center
+    col head w=fill gap=4
+      text heading "{title}" style=title3 color=$ink
+      text sub "{detail}" style=footnote color=$muted w=fill visible={detail!=none}
+    slot
+
+component EmptyState icon="inbox" title="Nothing here yet" body="When something arrives it will show up here." action=none
+  col root w=fill py=40 px=24 gap=16 align=center
+    row tile w=64 h=64 radius=20 fill=$surface2 align=center justify=center
+      icon glyph "{icon}" size=28 color=$muted
+    col copy w=fill gap=8 align=center
+      text heading "{title}" style=headline color=$ink align=center
+      text text "{body}" style=footnote color=$muted align=center maxw=300
+    Button go "{action}" variant=secondary size=sm visible={action!=none}
+
+component Kbd keys="⌘K"
+  row root h=24 px=6 minw=24 radius=6 fill=$surface stroke=1,$line2 align=center justify=center
+    text text "{keys}" style=caption weight=500 color=$muted

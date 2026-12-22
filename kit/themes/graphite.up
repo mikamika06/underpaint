@@ -1,0 +1,14 @@
+tokens modes=light,dark
+  bg            #F7F7F8    #0B0B0D
+  surface       #FFFFFF    #141417
+  surface2      #F1F1F3    #1C1C20
+  surface3      #E7E7EB    #27272C
+  ink           #0B0B0F    #F5F5F7
+  muted         #5D5D66    #A1A1AB
+  subtle        #6B6B74    #8A8A94
+  line          #E6E6EA    #232328
+  line2         #D4D4DA    #34343B
+  accent        #0B0B0F    #F5F5F7
+  accent.soft   #EDEDF0    #222227
+  accent.ink    #0B0B0F    #F5F5F7
+  onAccent      #FFFFFF    #0B0B0F

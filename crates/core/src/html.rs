@@ -325,14 +325,8 @@ pub fn export(s: &Scene, font_url: &str, embed_images: bool) -> String {
                 out.push_str(&crate::text::html_text_content(&n.el));
             }
             Kind::Icon => {
-                if let Some(icon) = crate::icons::lookup(n.el.icon.as_deref().unwrap_or("")) {
-                    let _ = write!(
-                        out,
-                        "<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" style=\"display:block\">{}</svg>",
-                        n.el.color.css(),
-                        fmt_css(n.el.icon_stroke),
-                        icon.svg
-                    );
+                if let Some(icon) = crate::icons::resolve(n.el.icon.as_deref().unwrap_or("")) {
+                    out.push_str(&crate::icons::svg_element(icon, n.el.color, n.el.icon_stroke));
                 }
             }
             _ => {
