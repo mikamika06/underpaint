@@ -223,6 +223,7 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 | `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (writes are atomic) |
 | `GET /api/events` | server-sent events: `{"type":"changed","path":..,"text":..,"by":"agent"|"editor"}` |
 | `GET /api/asset?src=` | images, fonts and library files |
+| `PUT /api/asset?path=` | write an image dropped into the editor next to the document (`images/NAME`) |
 | `POST /api/export?path=&node=&target=` | write an export to `export/<screen>/` and return the file list |
 
 The server polls file modification times every 150 ms, so any writer (the MCP server, an editor, `vim`) shows up
