@@ -39,6 +39,7 @@ function copyFonts() {
   const out = join(dist, 'fonts');
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(src)) if (/\.(ttf|otf|woff2|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
+  cpSync(join(src, 'licenses'), join(out, 'licenses'), { recursive: true });
 }
 
 function copyLibrary() {
@@ -47,6 +48,18 @@ function copyLibrary() {
   const out = join(dist, 'library');
   mkdirSync(out, { recursive: true });
   for (const f of readdirSync(src)) if (/\.(jpe?g|png|webp|json|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
+}
+
+function copyIcons() {
+  const out = join(dist, 'icons');
+  mkdirSync(out, { recursive: true });
+  for (const f of ['phosphor.z', 'LICENSE-phosphor.txt', 'LICENSE-lucide.txt']) cpSync(join(repo, 'assets', 'icons', f), join(out, f));
+}
+
+function copyLicenses() {
+  const out = join(dist, 'licenses');
+  mkdirSync(out, { recursive: true });
+  for (const name of ['preact', '@preact/signals', '@preact/signals-core']) cpSync(join(here, 'node_modules', name, 'LICENSE'), join(out, `${name.replace(/^@/, '').replace('/', '-')}.txt`));
 }
 
 async function copyWasm() {
@@ -63,8 +76,8 @@ async function copyWasm() {
   const x = instance.exports;
   x.up_version();
   const info = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.up_out_ptr(), x.up_out_len())));
-  if (info.embed_fonts !== false || info.embed_library !== false) {
-    console.error(`${src} was built with every font and library photo embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
+  if (info.embed_fonts !== false || info.embed_library !== false || info.embed_icons !== false) {
+    console.error(`${src} was built with fonts, library photos or the Phosphor icons embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
     process.exit(1);
   }
   writeFileSync(join(dist, 'underpaint.wasm'), bytes);
@@ -74,6 +87,8 @@ async function copyWasm() {
 copyDemos();
 copyFonts();
 copyLibrary();
+copyIcons();
+copyLicenses();
 await copyWasm();
 
 const opts = {

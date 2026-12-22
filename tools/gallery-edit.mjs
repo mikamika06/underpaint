@@ -10,7 +10,7 @@ const require = createRequire(join(repo, 'editor', 'package.json'));
 const { chromium } = require('playwright-core');
 
 const spec = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-const bin = spec.bin ?? join(process.env.HOME, 'underpaint-bin/underpaint');
+const bin = spec.bin ?? fileURLToPath(new URL('../target/release/underpaint', import.meta.url));
 const work = resolve(spec.work);
 mkdirSync(work, { recursive: true });
 const docName = basename(spec.doc);

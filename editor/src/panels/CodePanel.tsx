@@ -41,7 +41,7 @@ export interface CodeFile {
   text: string;
 }
 
-export function codeFor(target: Target): { node: number | null; label: string; files: CodeFile[]; unsupported: boolean } {
+export function codeFor(target: Target): { node: number | null; label: string; files: CodeFile[]; unsupported: boolean; pending?: Promise<void> } {
   const sel = store.selection.value[0];
   if (target === 'up') {
     if (!sel) return { node: null, label: '', files: [], unsupported: false };
@@ -60,7 +60,7 @@ export function codeFor(target: Target): { node: number | null; label: string; f
   if (node == null) return { node: null, label: '', files: [], unsupported: false };
   const res = store.exportCode(node, target);
   const label = top?.name ?? store.rnode({ id: node })?.name ?? 'screen';
-  return { node, label, files: res?.files ?? [], unsupported: !res || !res.files.length };
+  return { node, label, files: res?.files ?? [], unsupported: !res || !res.files.length, pending: res?.pending };
 }
 
 function CodeView({ file }: { file: CodeFile }) {
@@ -101,6 +101,13 @@ export function CodePanel() {
     return () => clearTimeout(t);
   }, [v]);
   const code = useMemo(() => codeFor(target), [target, tick, sel, store.activeKey.value]);
+  useEffect(() => {
+    let live = true;
+    void code.pending?.then(() => live && setTick((x) => x + 1));
+    return () => {
+      live = false;
+    };
+  }, [code]);
   const [fileIdx, setFileIdx] = useState(0);
   const file = code.files[Math.min(fileIdx, code.files.length - 1)];
   return (

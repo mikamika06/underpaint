@@ -342,6 +342,9 @@ impl<'a> Painter<'a> {
 
     fn fill_with(&self, pm: &mut Pixmap, path: &Path, r: Rect, f: &VPaint, n: &SNode, ts: Transform, clip: Option<&Mask>) {
         if let VPaint::Image { src, fit, opacity } = f {
+            if src.starts_with("art:") && self.art_fill(pm, src, *opacity, r, path, ts, clip) {
+                return;
+            }
             let Some((_, img)) = n.paint_images.iter().find(|(s, _)| s == src) else { return };
             self.draw_image(pm, img, *fit, *opacity, r, path, ts, clip);
             return;
@@ -349,6 +352,19 @@ impl<'a> Painter<'a> {
         let Some(shader) = paint::shader(f, r, None, self.opts.scale) else { return };
         let paint = Paint { shader, anti_alias: true, ..Default::default() };
         pm.fill_path(path, &paint, FillRule::Winding, ts, clip);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn art_fill(&self, pm: &mut Pixmap, src: &str, opacity: f32, r: Rect, path: &Path, ts: Transform, clip: Option<&Mask>) -> bool {
+        let k = ts.sx.hypot(ts.ky).max(0.01);
+        let pw = ((r.w * k).ceil().max(1.0) as u32).min(4096);
+        let ph = ((r.h * k).ceil().max(1.0) as u32).min(4096);
+        let Ok(art) = crate::art::render_src(src, pw, ph, k) else { return false };
+        let pat_ts = Transform::from_row(r.w / pw as f32, 0.0, 0.0, r.h / ph as f32, r.x, r.y);
+        let mut paint = Paint { anti_alias: true, ..Default::default() };
+        paint.shader = Pattern::new(art.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, opacity, pat_ts);
+        pm.fill_path(path, &paint, FillRule::Winding, ts, clip);
+        true
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -588,14 +604,7 @@ impl<'a> Painter<'a> {
         let r = n.rect;
         let Some(path) = shapes::rrect_path(r, n.el.radius) else { return };
         if let Some(src) = n.el.src.as_deref().filter(|s| s.starts_with("art:")) {
-            let k = ts.sx.abs().max(0.01);
-            let pw = ((r.w * k).ceil().max(1.0) as u32).min(4096);
-            let ph = ((r.h * k).ceil().max(1.0) as u32).min(4096);
-            if let Ok(art) = crate::art::render_src(src, pw, ph, k) {
-                let pat_ts = Transform::from_row(r.w / pw as f32, 0.0, 0.0, r.h / ph as f32, r.x, r.y);
-                let mut paint = Paint { anti_alias: true, ..Default::default() };
-                paint.shader = Pattern::new(art.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, 1.0, pat_ts);
-                pm.fill_path(&path, &paint, FillRule::Winding, ts, clip);
+            if self.art_fill(pm, src, 1.0, r, &path, ts, clip) {
                 return;
             }
         }
@@ -659,6 +668,23 @@ pub fn render(scene: &Scene, engine: &TextEngine, mut opts: RenderOpts) -> Pixma
     let p = Painter { scene, engine, opts, pw, ph, ts };
     p.paint(0, &mut pm, None);
     pm
+}
+
+pub fn render_subtree(scene: &Scene, engine: &TextEngine, k: usize, scale: f32) -> Option<Pixmap> {
+    let n = scene.nodes.get(k)?;
+    let base = Transform::from_scale(scale, scale);
+    let all = node_transforms(scene, base);
+    let mut pb = PathBuilder::new();
+    pb.push_rect(tiny_skia::Rect::from_ltrb(n.rect.x, n.rect.y, n.rect.right(), n.rect.bottom())?);
+    let (x0, y0, x1, y1) = effects::device_bounds(&pb.finish()?, all[k])?;
+    let (ox, oy) = ((x0 + 0.001).floor(), (y0 + 0.001).floor());
+    let pw = (x1 - ox - 0.001).ceil().max(1.0).min(MAX_PIXELS) as u32;
+    let ph = (y1 - oy - 0.001).ceil().max(1.0).min(MAX_PIXELS) as u32;
+    let mut pm = Pixmap::new(pw, ph)?;
+    let ts: Vec<Transform> = all.iter().map(|t| t.post_translate(-ox, -oy)).collect();
+    let p = Painter { scene, engine, opts: RenderOpts { scale, ..Default::default() }, pw, ph, ts };
+    p.paint(k, &mut pm, None);
+    Some(pm)
 }
 
 pub fn draw_label(pm: &mut Pixmap, engine: &TextEngine, text: &str, x: f32, y: f32, bg: Color, scale: f32) -> Rect {

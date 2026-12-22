@@ -1,5 +1,5 @@
 use crate::layout::{Rect, Scene};
-use crate::model::{Align, Dir, Fit, Justify, Kind, TextAlign};
+use crate::model::{Align, Dir, Fit, Justify, Kind, Pin, TextAlign, Track};
 use crate::value::{Color, Paint, Shadow, SizeSpec};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -191,7 +191,10 @@ fn interactive_ancestor(s: &Scene, i: usize) -> bool {
 }
 
 fn input_text_child(s: &Scene, i: usize) -> Option<usize> {
-    s.nodes[i].children.iter().copied().find(|&c| s.nodes[c].el.kind == Kind::Text && !s.nodes[c].el.abs)
+    s.nodes[i].children.iter().copied().find(|&c| {
+        let n = &s.nodes[c];
+        n.el.kind == Kind::Text && !n.el.abs && n.rect.h < n.el.effective_line_height() * 1.5
+    })
 }
 
 pub fn tags(s: &Scene) -> Vec<Tag> {
@@ -366,6 +369,98 @@ pub fn ctx_explicit(s: &Scene) -> Ctx {
     Ctx { color: Color { r: -1.0, g: -1.0, b: -1.0, a: -1.0 }, ..ctx(s) }
 }
 
+fn tracks_css(tracks: &[Track]) -> String {
+    tracks
+        .iter()
+        .map(|t| match *t {
+            Track::Px(v) => format!("{}px", fmt(v)),
+            Track::Fr(f) => format!("minmax(0, {}fr)", fmt(f)),
+            Track::Auto => "auto".to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn placement(at: Option<u16>, span: u16) -> Option<String> {
+    match at {
+        Some(c) => Some(if span > 1 { format!("{} / span {}", c, span) } else { c.to_string() }),
+        None if span > 1 => Some(format!("span {}", span)),
+        None => None,
+    }
+}
+
+fn reference(s: &Scene, p: usize, horizontal: bool) -> f32 {
+    let pn = &s.nodes[p];
+    let e = &pn.el;
+    if let Some(v) = if horizontal { e.design_w } else { e.design_h } {
+        return v;
+    }
+    let mut extent = 0.0f32;
+    for &c in &pn.children {
+        let ce = &s.nodes[c].el;
+        if !ce.abs || !ce.visible {
+            continue;
+        }
+        let r = s.nodes[c].rect;
+        let (at, size, pin, rect, pad) = if horizontal {
+            (ce.x, ce.w, ce.ch, (r.x - pn.rect.x, r.w), e.pad[1])
+        } else {
+            (ce.y, ce.h, ce.cv, (r.y - pn.rect.y, r.h), e.pad[2])
+        };
+        let len = match size {
+            SizeSpec::Fixed(v) => v,
+            _ => rect.1,
+        };
+        let start = if pin == Pin::Start { rect.0 } else { at.unwrap_or(rect.0) };
+        extent = extent.max(start + len + pad);
+    }
+    if extent > 0.0 {
+        extent
+    } else if horizontal {
+        pn.rect.w
+    } else {
+        pn.rect.h
+    }
+}
+
+struct Pinned {
+    start: Option<f32>,
+    end: Option<f32>,
+    css: Vec<Decl>,
+    drop_size: bool,
+}
+
+fn pin_axis(pin: Pin, at: f32, len: f32, reference: f32, horizontal: bool) -> Pinned {
+    let (start_prop, size_prop) = if horizontal { ("left", "width") } else { ("top", "height") };
+    let mut out = Pinned { start: Some(at), end: None, css: Vec::new(), drop_size: false };
+    match pin {
+        Pin::Start => {}
+        Pin::End => {
+            out.start = None;
+            out.end = Some(reference - at - len);
+        }
+        Pin::Both => {
+            out.end = Some(reference - at - len);
+            out.drop_size = true;
+        }
+        Pin::Center => {
+            out.start = None;
+            let off = at - reference / 2.0;
+            let v = format!("calc(50% {} {}px)", if off < 0.0 { "-" } else { "+" }, fmt(off.abs()));
+            out.css.push(Decl::Css(start_prop, v));
+        }
+        Pin::Scale => {
+            out.start = None;
+            if reference > 0.0 {
+                out.css.push(Decl::Css(start_prop, format!("{}%", fmt(at / reference * 100.0))));
+                out.css.push(Decl::Css(size_prop, format!("{}%", fmt(len / reference * 100.0))));
+                out.drop_size = true;
+            }
+        }
+    }
+    out
+}
+
 pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     let n = &s.nodes[i];
     let e = &n.el;
@@ -374,7 +469,28 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     let tag = cx.tags[i];
     let mut d: Vec<Decl> = Vec::new();
     let container = matches!(e.kind, Kind::Frame | Kind::Screen) && !n.children.is_empty();
-    if container {
+    if container && e.dir == Dir::None {
+    } else if container && e.dir == Dir::Grid {
+        d.push(Decl::Css("display", "grid".into()));
+        let cols = if e.cols.is_empty() { "minmax(0, 1fr)".to_string() } else { tracks_css(&e.cols) };
+        d.push(Decl::Css("grid-template-columns", cols));
+        if !e.rows.is_empty() {
+            d.push(Decl::Css("grid-template-rows", tracks_css(&e.rows)));
+        }
+        d.push(Decl::AlignItems(grid_align_css(e.align)));
+        d.push(Decl::JustifyItems(match e.justify {
+            Justify::Center => "center",
+            Justify::End => "end",
+            _ => "start",
+        }));
+        d.push(Decl::Css("align-content", "start".into()));
+        d.push(Decl::Css("justify-content", "start".into()));
+        let rg = e.row_gap.unwrap_or(e.gap).max(0.0);
+        let cg = e.col_gap.unwrap_or(e.gap).max(0.0);
+        if rg != 0.0 || cg != 0.0 {
+            d.push(Decl::Gap(rg, cg));
+        }
+    } else if container {
         if e.dir == Dir::Stack {
             d.push(Decl::StackGrid);
             d.push(Decl::AlignItems(grid_align_css(e.align)));
@@ -425,6 +541,14 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     if is_root {
         d.push(Decl::CenterX);
     }
+    if e.dir == Dir::None && matches!(e.kind, Kind::Frame | Kind::Screen) {
+        if e.w == SizeSpec::Hug {
+            width = Some(Len::Px(n.rect.w));
+        }
+        if e.h == SizeSpec::Hug {
+            height = Some(Len::Px(n.rect.h));
+        }
+    }
     let shape = is_shape(e);
     let fancy = e.stroke_align != crate::paint::StrokeAlign::Inside || !e.dash.is_empty() || e.stroke_sides.iter().any(|v| !v);
     let overlay = !shape && e.stroke.map(|(w, _)| fancy || stroke_overlay(s, i, &cx.relative, w)).unwrap_or(false);
@@ -452,12 +576,36 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
                 t = Some(e.y.unwrap_or(0.0));
                 b = Some(e.bottom.unwrap_or(0.0));
             }
+            let mut own: Vec<Decl> = Vec::new();
             if l.is_none() && r.is_none() {
                 l = Some(0.0);
             }
             if t.is_none() && b.is_none() {
                 t = Some(0.0);
             }
+            if let Some(p) = n.parent {
+                if e.ch != Pin::Start && e.x.is_some() && e.w != SizeSpec::Fill {
+                    let len = if let SizeSpec::Fixed(v) = e.w { v } else { n.rect.w };
+                    let pin = pin_axis(e.ch, e.x.unwrap_or(0.0), len, reference(s, p, true), true);
+                    l = pin.start;
+                    r = pin.end;
+                    own.extend(pin.css);
+                    if pin.drop_size {
+                        width = None;
+                    }
+                }
+                if e.cv != Pin::Start && e.y.is_some() && e.h != SizeSpec::Fill {
+                    let len = if let SizeSpec::Fixed(v) = e.h { v } else { n.rect.h };
+                    let pin = pin_axis(e.cv, e.y.unwrap_or(0.0), len, reference(s, p, false), false);
+                    t = pin.start;
+                    b = pin.end;
+                    own.extend(pin.css);
+                    if pin.drop_size {
+                        height = None;
+                    }
+                }
+            }
+            d.extend(own);
             for (side, v) in [(Side::Left, l), (Side::Top, t), (Side::Right, r), (Side::Bottom, b)] {
                 if let Some(v) = v {
                     d.push(Decl::Inset(side, v));
@@ -476,6 +624,25 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
                         min_h = Some(e.minh.unwrap_or(0.0));
                     }
                 }
+                Some(Dir::Grid) => {
+                    if let Some(v) = placement(e.col, e.span) {
+                        d.push(Decl::Css("grid-column", v));
+                    }
+                    if let Some(v) = placement(e.row, e.rowspan) {
+                        d.push(Decl::Css("grid-row", v));
+                    }
+                    if e.w == SizeSpec::Fill {
+                        justify_self = Some("stretch");
+                        min_w = Some(e.minw.unwrap_or(0.0));
+                        width = None;
+                    }
+                    if e.h == SizeSpec::Fill {
+                        align_self = Some("stretch");
+                        min_h = Some(e.minh.unwrap_or(0.0));
+                        height = None;
+                    }
+                }
+                Some(Dir::None) => {}
                 Some(dir) => {
                     let row = dir == Dir::Row;
                     if let Some(p) = n.parent {
@@ -515,11 +682,11 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     }
     if let Some(g) = grow {
         d.push(Decl::Grow(g));
-    } else if !is_root && !e.abs && n.parent.map(|p| cx.no_shrink[p]).unwrap_or(false) {
+    } else if !is_root && !e.abs && n.parent.map(|p| cx.no_shrink[p] && !matches!(s.nodes[p].el.dir, Dir::Grid | Dir::None)).unwrap_or(false) {
         d.push(Decl::NoShrink);
     }
     if let Some(a) = align_self {
-        d.push(Decl::AlignSelf(if parent_dir == Some(Dir::Stack) { a.trim_start_matches("flex-") } else { a }));
+        d.push(Decl::AlignSelf(if matches!(parent_dir, Some(Dir::Stack) | Some(Dir::Grid)) { a.trim_start_matches("flex-") } else { a }));
     }
     if let Some(j) = justify_self {
         d.push(Decl::JustifySelf(j));

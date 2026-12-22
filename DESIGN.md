@@ -60,6 +60,7 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 {"op":"set","id":12,"props":{"fill":"#FF5A5F","w":"fill"}}       // null removes a prop
 {"op":"text","id":12,"value":"New label"}
 {"op":"rename","id":12,"name":"title"}
+{"op":"retype","id":12,"kind":"row"}
 {"op":"insert","parent":7,"index":2,"node":{"kind":"text","content":"Hi","props":[["size","15"]]}}
 {"op":"insert","parent":7,"index":-1,"source":"row actions gap=12\n  Button \"Pay\""}
 {"op":"delete","id":12}
@@ -82,6 +83,11 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
   New props are appended in the key order of the JSON object (alphabetical, serde_json default).
   `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
   (`props: [keys]`), `remove` and `add` still work.
+- **`retype`** (`id` or `path`, `kind`) changes a node's kind and keeps its id, name, comments and children.
+  Props that no longer apply are dropped (`dir` and `layout` for a kind that sets its own direction, `wrap`
+  outside row and col, `cols` and `rows` outside grid, box layout props on a leaf, text props when text stops
+  being text); quoted content is kept only within the same family. Instances, pages, layers inside an instance
+  and leaf kinds with children are rejected.
 - **`component.create`** (`id` or `path`, `name`, optional `params: {"name": "default"}`) moves the node into a
   new component `name` (appended to `components`) and leaves an instance in its place. The instance keeps the
   node's id, name and comments and the placement props `x y left top right bottom pos`; everything else stays
@@ -201,7 +207,11 @@ document handle per open file.
 | `up_render_png(h, node, scale)` | | PNG bytes (thumbnails, export) |
 | `up_check(h, node)` | | the check report JSON |
 | `up_export(h, node, target)` | `html`, `react`, `swiftui`, `css`, `tailwind` | `{"files":[{"path":..,"text":..}]}` |
-| `up_kit_list()`, `up_icons(query)` | | lists for the assets panel |
+| `up_kit_list()` | | `{"themes":[{"name","about"}],"components":[signature]}` |
+| `up_icons(query, limit)` | empty, `lucide:` or `ph:` lists a set; other text searches by meaning | `[{"name","set","svg","tags"}]`, at most `limit` (0 means 200) |
+| `up_images(query)` | | `[{"src":"lib:..","w","h","tags","alt"}]`, the whole library for an empty query |
+| `up_icons_add(bytes)` | the Phosphor pack `icons/phosphor.z` | `{"count":..}` |
+| `up_icons_missing()` | | returns 1 when something asked for a Phosphor icon and the pack is not loaded |
 | `up_import_figma(json)` | Figma REST file JSON | `{"text": "..."}` |
 
 
@@ -242,11 +252,15 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
 TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes, {fonts, library})`, `Core`,
 `Doc`). Build: `tools/build-wasm.sh`, which is `cargo build --release --target wasm32-unknown-unknown -p
 underpaint-wasm`. The wasm crate depends on the core with `default-features = false`, so only Inter and the
-icons are embedded; other fonts and the library photos load at run time. `editor/build.mjs` copies exactly one
+Lucide icons are embedded; other fonts, the library photos and the Phosphor pack load at run time. `wasm.ts`
+asks `up_icons_missing` after a render tree, PNG or icon list, fetches `icons/phosphor.z` next to the editor,
+passes it to `up_icons_add` and tells the editor to render again (`Core.packs.onLoad`); `Core.ready()` waits
+for the fonts and packs on the way. Until the pack arrives a `ph:` icon draws as missing, without a substitute
+or a diagnostic. `editor/build.mjs` copies exactly one
 file, `$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/underpaint_wasm.wasm` (or `UP_WASM`), asks it
-`up_version()` and stops with an error when the file is missing or was built with fonts or photos embedded (a
+`up_version()` and stops with an error when the file is missing or was built with fonts, photos or the Phosphor pack embedded (a
 workspace build with the CLI turns the core's default features on); it also copies `assets/fonts` to
-`dist/fonts` and `assets/library` to `dist/library`. Proof and timings:
+`dist/fonts`, `assets/library` to `dist/library` and the Phosphor pack to `dist/icons`. Proof and timings:
 `node tools/wasm-smoke/run.mjs [--wasm path] [--browser chromium] [--out dir]` (needs `npm install` in
 `editor/` and `oracle/`).
 
@@ -423,14 +437,46 @@ yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid
   (`w-[343px]`); token values use the theme names (`bg-surface`, `text-ink`, `rounded-lg`).
 - **SwiftUI**: one view per screen, `VStack`/`HStack`/`ZStack`/`Grid`, fonts and colours from an asset
   extension.
+- **Grid and free frames**: `grid` becomes CSS grid (`grid-template-columns` with `px`, `minmax(0, Nfr)`
+  and `auto` tracks, `grid-column`/`grid-row` for spans and lines, `justify-items`/`align-items` from
+  `justify`/`align`). Children of a `free` frame are absolutely positioned; `ch`/`cv` become `right`,
+  `left`+`right`, `calc(50% + offset)` or percentages of the written size.
+- **Assets**: library photos are copied as their original JPEG bytes; `art:` sources are rendered to PNG at 2x.
+  The Vite project uses `base: "./"` and relative `images/` paths, so the build works under any path.
+- **Browser export**: `up_export_code(handle, node, target)` (target `html`, `html-inline`, `react`, `css`,
+  `tailwind`) returns `{"ok", "files": {path: text}, "binary": {path: base64}, "need": {"fonts", "library"}}`.
+  The document's `use` lines are resolved first (built-in kit only). `need` lists fonts and photos the lazy
+  build has not loaded yet; the editor fetches them and exports again. Output for the same document is the
+  same as `underpaint export`, except for the pixels of rendered `art:` images.
 - **Pixel check**: `oracle/pixeldiff.mjs` renders each gallery screen with the core, screenshots the exported
   HTML and the built React app in Playwright Chromium at the same size and scale, and reports the share of
   pixels that differ by more than 10 % (per channel) and the mean difference.
 
+Share of pixels that differ by more than 10 % from the canvas render, in percent (`node oracle/pixeldiff.mjs`, Linux, Playwright Chromium):
+
+| case | html 1x | html 2x | react 1x | react 2x |
+|---|---|---|---|---|
+| 01-flex | 0.11 | 0.12 | 0.11 | 0.12 |
+| 02-text | 1.19 | 0.64 | 1.19 | 0.64 |
+| 03-paint | 0.21 | 0.12 | 0.21 | 0.12 |
+| 04-shadow | 0.11 | 0.09 | 0.11 | 0.09 |
+| 05-stack-abs | 0.23 | 0.13 | 0.23 | 0.13 |
+| 06-images | 0.22 | 0.16 | 0.22 | 0.16 |
+| 07-icons | 0.24 | 0.14 | 0.24 | 0.14 |
+| 08-semantic | 0.47 | 0.30 | 0.47 | 0.30 |
+| 09-grid | 0.26 | 0.11 | 0.26 | 0.11 |
+| 10-free | 0.08 | 0.03 | 0.08 | 0.03 |
+| 11-phosphor | 0.21 | 0.07 | 0.21 | 0.07 |
+| 20-banking-home | 0.41 | 0.28 | 0.41 | 0.28 |
+| 21-music-player | 0.37 | 0.21 | 0.37 | 0.21 |
+| 22-dashboard | 0.18 | 0.12 | 0.18 | 0.12 |
+
+Also measured: the 40 corpus screens at 1x average 0.448 % (worst 1.147 %), React and HTML identical; `tsc` + `vite build`: 55/55 projects pass tsc + vite build; components 74 of 86 defined, 305 component calls. Boxes of `export --to html --annotate` against `underpaint layout` over export cases, corpora and demo: 3102 of 3116 within 1 px; the rest are rotated nodes (browser bounding box) and `visible=false` nodes.
+
 ## 10. Checks
 
 Version 1 checks stay (overflow, clipped, truncated, overlap, contrast, touch-target, off-grid, spacing,
-outside, alt-text, missing-image, syntax). The checker lives in `crates/core/src/checks/`, one module per
+outside, alt-text, missing-image, syntax; an unknown icon is reported as `missing-icon`, not `syntax`). The checker lives in `crates/core/src/checks/`, one module per
 family. `Engine::check_loaded` builds a `Context` from the document (spacing, radius, type and colour tokens,
 the screen's `responsive=` and whether `target=` was written) and a closure that lays the screen out again at
 another width (`layout::layout_at_width`); `checks::run` without a context keeps the version 1 behaviour.
@@ -442,16 +488,22 @@ New checks, all warnings unless marked:
 | `scale` | gaps and paddings off the spacing tokens (with 3 or more `space.*`/`spacing.*`/`gap.*` tokens; without them off-grid keeps the 4 px rule), radii off the radius tokens (2 or more), font sizes inside the type scale's range that match no type token (3 or more) | the nearest token value, by name |
 | `rhythm` | a parent whose 3 or more gaps are all different; a text touching a painted block or image (ink gap under 4 px); sibling cards with different radii; sibling buttons in a row with different heights; instances of one component under one parent with different heights or padding; hugging sibling cards in a row with heights that differ by 2 px to 25 % | one gap value, `gap=`, one radius, one height, `align=stretch` |
 | `responsive` (error) | overflow, clipping, overlap or a node past the screen edge that appears only when the screen is laid out at the ends of `responsive=` or at 375 (truncation and running past the bottom are warnings) | the version 1 fix for the defect, with the width it breaks at in `needed` |
-| `hierarchy` | the main heading (a uniquely placed text named title/heading/headline/hero/h1-h3, not inside a control) under 1.2x the body size and not bolder by 200; more than 6 font sizes on a screen | a size of 1.2x body or more, the sizes to merge |
+| `hierarchy` | the main heading (a uniquely placed text named title/heading/headline/hero/h1-h3, not inside a control) under 1.2x the body size and not bolder by 200; more than 6 font sizes on a screen; more than 3 font families on a screen | a size of 1.2x body or more, the sizes to merge |
 | `palette` | a colour written on one line only, not a token, within ΔE2000 5 of a chromatic token colour or 1.5 of a neutral one (without colour tokens: of a colour used on 3 or more lines, ΔE 3) | the token or colour to use |
 | `measure` | a wrapped paragraph (24 px or smaller, 2 or more lines) averaging more than 80 characters per line, or under 20 over 3 or more lines | a `w=` or `maxw=` giving about 66 or 45 characters |
 | `safe-area` | text, icons, controls or non-background images inside the status bar or home-indicator area of a fixed-height phone screen, 4 px deep or more. Insets: 54/34 for 393x852, 402x874, 430x932, 440x956; 47/34 for 390x844, 375x812, 360x780, 428x926; 20/0 for 375x667, 320x568, 414x736; 24/16 for common Android sizes. A drawn status bar (a frame named `status*`, or a time like "9:41" in the band) counts as chrome | `pt=`/`pb=` on the frame that owns the padding, or a status bar row |
 | `balance` | on a fixed-height screen at least 400 px tall, an empty vertical band over half the height (the content is bunched at one end) | spread the sections, anchor the actions at the bottom, or `h=hug` for a scrolling page |
 
+Grid parents are read as rows and columns of cells, not as a column: mixed-gap and near-miss gap rules skip
+them (the gaps are `colgap`/`rowgap` by construction), touching compares each cell with its right and lower
+neighbour, `rhythm` reports hugging cards of different heights in one row and cards narrower than the others in
+an equal-column grid, and `colgap` is checked against the spacing scale. Inside `free` frames the children are
+placed by hand, so gap rules, instance heights and the grid check of their `x y w h` are skipped.
+
 Not flagged on purpose: a single sibling card that is at least 120x120 and the only one with a different fill,
 stroke or shadow (a highlighted plan) is left out of `spacing` and `rhythm` comparisons; two buttons that differ
 only in colour (primary and secondary) are not a defect; `align` stays quiet on nodes `spacing` already
-reported. Font families (more than 3 per screen) wait for the model to carry a family per text.
+reported. An unknown family counts as Inter, the face it is drawn in.
 
 Touch targets: `target=` on the screen sets the size. Without it the target is 44, except on desktop screens
 (1280 wide or more, or 1024 wide or more and landscape or `h=hug`), where it is 24 (WCAG 2.2 AA, 2.5.8).
@@ -465,7 +517,7 @@ that every check passes.
 
 Corpora: `tests/corpus-tuning` (planted defects, tuned on), `tests/corpus-holdout` (written blind before the
 first run), `tests/corpus-clean` (real-app-like screens that must give no errors and few warnings),
-`tests/corpus-real` (screens agents produced in the mockline critique runs). `tools/eval.py FOLDER` scores a
+`tests/corpus-real` (screens agents produced in review runs of an earlier version of the renderer). `tools/eval.py FOLDER` scores a
 folder against its `// expect: check path` lines.
 
 ## 11. Built-in kit
@@ -494,9 +546,9 @@ Core modules owned by the kit:
   for raster, `svg_group(...)` and `svg_element(...)` for SVG and HTML. An icon is a list of parts with a view
   box (24 or 256), stroke or fill, and opacity (Phosphor duotone).
 - `art.rs`: `parse(src)`, `with_colors(src, colors)`, `render_src(src, w, h, scale)`; seven kinds drawn on
-  low-resolution OKLab fields upsampled with grain and dithering. Measured on the box at 786x1704 px (a phone
+  low-resolution OKLab fields upsampled with grain and dithering. Measured on a shared AMD EPYC Linux machine at 786x1704 px (a phone
   at 2x), release build, load average about 109: aura 81 ms, grain 72, blobs 89, waves 100, rings 220, grid 139, noise 129. The renderer
-  draws art at the node's device size (capped at 4096 px a side); layout uses a 256 px placeholder.
+  draws art, on an image node or as a paint fill, at the node's device size (capped at 4096 px a side); layout uses a 256 px placeholder.
 - `library.rs`: `assets/library/manifest.json` (name, size, alt, tags) plus 42 JPEGs embedded with
   `include_bytes!` under the default `embed-library` feature (2,510,397 bytes in total); `bytes(name)`,
   `register(name, bytes)` for builds without the feature (a smaller wasm bundle can fetch the files and register them),
@@ -518,10 +570,9 @@ records each method and result as they are made.
 
 ### Core milestone 1 (2026-12-22)
 
-Machine: the Linux build box (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
+Machine: a shared AMD EPYC Linux machine (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
 release wasm built with `cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm` (Rust
-1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs, results in
-`.box-out/smoke{1,2,3}/result.json`.
+1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs.
 
 | measure | run 1 | run 2 | run 3 |
 |---|---|---|---|
@@ -535,7 +586,7 @@ release wasm built with `cargo build --release --target wasm32-unknown-unknown -
 | drag step on that page: `apply` with a merge key + render tree + parse, median of 30 | 15.2 ms | 13.0 ms | 16.8 ms |
 | `png` of the login frame at 2x | 99.0 ms | 85.3 ms | 108.4 ms |
 
-Native, same box, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
+Native, same machine, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
 screen page takes 10.1 ms median (resolve 2.2 ms, layout 4.5 ms, the rest JSON output). Before decoded images
 were cached it took 93.6 ms, 88 ms of it decoding the same JPEGs on every call.
 
@@ -579,7 +630,7 @@ embedded; the other 20 font files (6.0 MB) and the 42 library photos (2.5 MB) lo
 | drag step (`apply` with a merge key + render tree + parse), median of 30 | 11.8 ms | 12.2 ms | 12.0 ms |
 | `png` of the login frame at 2x | 43.6 ms | 43.0 ms | 41.2 ms |
 
-Script: `node tools/wasm-smoke/run.mjs --wasm .box-out/m2.wasm`, all 14 checks pass in each run. For comparison,
+Script: `node tools/wasm-smoke/run.mjs --wasm m2.wasm`, all 14 checks pass in each run. For comparison,
 the default features (every font and photo embedded) gave 10,296,801 B before the kit landed. A build with
 `opt-level = "s"` for the wasm crate alone came out larger (5,435,354 B) and slower (render tree 12.2 ms), so
 it was dropped.
@@ -593,6 +644,11 @@ with bold, italic and underline; area, line, bar, donut and spark charts) and `t
 differ by more than 10% (worst 0.853%, `06-fonts`, which loads all eleven families lazily), mean absolute
 difference 0.131%. Before the editor read stroke caps and used the CSS sigma for layer blur, the shapes
 screen differed on 0.28%; before art was drawn at the node's size, the kit screen differed on 8.8%.
+
+Phosphor pack loaded at run time (22.12, same box and toolchain, `tools/build-wasm.sh` then `gzip -9`):
+4,594,339 B raw, 1,822,265 B gzip -9, with export, checks and the icon, image and kit lists in the build (the
+pack alone is 818,686 B). Three `tools/wasm-smoke/run.mjs` runs: load 48.4 to 49.4 ms, login render tree 0.7 to
+0.8 ms, 689 node tree 11.0 to 11.1 ms, `png` of the login frame at 2x about 44 ms; all 14 checks pass.
 
 After export landed in main the same build is 5,356,376 B (2,623,543 B gzip -9). With free frames, grids,
 constraints and rotation (`tests/render-tree/layout.up`) and the round 1 atlas dashboard (a `free` chart frame,

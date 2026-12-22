@@ -17,7 +17,7 @@ const arg = (k, d) => {
 const product = arg('--product', 'hum');
 const screenKey = arg('--screen', 'now-playing');
 const prompt = arg('--prompt', 'Design the now-playing screen of Hum, a music player.');
-const bin = resolve(arg('--bin', join(process.env.HOME, 'underpaint-bin/underpaint')));
+const bin = resolve(arg('--bin', fileURLToPath(new URL('../target/release/underpaint', import.meta.url))));
 const workBase = resolve(arg('--work-base'));
 const frames = resolve(arg('--frames'));
 const deps = resolve(arg('--react-deps'));

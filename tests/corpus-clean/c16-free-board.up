@@ -1,0 +1,28 @@
+// about: the same floor plan with a full-size add button and room under the photo
+tokens
+  ink #111827
+  muted #4B5563
+  surface #F3F4F6
+  accent #1D4ED8
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+
+component Table name="T1" seats="2 seats"
+  col card pad=$space.3 gap=$space.1 radius=10 fill=$surface
+    text title "{name}" size=16 weight=600 color=$ink
+    text sub "{seats}" size=13 color=$muted
+
+screen Floor w=1280 h=800 fill=#FFFFFF
+  free board w=1280 h=800
+    text heading "Floor plan" x=37 y=29 size=28 weight=700 color=$ink
+    Table t1 name="T1" x=41 y=113 w=133 h=81
+    Table t2 name="T2" seats="4 seats" x=227 y=131 w=141 h=93
+    Table t3 name="T3" seats="6 seats" x=409 y=107 w=190 h=117
+    Table t4 name="T4" x=655 y=149 w=127 h=81
+    row add x=1139 y=27 w=32 h=32 radius=8 fill=$accent role=button label="Add table" align=center justify=center
+      icon "plus" size=14 color=#FFFFFF
+    col window x=61 y=487 w=420 pad=$space.4 gap=$space.2 radius=12 fill=$surface
+      rect photo w=fill h=120 radius=8 fill=#93C5FD
+      text note "Window side, booked for Friday evening" size=15 color=$ink

@@ -1,0 +1,33 @@
+tokens
+  ink #111827
+  accent #E5484D
+
+component Tile icon=ph:heart color=$ink
+  col root w=56 h=56 radius=12 fill=#F3F4F6 align=center justify=center
+    icon glyph "{icon}" size=32 color="{color}"
+
+screen Phosphor w=390 h=420 fill=#FFFFFF
+  col body w=fill pad=20 gap=16
+    row weights gap=16
+      icon a "ph:heart-thin" size=48 color=$ink
+      icon b "ph:heart-light" size=48 color=$ink
+      icon c "ph:heart" size=48 color=$ink
+      icon d "ph:heart-bold" size=48 color=$ink
+      icon e "ph:heart-fill" size=48 color=$accent
+      icon f "ph:heart-duotone" size=48 color=$ink
+    row status gap=8 align=center
+      icon g "ph:cell-signal-full-fill" size=18 color=$ink
+      icon h "ph:wifi-high-fill" size=18 color=$ink
+      icon i "ph:battery-medium-fill" size=24 color=$ink
+    row tiles gap=12
+      Tile icon=ph:caret-down
+      Tile icon=ph:dots-three-bold
+      Tile icon=ph:skip-back-fill
+      Tile icon=ph:queue color=#6B7280
+      Tile icon=ph:headphones-duotone color=$accent
+    row play gap=24 align=center
+      icon back "ph:skip-back-fill" size=36 color=$ink
+      col pause w=72 h=72 radius=full fill=$accent align=center justify=center
+        icon p "ph:pause-fill" size=32 color=#FFFFFF
+      icon next "ph:skip-forward-fill" size=36 color=$ink
+      icon lu "heart" size=36 color=$ink

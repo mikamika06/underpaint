@@ -36,6 +36,7 @@ export async function bootCore(): Promise<void> {
   rawCore = await loadCore(new URL('underpaint.wasm', document.baseURI));
   store.setCore(adaptCore(rawCore as unknown as Parameters<typeof adaptCore>[0]));
   rawCore.fonts.onLoad(() => store.refresh());
+  rawCore.packs.onLoad(() => store.refresh());
   const core = rawCore;
   addAssetSource((src) => core.asset(src));
 }

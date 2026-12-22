@@ -115,8 +115,14 @@ impl<'a> W<'a> {
         let img = if n.el.kind == Kind::Image && n.el.src.as_deref() == Some(src) { n.image.clone() } else { n.paint_images.iter().find(|(s, _)| s == src).map(|(_, i)| i.clone()) };
         let Some(img) = img else { return };
         let cid = self.clip_def(clip_d, false);
-        let (_, dest) = paint::snap_image(fit, r, img.w as f32, img.h as f32, Transform::identity());
-        let data = img.png.as_ref().map(|b| b64_encode(b)).unwrap_or_default();
+        let sharp = src.starts_with("art:").then(|| {
+            let side = |v: f32| ((v * 2.0).ceil().max(1.0) as u32).min(4096);
+            crate::art::render_src(src, side(r.w), side(r.h), 2.0).ok().map(|pm| crate::image::encode_png(&pm))
+        }).flatten();
+        let (dest, data) = match &sharp {
+            Some(png) => (r, b64_encode(png)),
+            None => (paint::snap_image(fit, r, img.w as f32, img.h as f32, Transform::identity()).1, img.png.as_ref().map(|b| b64_encode(b)).unwrap_or_default()),
+        };
         let alt = n.el.alt.clone().unwrap_or_default();
         let _ = write!(
             self.body,

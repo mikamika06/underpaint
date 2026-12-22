@@ -51,7 +51,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 664,
-    "result_head": "Wrote kestrel.up (94 lines, 1 screen).\nHome 393x852: 2 errors, 0 warnings\n  D1 error syntax at Home/cards/everyday/plumage (line 32): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D2 error touch-target at Home/recent/head/all (line 82): link all is 41x44 px; touch targets need at least 44x44 px Fix: set w=44 (or minw/minh) on it\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c"
+    "result_head": "Wrote kestrel.up (94 lines, 1 screen).\nHome 393x852: 2 errors, 0 warnings\n  D1 error syntax at Home/cards/everyday/plumage (line 32): unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component\n  D2 error touch-target at Home/recent/head/all (line 82): link all is 41x44 px; touch targets need at least 44x44 px Fix: set w=44 (or minw/minh) on it\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c"
   },
   {
     "id": "toolu_01BTdocw49V3R7Qm7JmVQeBZ",
@@ -60,7 +60,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 772,
-    "result_head": "Patched kestrel.up:\n  replaced \"root.fill=$accent glyph.color=$onAccent label.color=$onAc...\"\n  replaced \"free plumage w=272 h=152 path f1 x=88 y=-20 w=220 h=190 d...\"\n  replaced \"Action \\\"Add money\\\"\"\n  replaced \"row all h=44 align=center role=link\"\nHome 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component; D2 touch-target: link all is 41x44 px; touch targets need at least 44x44 px\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-"
+    "result_head": "Patched kestrel.up:\n  replaced \"root.fill=$accent glyph.color=$onAccent label.color=$onAc...\"\n  replaced \"free plumage w=272 h=152 path f1 x=88 y=-20 w=220 h=190 d...\"\n  replaced \"Action \\\"Add money\\\"\"\n  replaced \"row all h=44 align=center role=link\"\nHome 393x852: 0 errors, 0 warnings, no defects\n  fixed: D1 syntax: unknown node kind `free`; use screen, row, col, stack, frame, rect, text, image, icon or a Component; D2 touch-target: link all is 41x44 px; touch targets need at least 44x44 px\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session"
   },
   {
     "id": "toolu_01VRAcSGiAwWoGJ6rqg2NxjZ",
@@ -78,7 +78,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 397,
-    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-home.png.\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714056-8g9bv6.png]"
+    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-home.png.\nImage: screen Home at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714056-8g9bv6.png]"
   },
   {
     "id": "toolu_01Vz1W3MrUQ1VdYZZw1KUkGR",
@@ -87,7 +87,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 335,
-    "result_head": "Home 620x852: 0 errors, 0 warnings, no defects\nImage: Home/cards at 2.00x, box x=0 y=302 w=620 h=172.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714695-itlsdp.png]"
+    "result_head": "Home 620x852: 0 errors, 0 warnings, no defects\nImage: Home/cards at 2.00x, box x=0 y=302 w=620 h=172.\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954714695-itlsdp.png]"
   },
   {
     "id": "toolu_01Ddb7eifNEDDYWUTsm5DoqZ",

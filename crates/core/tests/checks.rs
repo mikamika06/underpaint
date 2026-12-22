@@ -111,7 +111,7 @@ fn outside_the_screen_and_alt() {
 #[test]
 fn unknown_property_is_reported() {
     let r = report("screen A w=390 h=300\n  col c paddin=8\n    icon \"no-such-icon\"\n");
-    assert!(r.defects.iter().filter(|d| d.check == "syntax").count() >= 2, "{:?}", checks(&r));
+    assert!(has(&r, "syntax", "A/c") && r.defects.iter().any(|d| d.check == "missing-icon"), "{:?}", checks(&r));
 }
 
 #[test]
@@ -347,4 +347,56 @@ fn clean_report_says_zero_defects_found() {
     let r = full("screen A w=390 h=hug\n  col page w=fill pad=16\n    text \"Hello\" size=16\n");
     assert!(r.defects.is_empty(), "{:?}", checks(&r));
     assert!(r.to_text().contains("0 defects found"), "{}", r.to_text());
+}
+
+#[test]
+fn unknown_icons_name_the_substitute_or_fail() {
+    let r = report("screen A w=390 h=300\n  col c pad=16 gap=8\n    icon a \"bank\"\n    icon b \"qwzxv\"\n    icon c \"ph:banking-fill\"\n    icon d \"ph:qwzxv\"\n    icon e \"heart\"\n    icon f \"ph:heart\"\n");
+    let at = |p: &str| r.defects.iter().find(|d| d.check == "missing-icon" && d.path.ends_with(p));
+    let a = at("c/a").unwrap();
+    assert!(a.severity == underpaint_core::Severity::Warning && a.message.contains("\"bank\"") && a.message.contains("\"landmark\""), "{}", a.message);
+    for p in ["c/b", "c/d"] {
+        let d = at(p).unwrap();
+        assert!(d.severity == underpaint_core::Severity::Error, "{}", d.message);
+        assert_eq!(d.fix.split(": ").nth(1).unwrap().split(", ").count(), 3, "{}", d.fix);
+    }
+    assert!(at("c/d").unwrap().fix.contains("ph:"), "{}", at("c/d").unwrap().fix);
+    let c = at("c/c").unwrap();
+    assert!(c.severity == underpaint_core::Severity::Warning && c.message.contains("ph:banking-fill"), "{}", c.message);
+    assert!(at("c/e").is_none() && at("c/f").is_none());
+    assert!(!r.defects.iter().any(|d| d.check == "syntax"), "{:?}", checks(&r));
+}
+
+#[test]
+fn grid_cells_are_rows_and_columns_not_a_column() {
+    let cards = "      col a pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col b pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col c pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n      col d pad=12 gap=8 fill=#F3F4F6 w=fill\n        text \"One\" size=16\n        text \"Two\"\n";
+    let clean = report(&format!("screen A w=390 h=hug ignore=safe-area\n  col p w=fill pad=16\n    grid g cols=2 gap=16 w=fill\n{}", cards));
+    assert!(clean.defects.is_empty(), "{:?}", checks(&clean));
+    let narrow = cards.replacen("col d pad=12 gap=8 fill=#F3F4F6 w=fill", "col d pad=12 gap=8 fill=#F3F4F6 w=100", 1);
+    let r = report(&format!("screen A w=390 h=hug ignore=safe-area\n  col p w=fill pad=16\n    grid g cols=2 gap=16 w=fill\n{}", narrow));
+    assert!(has(&r, "rhythm", "g/d"), "{:?}", checks(&r));
+}
+
+#[test]
+fn free_frames_skip_spacing_rules() {
+    let r = report("screen A w=390 h=300 ignore=safe-area\n  free f w=390 h=300\n    rect a x=13 y=17 w=51 h=33 fill=#93C5FD\n    rect b x=83 y=21 w=47 h=33 fill=#93C5FD\n    rect c x=141 y=29 w=63 h=33 fill=#93C5FD\n    text t \"Loose\" x=15 y=59\n");
+    assert!(!r.defects.iter().any(|d| matches!(d.check, "off-grid" | "spacing" | "rhythm")), "{:?}", checks(&r));
+}
+
+#[test]
+fn negative_gaps_used_for_overlap_are_not_defects() {
+    let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/corpus-clean/c17-overlap-avatar.up")).unwrap();
+    let r = report(&src);
+    assert!(r.defects.is_empty(), "{:?}", checks(&r));
+    let r = report("screen A w=390 h=300 ignore=safe-area\n  col c w=fill pad=16 gap=-20\n    text a \"First line of text\"\n    rect b w=200 h=60 fill=#93C5FD\n");
+    assert!(has(&r, "overlap", "c/a") || has(&r, "overlap", "c/b"), "{:?}", checks(&r));
+}
+
+#[test]
+fn more_than_three_font_families() {
+    let three = "screen A w=390 h=300 ignore=safe-area\n  col c w=fill pad=16 gap=8\n    text a \"Heading\" font=\"Fraunces\" size=24\n    text b \"Body\" font=Geist\n    text d \"More body\" font=geist\n    text e \"Code\" font=\"JetBrains Mono\"\n";
+    assert!(!has(&report(three), "hierarchy", "c/e"), "{:?}", checks(&report(three)));
+    let four = format!("{}    text f \"Default face\"\n", three);
+    let r = report(&four);
+    assert!(r.defects.iter().any(|d| d.check == "hierarchy" && d.message.starts_with("4 font families")), "{:?}", checks(&r));
 }

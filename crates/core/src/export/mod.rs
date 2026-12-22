@@ -86,6 +86,7 @@ pub struct Input<'a> {
     pub engine: &'a Engine,
     pub loaded: &'a Loaded,
     pub scenes: Vec<&'a Scene>,
+    pub load: Option<&'a crate::image::Loader<'a>>,
 }
 
 pub fn export(input: &Input, target: Target, opts: &Options) -> Result<Vec<File>, String> {

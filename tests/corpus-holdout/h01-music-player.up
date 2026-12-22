@@ -1,4 +1,4 @@
-// expect: syntax shuffleicon
+// expect: missing-icon shuffleicon
 // expect: touch-target like
 // expect: contrast lyricnext
 // expect: overlap explicit

@@ -334,7 +334,7 @@ a:hover{{text-decoration:underline}}
 
 def main():
     ap = argparse.ArgumentParser(description="Collect the gallery sessions and write gallery/index.html")
-    ap.add_argument("--bin", default=str(Path.home() / "underpaint-bin/underpaint"))
+    ap.add_argument("--bin", default=str(REPO / "target" / "release" / "underpaint"))
     ap.add_argument("--gallery", default=str(REPO / "gallery"))
     ap.add_argument("--pixeldiff", help="output folder of oracle/pixeldiff.mjs run on gallery/docs/*.up")
     ap.add_argument("--editor-dist", default=str(REPO / "editor" / "dist"))

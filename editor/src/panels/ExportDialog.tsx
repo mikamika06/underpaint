@@ -96,21 +96,27 @@ export async function runExport(node: number, format: Format, scale: number): Pr
     toast(`Downloaded ${file}`, { kind: 'success' });
     return true;
   }
-  const res = store.exportCode(node, format);
+  let res = store.exportCode(node, format);
+  for (let round = 0; round < 3 && res?.pending; round++) {
+    await Promise.race([res.pending, new Promise((r) => setTimeout(r, 8000))]);
+    res = store.exportCode(node, format);
+  }
   if (!res || !res.files.length) {
     toast(`${format.toUpperCase()} export is not in this build yet`, { kind: 'error' });
     return false;
   }
-  if (res.files.length === 1) {
+  if (res.files.length === 1 && !res.assets?.length) {
     const f = res.files[0];
     const file = f.path.split('/').pop() ?? f.path;
     download(file, f.text, 'text/plain');
     toast(`Downloaded ${file}`, { kind: 'success' });
     return true;
   }
-  const z = zip(res.files.map((f) => ({ path: `${name}/${f.path.replace(/^\/+/, '')}`, data: f.text })));
+  const entries: { path: string; data: Uint8Array | string }[] = [...res.files.map((f) => ({ path: f.path, data: f.text })), ...(res.assets ?? []).map((f) => ({ path: f.path, data: f.bytes }))];
+  const nested = entries.every((f) => f.path.startsWith(`${name}/`));
+  const z = zip(entries.map((f) => ({ path: nested ? f.path : `${name}/${f.path.replace(/^\/+/, '')}`, data: f.data })));
   download(`${name}-${format}.zip`, z, 'application/zip');
-  toast(`Downloaded ${name}-${format}.zip with ${res.files.length} files`, { kind: 'success' });
+  toast(`Downloaded ${name}-${format}.zip with ${entries.length} files`, { kind: 'success' });
   return true;
 }
 

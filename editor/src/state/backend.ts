@@ -51,6 +51,8 @@ export interface CheckReport {
 
 export interface ExportResult {
   files: { path: string; text: string }[];
+  assets?: { path: string; bytes: Uint8Array }[];
+  pending?: Promise<void>;
 }
 
 export interface CoreDoc {
@@ -92,6 +94,7 @@ export interface CoreApi {
   addFont?(bytes: Uint8Array): unknown;
   addImage?(src: string, bytes: Uint8Array): { w: number; h: number } | unknown;
   kitList?(): unknown;
+  ready?(): Promise<void>;
   icons?(query: string): IconInfo[];
   images?(query: string): ImageInfo[];
 }

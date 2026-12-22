@@ -126,6 +126,24 @@ fn deco_css(u: bool, s: bool) -> &'static str {
     }
 }
 
+pub fn span_parts(e: &crate::model::El) -> Option<Vec<(String, String)>> {
+    if e.spans.is_empty() {
+        return Some(Vec::new());
+    }
+    if (e.valign != crate::text::VAlign::Top && e.max_lines.is_none()) || e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some()) {
+        return None;
+    }
+    Some(
+        e.spans
+            .iter()
+            .map(|sp| {
+                let css = span_style(sp, None);
+                (sp.text.clone(), if css.is_empty() { String::new() } else { css_style_object(&css) })
+            })
+            .collect(),
+    )
+}
+
 pub fn rich_text(e: &crate::model::El) -> String {
     let own = e.text.as_deref().unwrap_or("");
     let wrap = e.valign != crate::text::VAlign::Top && e.max_lines.is_none();
@@ -157,25 +175,30 @@ pub fn rich_text(e: &crate::model::El) -> String {
 }
 
 pub struct Icons {
-    pub used: BTreeMap<String, String>,
+    pub used: BTreeMap<String, (String, String)>,
 }
 
 impl Icons {
     pub fn component(&mut self, name: &str) -> Option<String> {
-        let icon = crate::icons::lookup(name)?;
+        let icon = crate::icons::resolve(name)?;
         let comp = format!("Icon{}", pascal(&icon.name));
-        self.used.insert(comp.clone(), icon.svg.clone());
+        let attrs = if icon.outline {
+            "viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth={2} strokeLinecap=\"round\" strokeLinejoin=\"round\"".to_string()
+        } else {
+            format!("viewBox=\"0 0 {v} {v}\" fill=\"currentColor\" stroke=\"none\"", v = num(icon.view))
+        };
+        self.used.insert(comp.clone(), (attrs, icon.svg.clone()));
         Some(comp)
     }
 
     fn file(&self) -> String {
         let mut out = String::from("import type { SVGProps } from \"react\";\n\ntype IconProps = SVGProps<SVGSVGElement>;\n");
-        for (comp, svg) in &self.used {
+        for (comp, (attrs, svg)) in &self.used {
             let body = svg.replace("/><", " />\n      <").replace("\"/>", "\" />");
             let _ = write!(
                 out,
-                "\nexport function {}(props: IconProps) {{\n  return (\n    <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth={{2}} strokeLinecap=\"round\" strokeLinejoin=\"round\" aria-hidden=\"true\" {{...props}}>\n      {}\n    </svg>\n  );\n}}\n",
-                comp, body
+                "\nexport function {}(props: IconProps) {{\n  return (\n    <svg {} aria-hidden=\"true\" {{...props}}>\n      {}\n    </svg>\n  );\n}}\n",
+                comp, attrs, body
             );
         }
         out
@@ -271,7 +294,7 @@ impl<'a> Writer<'a> {
         let attrs = self.attrs(i);
         match tag {
             Tag::Img => {
-                let src = self.assets.path_for(self.s, i).map(|p| format!("/{}", p)).unwrap_or_default();
+                let src = self.assets.path_for(self.s, i).unwrap_or_default();
                 let _ = writeln!(out, "{}<img{} src=\"{}\" alt={} />", pad, attrs, esc(&src), js_attr(e.alt.as_deref().unwrap_or("")));
             }
             Tag::Input => {
@@ -378,6 +401,7 @@ import react from \"@vitejs/plugin-react\";
 import tailwindcss from \"@tailwindcss/vite\";
 
 export default defineConfig({
+  base: \"./\",
   plugins: [react(), tailwindcss()],
 });
 ";
@@ -421,7 +445,7 @@ fn index_html(title: &str) -> String {
 
 fn index_css(theme: &Theme, assets: &Assets) -> String {
     format!(
-        "@import \"tailwindcss\";\n\n{}{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
+        "@import \"tailwindcss\";\n\n{}{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  img {{\n    max-width: none;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
         assets.font_faces(&|f| format!("/fonts/{}", f.file)),
         tw::theme_css(theme)
     )

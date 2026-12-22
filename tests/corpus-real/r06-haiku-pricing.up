@@ -24,7 +24,7 @@ screen Pricing w=1440 h=1200 fill=$page grid=4
     row nav w=fill h=80 pad=16,80 align=center justify=between fill=$bg
       row brand gap=8 align=center
         rect mark w=28 h=28 radius=8 fill=$primary
-        text brandName "Mockline" size=18 weight=700 color=$ink
+        text brandName "Workline" size=18 weight=700 color=$ink
       row links gap=32 align=center
         text linkProduct "Product" size=15 weight=500 color=$muted
         text linkSolutions "Solutions" size=15 weight=500 color=$muted

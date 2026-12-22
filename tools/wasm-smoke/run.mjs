@@ -11,8 +11,8 @@ const opt = (k, d) => {
   const i = args.indexOf(k);
   return i >= 0 ? args[i + 1] : d;
 };
-const wasmPath = path.resolve(opt('--wasm', path.join(root, '.box-out/underpaint.wasm')));
-const out = path.resolve(opt('--out', path.join(root, '.box-out/smoke')));
+const wasmPath = path.resolve(opt('--wasm', path.join(root, 'target/wasm32-unknown-unknown/release/underpaint_wasm.wasm')));
+const out = path.resolve(opt('--out', path.join(root, 'out/smoke')));
 const browserPath = opt('--browser', process.env.UP_CHROMIUM || '');
 const esbuild = createRequire(path.join(root, 'editor/package.json'))('esbuild');
 const { chromium } = createRequire(path.join(root, 'oracle/package.json'))('playwright-core');
@@ -33,6 +33,10 @@ const server = http.createServer((q, r) => {
   if (u.pathname === '/underpaint.wasm') {
     r.writeHead(200, { 'content-type': 'application/wasm' });
     return r.end(readFileSync(wasmPath));
+  }
+  if (u.pathname === '/icons/phosphor.z') {
+    r.writeHead(200);
+    return r.end(readFileSync(path.join(root, 'assets/icons/phosphor.z')));
   }
   if (u.pathname.startsWith('/files/')) {
     const p = path.resolve(root, decodeURIComponent(u.pathname.slice(7)));

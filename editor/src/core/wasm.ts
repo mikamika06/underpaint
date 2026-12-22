@@ -80,6 +80,12 @@ export interface CheckReport {
   origin: [number, number];
 }
 
+export interface ExportResult {
+  files: { path: string; text: string }[];
+  assets?: { path: string; bytes: Uint8Array }[];
+  pending?: Promise<void>;
+}
+
 export interface PngResult {
   bytes: Uint8Array;
   w: number;
@@ -132,6 +138,12 @@ interface Exports {
   up_glyph_path(fp: number, fl: number, gid: number): number;
   up_render_png(h: number, node: number, scale: number): number;
   up_check(h: number, node: number): number;
+  up_export_code(h: number, screen: number, tp: number, tl: number): number;
+  up_icons(qp: number, ql: number, limit: number): number;
+  up_images(qp: number, ql: number): number;
+  up_kit_list(): number;
+  up_icons_add(ptr: number, len: number): number;
+  up_icons_missing(): number;
 }
 
 const enc = new TextEncoder();
@@ -219,11 +231,17 @@ export class FontLoader {
     });
   }
 
+  async idle(): Promise<void> {
+    await Promise.all(this.busy.values());
+  }
+
   onLoad(listener: (files: string[]) => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 }
+
+const rank = (path: string): number => [/^src\/screens\//, /^src\/components\//, /index\.html$/, /(?<!base|index)\.css$/].findIndex((r) => r.test(path)) >>> 0;
 
 export class Doc {
   pages: PageInfo[];
@@ -234,7 +252,10 @@ export class Doc {
     readonly handle: number,
     pages: PageInfo[],
     private readonly fonts: FontLoader,
+    private readonly wantPack: () => void,
     private readonly sizes: Map<string, { w: number; h: number }>,
+    private readonly asset: (src: string) => Promise<Uint8Array | null>,
+    private readonly loadIcons: () => Promise<number>,
   ) {
     this.pages = pages;
   }
@@ -299,6 +320,7 @@ export class Doc {
   renderTree(page: number, mode: string | null = null): RenderTree {
     const tree = JSON.parse(this.renderTreeText(page, mode)) as RenderTree;
     if (tree.missing_fonts?.length) this.fonts.want(tree.missing_fonts);
+    this.wantPack();
     for (const n of tree.nodes) {
       const srcs: string[] = [];
       if (n.image?.src.startsWith('art:')) srcs.push(n.image.src);
@@ -327,6 +349,7 @@ export class Doc {
 
   png(node: number, scale = 1): PngResult {
     const ok = this.x.up_render_png(this.handle, node, scale);
+    this.wantPack();
     const meta = this.raw.json<{ w: number; h: number; scale: number; errors?: CoreError[] }>();
     if (!ok) throw new CoreFailure(meta.errors ?? []);
     return { bytes: this.raw.bin(), w: meta.w, h: meta.h, scale: meta.scale };
@@ -337,6 +360,21 @@ export class Doc {
     const r = this.raw.json<CheckReport & { errors: unknown }>();
     if (!ok) throw new CoreFailure((r as unknown as { errors: CoreError[] }).errors);
     return r;
+  }
+
+  exportCode(node: number, target: string): ExportResult {
+    const ok = this.raw.with([target], ([p, l]) => this.x.up_export_code(this.handle, node, p, l));
+    if (!ok) return { files: [] };
+    const r = this.raw.json<{ files: Record<string, string>; binary: Record<string, string>; need: { fonts: string[]; library: string[]; icons: boolean } }>();
+    const { fonts, library } = r.need;
+    const pending = fonts.length || library.length || r.need.icons ? Promise.all([this.fonts.loadAll(fonts), ...library.map((src) => this.asset(src)), ...(r.need.icons ? [this.loadIcons()] : [])]).then((got) => (got.some(Boolean) ? undefined : new Promise<void>(() => {}))) : undefined;
+    return {
+      pending,
+      files: Object.entries(r.files)
+        .map(([path, text]) => ({ path, text }))
+        .sort((x, y) => rank(x.path) - rank(y.path) || x.path.localeCompare(y.path)),
+      assets: Object.entries(r.binary).map(([path, b64]) => ({ path, bytes: Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) })),
+    };
   }
 
   close(): void {
@@ -351,14 +389,17 @@ export class Core {
   private readonly assets = new Map<string, Promise<Uint8Array | null>>();
   private readonly artSizes = new Map<string, { w: number; h: number }>();
   readonly fonts: FontLoader;
+  readonly packs: FontLoader;
 
   constructor(
     exports: Exports,
     fontBase = 'fonts/',
     private readonly libraryBase = 'library/',
+    iconBase = 'icons/',
   ) {
     this.raw = new Raw(exports);
     this.fonts = new FontLoader(fontBase, (bytes) => this.addFont(bytes));
+    this.packs = new FontLoader(iconBase, (bytes) => this.addIcons(bytes));
   }
 
   asset(src: string, scale = 2): Promise<Uint8Array | null> {
@@ -398,7 +439,37 @@ export class Core {
     const h = this.raw.with([text], ([p, l]) => this.raw.x.up_doc_open(p, l));
     const r = this.raw.json<{ ok: boolean; pages: PageInfo[]; errors: CoreError[] }>();
     if (!h) throw new CoreFailure(r.errors);
-    return new Doc(this.raw, h, r.pages, this.fonts, this.artSizes);
+    return new Doc(this.raw, h, r.pages, this.fonts, () => this.wantIcons(), this.artSizes, (src) => this.asset(src), () => this.packs.loadAll(['phosphor.z']));
+  }
+
+  wantIcons(): void {
+    if (this.raw.x.up_icons_missing()) this.packs.want(['phosphor.z']);
+  }
+
+  addIcons(bytes: Uint8Array): void {
+    const ok = this.raw.with([bytes], ([p, l]) => this.raw.x.up_icons_add(p, l));
+    if (!ok) throw new CoreFailure(this.raw.json<{ errors: CoreError[] }>().errors);
+  }
+
+  async ready(): Promise<void> {
+    await Promise.all([this.fonts.idle(), this.packs.idle()]);
+  }
+
+  icons(query: string, limit = 200): { name: string; set: string; svg: string; tags: string[] }[] {
+    this.raw.with([query], ([p, l]) => this.raw.x.up_icons(p, l, limit));
+    const list = this.raw.json<{ name: string; set: string; svg: string; tags: string[] }[]>();
+    this.wantIcons();
+    return list;
+  }
+
+  images(query: string): { src: string; w: number; h: number; tags: string[]; alt: string }[] {
+    this.raw.with([query], ([p, l]) => this.raw.x.up_images(p, l));
+    return this.raw.json();
+  }
+
+  kitList(): { themes: { name: string; about: string }[]; components: string[] } {
+    this.raw.x.up_kit_list();
+    return this.raw.json();
   }
 
   glyphPath(font: string, gid: number): string {
@@ -426,11 +497,12 @@ export class Core {
   }
 }
 
-export async function loadCore(source: string | URL | BufferSource, opts: { fonts?: string; library?: string } = {}): Promise<Core> {
+export async function loadCore(source: string | URL | BufferSource, opts: { fonts?: string; library?: string; icons?: string } = {}): Promise<Core> {
   let instance: WebAssembly.Instance;
   const near = (dir: string) => (typeof source === 'string' || source instanceof URL ? new URL(dir, new URL(String(source), globalThis.location?.href ?? 'http://localhost/')).href : dir);
   const fontBase = opts.fonts ?? near('fonts/');
   const libraryBase = opts.library ?? near('library/');
+  const iconBase = opts.icons ?? near('icons/');
   if (typeof source === 'string' || source instanceof URL) {
     const res = await fetch(source);
     if (!res.ok) throw new Error(`cannot load the core from ${String(source)}: HTTP ${res.status}`);
@@ -442,5 +514,5 @@ export async function loadCore(source: string | URL | BufferSource, opts: { font
   } else {
     instance = (await WebAssembly.instantiate(source, {})).instance;
   }
-  return new Core(instance.exports as unknown as Exports, fontBase, libraryBase);
+  return new Core(instance.exports as unknown as Exports, fontBase, libraryBase, iconBase);
 }

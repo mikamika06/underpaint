@@ -788,7 +788,7 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         }
         if n.el.kind == Kind::Icon && !hidden[i] {
             let name = n.el.icon.clone().unwrap_or_default();
-            if crate::icons::lookup(&name).is_none() {
+            if crate::icons::lookup(&name).is_none() && !crate::icons::waits_for_pack(&name) {
                 let drew = crate::icons::substitute(&name);
                 diags.push(Diag {
                     line: n.el.line,

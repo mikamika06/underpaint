@@ -1,0 +1,29 @@
+// about: the same photo library with even cards, gaps on the scale and room under the storage bar
+tokens
+  ink #111827
+  muted #4B5563
+  surface #F3F4F6
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.md 12
+
+component Album title="Album" meta="12 photos"
+  col card w=fill pad=$space.3 gap=$space.2 radius=$radius.md fill=$surface
+    rect cover w=fill h=88 radius=8 fill=#93C5FD
+    text name "{title}" size=16 weight=600 color=$ink
+    text count "{meta}" size=13 color=$muted
+
+screen Library w=390 h=hug fill=#FFFFFF ignore=safe-area
+  col page w=fill pad=$space.4 gap=$space.4
+    text title "Library" size=28 weight=700 color=$ink
+    grid albums cols=2 colgap=$space.3 rowgap=$space.3 w=fill
+      Album family title="Family" meta="240 photos" w=fill
+      Album trips title="Trips" meta="88 photos" w=fill
+      Album food title="Food" meta="31 photos" w=fill
+      Album pets title="Pets" meta="57 photos" w=fill
+    grid storage cols=1 rowgap=$space.2 w=fill
+      rect bar w=fill h=12 radius=6 fill=#2563EB
+      text label "6.2 GB of 10 GB used" size=13 color=$muted
