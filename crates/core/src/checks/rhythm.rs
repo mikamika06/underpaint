@@ -49,6 +49,19 @@ fn main_gaps(s: &Scene, p: usize) -> Vec<(f32, usize, usize)> {
         .collect()
 }
 
+fn padded_apart(s: &Scene, p: usize) -> bool {
+    let row = s.nodes[p].el.dir == Dir::Row;
+    let keys: &[&str] = if row { &["pl", "px", "pad"] } else { &["pt", "py", "pad"] };
+    let kids: Vec<usize> = flow_kids(s, p).into_iter().filter(|&k| !is_spacer(s, k)).collect();
+    kids.len() >= 4 && kids[1..].iter().all(|&k| !has_paint(s, k) && s.nodes[k].el.authored.iter().any(|(key, v)| keys.contains(&key.as_str()) && *v > 0.5))
+}
+
+fn ink_gaps(s: &Scene, p: usize) -> Vec<(f32, usize, usize)> {
+    let row = s.nodes[p].el.dir == Dir::Row;
+    let kids: Vec<(usize, Rect)> = flow_kids(s, p).into_iter().filter(|&k| !is_spacer(s, k)).filter_map(|k| ink_extent(s, k).map(|(r, _)| (k, r))).collect();
+    kids.windows(2).map(|w| (if row { w[1].1.x - w[0].1.right() } else { w[1].1.y - w[0].1.bottom() }, w[0].0, w[1].0)).collect()
+}
+
 fn gap_mark(s: &Scene, a: usize, b: usize, row: bool, g: f32) -> Mark {
     let (ra, rb) = (s.nodes[a].rect, s.nodes[b].rect);
     if row {
@@ -70,7 +83,7 @@ fn mixed_gaps(c: &mut Ctx) {
         if !matches!(pn.el.justify, Justify::Start | Justify::Center | Justify::End) {
             continue;
         }
-        let gaps = main_gaps(s, p);
+        let gaps = if pn.el.gap < 0.5 && padded_apart(s, p) { ink_gaps(s, p) } else { main_gaps(s, p) };
         if gaps.len() < 3 {
             continue;
         }
@@ -272,7 +285,7 @@ fn card_radii(c: &mut Ctx) {
         };
         let Some(&rk) = cards.iter().zip(vals.iter()).find(|(_, v)| same(**v, target)).map(|(k, _)| k) else { continue };
         for (&k, &v) in cards.iter().zip(vals.iter()) {
-            if same(v, target) {
+            if same(v, target) || c.reported.contains(&(k, "spacing")) {
                 continue;
             }
             let msg = format!("{} has radius {} next to {} with radius {}; sibling cards should share one radius", describe(s, k), fmt_px(v), describe(s, rk), fmt_px(target));
@@ -439,6 +452,13 @@ fn instance_heights(c: &mut Ctx) {
     }
 }
 
+fn kind_set(s: &Scene, k: usize) -> Vec<&'static str> {
+    let mut v: Vec<&'static str> = flow_kids(s, k).into_iter().map(|c| s.nodes[c].el.kind.as_str()).collect();
+    v.sort();
+    v.dedup();
+    v
+}
+
 fn row_heights(c: &mut Ctx) {
     let s = c.s;
     for p in 0..s.nodes.len() {
@@ -451,7 +471,11 @@ fn row_heights(c: &mut Ctx) {
             continue;
         }
         let sig0 = super::spacing::signature_kinds(s, cards[0]);
-        let same_kind = cards.iter().all(|&k| super::spacing::signature_kinds(s, k) == sig0) || cards.iter().all(|&k| s.nodes[k].el.component.is_some() && s.nodes[k].el.component == s.nodes[cards[0]].el.component);
+        let set0 = kind_set(s, cards[0]);
+        let w0 = s.nodes[cards[0]].rect.w;
+        let same_kind = cards.iter().all(|&k| super::spacing::signature_kinds(s, k) == sig0)
+            || cards.iter().all(|&k| s.nodes[k].el.component.is_some() && s.nodes[k].el.component == s.nodes[cards[0]].el.component)
+            || cards.iter().all(|&k| (s.nodes[k].rect.w - w0).abs() <= 2.0 && flow_kids(s, k).len() >= 3 && kind_set(s, k) == set0);
         if !same_kind {
             continue;
         }

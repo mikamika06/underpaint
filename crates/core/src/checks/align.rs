@@ -34,6 +34,25 @@ pub(crate) fn check_align(c: &mut Ctx) {
     cousins(c);
 }
 
+fn glyph_box(s: &Scene, k: usize) -> Option<Rect> {
+    let n = &s.nodes[k];
+    if n.el.kind == Kind::Icon {
+        return Some(n.rect);
+    }
+    if n.el.kind != Kind::Frame || n.rect.h > 56.0 || subtree_has_text(s, k) {
+        return None;
+    }
+    let icons: Vec<usize> = subtree(s, k).into_iter().filter(|&d| s.nodes[d].el.kind == Kind::Icon).collect();
+    if icons.len() != 1 || subtree(s, k).iter().any(|&d| d != k && matches!(s.nodes[d].el.kind, Kind::Image | Kind::Rect)) {
+        return None;
+    }
+    if has_paint(s, k) {
+        Some(n.rect)
+    } else {
+        Some(s.nodes[icons[0]].rect)
+    }
+}
+
 fn cross_axis(c: &mut Ctx) {
     let s = c.s;
     for p in 0..s.nodes.len() {
@@ -43,9 +62,10 @@ fn cross_axis(c: &mut Ctx) {
         }
         let kids = flow_kids(s, p);
         for &k in &kids {
-            if s.nodes[k].el.kind != Kind::Icon || s.nodes[k].el.self_align.is_some() {
+            if s.nodes[k].el.self_align.is_some() {
                 continue;
             }
+            let Some(ir) = glyph_box(s, k) else { continue };
             let mut best: Option<(usize, f32)> = None;
             for &o in &kids {
                 if o == k {
@@ -67,7 +87,6 @@ fn cross_axis(c: &mut Ctx) {
             }
             let Some((t, _)) = best else { continue };
             let Some(tc) = first_line_centre(s, t) else { continue };
-            let ir = s.nodes[k].rect;
             let ic = ir.y + ir.h / 2.0;
             let dy = ic - tc;
             if dy.abs() <= 3.0 {
