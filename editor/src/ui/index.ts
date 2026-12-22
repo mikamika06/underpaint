@@ -1,4 +1,4 @@
-export { Icon, Mark, type IconName } from './Icon';
+export { Icon, Mark, ICON_NAMES, type IconName } from './Icon';
 export { Kbd } from './Kbd';
 export { formatShortcut, matchShortcut, isTypingTarget, isMac } from './keys';
 export { Button, IconButton } from './Button';

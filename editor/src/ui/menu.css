@@ -105,3 +105,9 @@
   width: 16px;
   flex: none;
 }
+
+@media (pointer: coarse) {
+  .up-menu-item {
+    height: 40px;
+  }
+}

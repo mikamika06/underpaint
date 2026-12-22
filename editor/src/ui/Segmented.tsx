@@ -51,6 +51,7 @@ export function Segmented<T extends string>({ value, options, onChange, full, si
           class={`up-seg-item ${o.value === value ? 'is-on' : ''} ${o.icon && !o.label ? 'is-icon' : ''}`}
           role="radio"
           aria-checked={o.value === value}
+          aria-label={o.label ? undefined : o.tip}
           tabIndex={o.value === value || (idx < 0 && o === options[0]) ? 0 : -1}
           onClick={() => onChange(o.value)}
           {...(o.tip ? tipProps(o.tip, o.kbd) : {})}

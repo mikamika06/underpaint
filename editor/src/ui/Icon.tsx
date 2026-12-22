@@ -2,6 +2,8 @@ import { ICONS, type IconName } from './icons';
 
 export type { IconName };
 
+export const ICON_NAMES: string[] = Object.keys(ICONS);
+
 export interface IconProps {
   name: IconName | string;
   size?: number;

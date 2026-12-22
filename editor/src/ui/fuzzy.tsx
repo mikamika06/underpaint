@@ -1,6 +1,5 @@
 import type { ComponentChildren } from 'preact';
 
-
 export interface FuzzyHit {
   score: number;
   marks: number[];
@@ -16,25 +15,37 @@ export function fuzzy(query: string, text: string): FuzzyHit | null {
     const boundary = direct === 0 || /[\s/_\-.#]/.test(t[direct - 1]);
     return { score: 1000 - direct * 2 + (boundary ? 200 : 0) - t.length * 0.5, marks };
   }
-  const marks: number[] = [];
-  let score = 0;
-  let ti = 0;
-  let prev = -2;
-  for (const ch of q) {
-    if (ch === ' ') continue;
+  const sep = /[\s/_\-.#:]/;
+  const isBoundary = (i: number) => i === 0 || sep.test(t[i - 1]) || (text[i] !== t[i] && text[i - 1] === t[i - 1]);
+  const chars = [...q].filter((c) => c !== ' ');
+  let best: FuzzyHit | null = null;
+  for (let start = t.indexOf(chars[0]); start >= 0; start = t.indexOf(chars[0], start + 1)) {
+    if (start > 0 && !isBoundary(start)) continue;
+    const hit = scan(t, chars, start, sep, isBoundary);
+    if (hit && (!best || hit.score > best.score)) best = hit;
+  }
+  return best ? { score: best.score - t.length * 0.3, marks: best.marks } : null;
+}
+
+function scan(t: string, chars: string[], start: number, sep: RegExp, isBoundary: (i: number) => boolean): FuzzyHit | null {
+  const marks = [start];
+  let score = 9;
+  let prev = start;
+  for (const ch of chars.slice(1)) {
     let found = -1;
-    while (ti < t.length) {
-      if (t[ti] === ch) { found = ti; break; }
-      ti++;
+    for (let i = prev + 1; i < t.length; i++) {
+      if (t[i] !== ch) continue;
+      if (i === prev + 1 || isBoundary(i) || !sep.test(t.slice(prev + 1, i))) {
+        found = i;
+        break;
+      }
     }
     if (found < 0) return null;
-    const boundary = found === 0 || /[\s/_\-.#]/.test(t[found - 1]);
-    score += found === prev + 1 ? 12 : boundary ? 9 : 1;
+    score += found === prev + 1 ? 12 : isBoundary(found) ? 9 : 1;
     marks.push(found);
     prev = found;
-    ti = found + 1;
   }
-  return { score: score - t.length * 0.3, marks };
+  return { score, marks };
 }
 
 export function Highlight({ text, marks }: { text: string; marks: number[] }) {
