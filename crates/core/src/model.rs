@@ -117,6 +117,7 @@ pub struct El {
     pub alt: Option<String>,
     pub icon: Option<String>,
     pub icon_stroke: f32,
+    pub colors: Vec<Color>,
     pub role: Option<String>,
     pub label: Option<String>,
     pub overlap_ok: bool,
@@ -178,6 +179,7 @@ impl El {
             alt: None,
             icon: None,
             icon_stroke: 2.0,
+            colors: Vec::new(),
             role: None,
             label: None,
             overlap_ok: false,
@@ -528,7 +530,7 @@ const KNOWN: &[&str] = &[
     "weight", "font-weight", "lh", "line-height", "leading", "color", "fg", "text-align", "maxlines", "lines",
     "clamp", "tracking", "letter-spacing", "ls", "underline", "strike", "case", "src", "fit", "alt", "icon", "role",
     "label", "aria-label", "overlap", "ignore", "style", "font", "__component", "grid", "target", "tap", "text",
-    "name",
+    "name", "colors",
 ];
 
 fn to_align(v: &str) -> Result<Align, String> {
@@ -655,6 +657,11 @@ impl<'r, 'a> Ctx<'r, 'a> {
         for (k, v) in &n.props {
             if let Err(m) = self.apply(&mut e, k, v, n) {
                 self.warn(n.line, format!("{}={}: {}", k, v, m));
+            }
+        }
+        if e.kind == Kind::Image && !e.colors.is_empty() {
+            if let Some(src) = e.src.as_deref().filter(|s| s.starts_with("art:")) {
+                e.src = Some(crate::art::with_colors(src, &e.colors));
             }
         }
         let child_color = if e.color_set && matches!(e.kind, Kind::Frame | Kind::Screen) { Some(e.color) } else { inherited_color };
@@ -890,6 +897,9 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "strike" => e.strike = parse_bool(v)?,
             "case" => e.upper = matches!(v.to_ascii_lowercase().as_str(), "upper" | "uppercase"),
             "src" => e.src = Some(v.to_string()),
+            "colors" => {
+                e.colors = split_args(v).iter().filter(|a| !a.trim().is_empty()).map(|a| parse_color(a)).collect::<Result<Vec<_>, _>>()?;
+            }
             "fit" => {
                 e.fit = match v.to_ascii_lowercase().as_str() {
                     "cover" | "crop" => Fit::Cover,

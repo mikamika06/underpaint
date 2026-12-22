@@ -1,3 +1,4 @@
+pub mod art;
 pub mod ast;
 pub mod checks;
 pub mod diff;
@@ -5,6 +6,7 @@ pub mod html;
 pub mod icons;
 pub mod image;
 pub mod layout;
+pub mod library;
 pub mod model;
 pub mod patch;
 pub mod render;

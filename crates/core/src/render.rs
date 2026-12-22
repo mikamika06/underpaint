@@ -253,6 +253,18 @@ impl<'a> Painter<'a> {
         let n = &self.scene.nodes[i];
         let r = n.rect;
         let Some(path) = rrect_path(r, n.el.radius) else { return };
+        if let Some(src) = n.el.src.as_deref().filter(|s| s.starts_with("art:")) {
+            let k = self.ts.sx.abs().max(0.01);
+            let pw = ((r.w * k).ceil().max(1.0) as u32).min(4096);
+            let ph = ((r.h * k).ceil().max(1.0) as u32).min(4096);
+            if let Ok(art) = crate::art::render_src(src, pw, ph, k) {
+                let pat_ts = Transform::from_row(r.w / pw as f32, 0.0, 0.0, r.h / ph as f32, r.x, r.y);
+                let mut paint = Paint { anti_alias: true, ..Default::default() };
+                paint.shader = Pattern::new(art.as_ref(), SpreadMode::Pad, FilterQuality::Bilinear, 1.0, pat_ts);
+                pm.fill_path(&path, &paint, FillRule::Winding, self.ts, mask);
+                return;
+            }
+        }
         match &n.image {
             Some(img) => {
                 let (iw, ih) = (img.w as f32, img.h as f32);

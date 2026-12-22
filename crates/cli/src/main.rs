@@ -370,6 +370,7 @@ fn main() {
         "html" => cmd_html(&a),
         "fmt" => cmd_fmt(&a),
         "icons" => cmd_icons(&a),
+        "images" => println!("{}", underpaint_core::library::listing(&a.pos[1..].join(" "))),
         "measure" => cmd_measure(&a),
         "guide" => print!("{}", GUIDE),
         "mcp" => mcp::serve(),

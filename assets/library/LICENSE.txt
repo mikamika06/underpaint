@@ -1,0 +1,10 @@
+Underpaint image library
+
+The 42 images in this folder were generated for the Underpaint project with an
+image model (Google Gemini) from prompts written for the project, then resized
+and compressed. They show no real person, product, brand or place: every face,
+object and scene is synthetic.
+
+They are part of Underpaint and are licensed with it under the MIT licence in
+the repository root. Use them freely in designs, mockups, exports and
+derivative works.
