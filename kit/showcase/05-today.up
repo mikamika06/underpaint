@@ -27,7 +27,7 @@ page "Today"
           IconButton icon="ph:dots-three-outline-fill" label="More"
       col heading w=fill px=24 pt=12 pb=20 gap=8
         row titleRow gap=12 align=center
-          icon star "ph:star-fill" size=28 color=#C7880E
+          icon star "ph:star-fill" size=28 color=#A8730B
           text title "Today" style=display color=$ink
         text date "Tuesday, 22 December · Clear, 14°" style=footnote color=$muted
       row week w=fill px=20 pb=20 justify=between

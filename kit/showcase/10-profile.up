@@ -46,10 +46,13 @@ page "Profile"
           Tab label="Work" active=true
           Tab label="Shop" count=12
           Tab label="Saved"
-      grid gallery w=fill cols=3 gap=2 pt=2
+      grid gallery w=fill cols=3 gap=2 pt=2 ignore=overflow,outside
         image g1 "lib:product-04" w=fill aspect=1 fit=cover alt="Ceramic pour-over dripper"
-        image g2 "lib:texture-01" w=fill aspect=1 fit=cover alt="Off-white paper"
+        image g2 "lib:texture-03" w=fill aspect=1 fit=cover alt="Green marble with gold veins"
         image g3 "lib:place-03" w=fill aspect=1 fit=cover alt="Coffee shop counter"
         image g4 "lib:product-03" w=fill aspect=1 fit=cover alt="Amber dropper bottle on travertine"
         image g5 "lib:place-01" w=fill aspect=1 fit=cover alt="Bright living room"
         image g6 "lib:texture-04" w=fill aspect=1 fit=cover alt="Linen fabric"
+        image g7 "lib:product-05" w=fill aspect=1 fit=cover alt="Olive canvas backpack"
+        image g8 "lib:place-04" w=fill aspect=1 fit=cover alt="Black cabin in a misty forest"
+        image g9 "lib:product-06" w=fill aspect=1 fit=cover alt="Smartwatch with a sage strap"
