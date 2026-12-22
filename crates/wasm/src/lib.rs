@@ -160,22 +160,20 @@ fn undo_state(s: &Session) -> Value {
 #[no_mangle]
 pub unsafe extern "C" fn up_doc_open(ptr: *const u8, len: usize) -> u32 {
     let src = text(ptr, len);
-    match ast::parse(&src) {
-        Ok(doc) => {
-            let pages = pages_json(&doc);
-            let h = STATE.with(|s| {
-                let mut st = s.borrow_mut();
-                st.docs.push(Some(Session::new(doc)));
-                st.docs.len() as u32
-            });
-            out_json(&json!({"ok": true, "handle": h, "pages": pages, "errors": []}));
-            h
-        }
-        Err(e) => {
-            out_json(&json!({"ok": false, "pages": [], "errors": [{"line": e.line, "msg": e.msg}]}));
-            0
-        }
+    let (doc, errs) = ast::parse_all(&src);
+    if !errs.is_empty() {
+        let list: Vec<Value> = errs.iter().map(|e| json!({"line": e.line, "msg": e.msg})).collect();
+        out_json(&json!({"ok": false, "pages": [], "errors": list}));
+        return 0;
     }
+    let pages = pages_json(&doc);
+    let h = STATE.with(|s| {
+        let mut st = s.borrow_mut();
+        st.docs.push(Some(Session::new(doc)));
+        st.docs.len() as u32
+    });
+    out_json(&json!({"ok": true, "handle": h, "pages": pages, "errors": []}));
+    h
 }
 
 #[no_mangle]
@@ -251,15 +249,16 @@ pub extern "C" fn up_doc_redo(h: u32) -> i32 {
 #[no_mangle]
 pub unsafe extern "C" fn up_doc_replace(h: u32, ptr: *const u8, len: usize) -> i32 {
     let src = text(ptr, len);
-    with_doc(h, |s, _| match s.replace(&src) {
-        Ok(r) => {
-            out_json(&json!({"ok": true, "new": r.new, "removed": r.removed, "errors": [], "pages": pages_json(&s.doc), "undo": undo_state(s)}));
-            1
+    let (doc, errs) = ast::parse_all(&src);
+    with_doc(h, |s, _| {
+        if !errs.is_empty() {
+            let list: Vec<Value> = errs.iter().map(|e| json!({"line": e.line, "msg": e.msg})).collect();
+            out_json(&json!({"ok": false, "new": [], "removed": [], "errors": list}));
+            return 0;
         }
-        Err(e) => {
-            out_json(&json!({"ok": false, "new": [], "removed": [], "errors": [{"line": e.line, "msg": e.msg}]}));
-            0
-        }
+        let r = s.replace_doc(doc);
+        out_json(&json!({"ok": true, "new": r.new, "removed": r.removed, "errors": [], "pages": pages_json(&s.doc), "undo": undo_state(s)}));
+        1
     })
     .unwrap_or_else(|| no_doc(h))
 }

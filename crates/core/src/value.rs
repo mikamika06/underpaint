@@ -187,8 +187,16 @@ pub fn parse_paint(s: &str) -> Result<Paint, String> {
 }
 
 pub fn parse_num(s: &str) -> Result<f32, String> {
-    let t = s.trim().trim_end_matches("px");
-    t.parse::<f32>().map_err(|_| format!("`{}` is not a number", s))
+    let t = s.trim();
+    let t = ["px", "pt", "dp", "sp"].iter().find_map(|u| t.strip_suffix(u)).unwrap_or(t);
+    t.parse::<f32>().map_err(|_| {
+        let low = s.trim().to_ascii_lowercase();
+        if low.ends_with("rem") || low.ends_with("em") {
+            format!("`{}` is not a number; write pixels (1rem = 16)", s)
+        } else {
+            format!("`{}` is not a number", s)
+        }
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -214,7 +222,7 @@ pub fn parse_size(s: &str) -> Result<SizeSpec, String> {
 }
 
 pub fn parse_box4(s: &str) -> Result<[f32; 4], String> {
-    let parts: Vec<f32> = split_args(s).iter().map(|p| parse_num(p)).collect::<Result<_, _>>()?;
+    let parts: Vec<f32> = s.split(|c: char| c == ',' || c.is_whitespace()).filter(|p| !p.is_empty()).map(parse_num).collect::<Result<_, _>>()?;
     match parts.len() {
         1 => Ok([parts[0]; 4]),
         2 => Ok([parts[0], parts[1], parts[0], parts[1]]),

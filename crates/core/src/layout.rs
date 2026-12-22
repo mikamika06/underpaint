@@ -531,7 +531,11 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         }
     }
     let mut diags = screen.diags.clone();
-    for n in nodes.iter_mut() {
+    let mut hidden = vec![false; nodes.len()];
+    for i in 0..nodes.len() {
+        hidden[i] = !nodes[i].el.visible || nodes[i].parent.map(|p| hidden[p]).unwrap_or(false);
+    }
+    for (i, n) in nodes.iter_mut().enumerate() {
         if n.el.kind == Kind::Image {
             match &n.el.src {
                 Some(src) => match load_image_cached(ctx.loader, src) {
@@ -552,7 +556,7 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
                 }
             }
         }
-        if n.el.kind == Kind::Icon && n.el.visible {
+        if n.el.kind == Kind::Icon && !hidden[i] {
             let name = n.el.icon.clone().unwrap_or_default();
             if crate::icons::lookup(&name).is_none() {
                 let drew = crate::icons::substitute(&name);
@@ -574,6 +578,9 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
     for i in (0..nodes.len()).rev() {
         let parent_dir = nodes[i].parent.map(|p| nodes[p].el.dir);
         let mut style = style_for(&nodes[i], parent_dir, i == 0);
+        if i > 0 && !nodes[i].el.visible {
+            style.display = Display::None;
+        }
         if i == 0 {
             style.size.width = Dimension::length(screen.w);
             style.size.height = match screen.h {

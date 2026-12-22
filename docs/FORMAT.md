@@ -11,7 +11,8 @@ A document is a text file. Indentation is two spaces. `//` starts a comment. A l
 kind [name] ["content"] key=value key="value with spaces" ...
 ```
 
-Values never contain spaces unless quoted. Lists inside a value use `,`; several paints or effects in one
+Values never contain spaces unless quoted (spaces inside `{...}` expressions are fine). Numbers are pixels; a
+`px`, `pt`, `dp` or `sp` suffix is accepted and ignored. Lists inside a value use `,`; several paints or effects in one
 value are separated by `;`.
 
 ## 1. Top-level blocks
@@ -63,6 +64,10 @@ page "Mobile" bg=#E9E9EC
   contains spaces.
 - `when` lines hold conditions (keys without a dot); `layer.prop=value` pairs may follow on the same line or on
   the indented lines under it.
+- `style=a,b` applies the bundles in order (a later bundle wins over an earlier one for the same key), and the
+  node's own props win over every bundle wherever they are written on the line. A bundle may itself hold
+  `style=`. `style=$h1` and `style=16/24/700` are version 1 type styles and still work; a bare `style=h1` that
+  names no bundle but a type-style token means `style=$h1`; `style=$card` naming a bundle means `style=card`.
 - `use font "MyFont.ttf"` adds a font file next to the document (section 10).
 - A `$name` reference resolves through tokens; `$a.b` names are plain names with dots.
 
@@ -108,11 +113,12 @@ New:
 - **Rotation.** `rotate=12` (degrees, clockwise, around the centre). Layout uses the unrotated box.
 - **Responsive range.** `responsive=320..430` on a screen: the checker lays the screen out again at each end
   of the range and at 375 and reports what breaks. A screen with `w=fill` children is expected to stretch.
-- **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens inside it.
-- **Hidden nodes take no space.** `visible=false` (also when it comes from an expression such as
-  `visible={icon!=none}` or a `when` override) removes the node from auto layout, as in Figma: siblings close
-  up and gaps are not counted twice. `opacity=0` keeps the space. The kit relies on this for optional icons,
-  hints, counts and checkmarks.
+- **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens of that node and
+  everything inside it (an inner `mode=light` switches back). Without `mode=` the page's mode applies (the
+  first mode in `modes=`, or the mode the editor or `render_tree` asks for).
+- **Hidden nodes.** `visible=false` (also from an expression such as `visible={icon!=none}` or a `when`
+  override) hides a node and it takes no space in auto layout (as in Figma); its icon or image is not looked
+  up. `opacity=0` keeps the space. The kit relies on this for optional icons, hints, counts and checkmarks.
 
 ## 4. Paint and effects
 
@@ -215,10 +221,24 @@ cubic (no overshoot) unless `smooth=false`. A chart without sizes is `w=fill h=1
 - `component Name param=default ...` has exactly one root node. Parameters:
   - text or value parameters: `label="Button"`, used as `{label}` anywhere in strings or values;
   - variant properties: `variant=primary|secondary|ghost` (first value is the default);
-  - booleans: `showIcon=true`; expressions in values: `{icon!=none}`, `{showIcon}`, `{!showIcon}`.
+  - booleans: `showIcon=true` (or the variant `island=false|true`); expressions in values: `{icon!=none}`,
+    `{showIcon}`, `{!showIcon}`, `{a==b}`, `{a && b}`, `{a || b}`, `{active ? $accent : $muted}`. A value is
+    false when it is empty, `false`, `0`, `no`, `off` or `none`. In a comparison the left side is a parameter
+    and the right side is a literal (or a parameter). Spaces inside `{...}` need no quotes.
+    `{name}` naming no parameter is an error that lists the parameters.
 - `when prop=value [prop2=value2]` blocks after the root list overrides for that combination:
   `layer.prop=value` where `layer` is the name of a layer in the root (`root` is the root itself, and so is
-  its name). Several `when` blocks can apply; later ones win.
+  its name). Several `when` blocks can apply; later ones win. All conditions of one `when` must hold; a
+  condition may list values (`when variant=secondary|ghost`); `when active` means `when active=true` and
+  `when !active` means `when active=false`.
+- A layer address is a chain of layer names (`card.title.color`); an unnamed layer is addressed by its kind,
+  a repeated one by `kind[k]`. When the chain reaches a nested instance, the rest goes to that instance as its
+  own override (`cta.label.color=#FFF` on a layer `cta` that is a `Button`). `layer.text="..."` sets content.
+- Order inside an instance: parameter defaults, then the instance's parameters, then the matching `when`
+  blocks, then `{...}` substitution, then the instance's root props, then its `layer.prop` overrides (these
+  win), then slot children.
+- A variant value that is not in the list, a `when` naming no parameter or no layer, and an instance key that
+  is neither a parameter nor a property are errors with the choices listed.
 - Instance: `Button [nodename] ["first text param"] variant=ghost size=sm w=fill`. Keys that are not
   parameters go to the instance root. `label.color=#000`, `lead.visible=false` override inner layers.
   Children written under an instance replace its `slot` (version 1 rules).
