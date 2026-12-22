@@ -367,7 +367,7 @@ fn emit_scene(_eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Ou
         let maxr = r.w.min(r.h).max(0.0) / 2.0;
         push_nums(out, &e.radius.map(|v| v.max(0.0).min(maxr)));
         let lifted = e.shape.is_some() && e.chart.is_none();
-        let paths = if e.kind == Kind::Icon && crate::icons::lookup(e.icon.as_deref().unwrap_or("")).is_none() {
+        let paths = if e.kind == Kind::Icon && crate::icons::resolve(e.icon.as_deref().unwrap_or("")).is_none() {
             Vec::new()
         } else {
             crate::shapes::node_paths(e, r.w, r.h)

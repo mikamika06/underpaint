@@ -124,6 +124,7 @@ values resolved:
     }
   ],
   "fonts": ["inter@wght=600,opsz=20"],
+  "missing_fonts": [],
   "diags": [{"frame": 3, "line": 12, "error": true, "path": "Home/list/x", "msg": "unknown property `foo`"}]
 }
 ```
@@ -146,7 +147,19 @@ values resolved:
   parameter).
 
 - `m` is the absolute affine transform `[a,b,c,d,e,f]` from the node's local box `(0..w, 0..h)` to page
-  coordinates; `bbox` is the axis-aligned bounds of the transformed box.
+  coordinates; `bbox` is the axis-aligned bounds of the transformed box. `rotate=` turns a node about its centre
+  and its subtree turns with it: `m` is the parent's transform times that rotation, the same transform the PNG
+  renderer uses (`render::node_transforms`).
+- `kind` is the node kind, with the shape named: `ellipse`, `line`, `polygon`, `star`, `path`, and `chart` for
+  every chart kind. A shape node keeps its paint on the node (`fills`, and `strokes` with `cap` and `join`) and
+  its geometry in `shape.paths` (whose `fill` and `stroke` are then null); a `line` has no fills and a centred
+  stroke. Chart and icon nodes have empty `fills` and `strokes`: each path carries its own `fill`, `stroke`,
+  `sw`, `cap`, `join` and `dash`, with the part's opacity already in the colours.
+- `fills` lists every paint (first on top), `strokes` carries `align` (`inside`, `center`, `outside`), `dash`
+  and `sides` (`all` or a comma list such as `top,bottom`); `blend` is the CSS blend mode name.
+- `missing_fonts` lists the font files the tree asked for that this build has not loaded (the browser build
+  embeds Inter only). The tree is drawn with the fallback meanwhile; `wasm.ts` fetches `fonts/<file>`, adds it
+  with `up_font_add` and tells the editor to render again (`Core.fonts.onLoad`).
 - Nodes come in paint order (pre-order). A node with `clip: true` clips the nodes below it in the tree to its
   rounded box.
 - Paints: `{"t":"solid","c":"#RRGGBBAA"}`, `{"t":"linear","angle":180,"stops":[[0,"#..."],[1,"#..."]]}`,
@@ -159,7 +172,9 @@ values resolved:
   `glyph_path(font, gid)` returns the outline as an SVG path for a 1 px em, y down; the editor caches one
   `Path2D` per glyph and scales it.
 - `image`: `{"src":"...","fit":"cover","iw":800,"ih":800}`; the editor loads the bytes from the server
-  (`/api/asset?src=`) or from the core (`lib:` and `art:` sources).
+  (`/api/asset?src=`) or from the core (`lib:` and `art:` sources, `Core.asset(src)`): `art:` is drawn by the
+  core at the node's size at 2x, and a `lib:` photo the build does not embed is fetched from `library/<name>.jpg`
+  next to the editor and registered with `up_library_add`. Until then `image.error` says `not loaded`.
 - Layers inside a component instance have `id` = the instance's id and `sub` = their layer path inside it
   (`"label"`, `"body/title"`). Editing such a layer writes an override on the instance (`label.color=...`).
 - `component` is set on component tiles; `instance` = `{"of":"Button","props":{"variant":"ghost"}}`.
@@ -174,6 +189,8 @@ document handle per open file.
 |---|---|---|
 | `up_font_add(bytes)` | a TTF/OTF file | `{"family":..., "faces":[...]}` |
 | `up_image_add(src, bytes)` | image bytes for a `src` | `{"w":..,"h":..}` |
+| `up_asset(src, w, h, scale)` | an `art:` or `lib:` source | PNG (art at `w`x`h` times `scale`) or the embedded JPEG in the binary buffer; for a library photo this build does not embed, `ok: false` and `"fetch": "<name>.jpg"` |
+| `up_library_add(src, bytes)` | a library photo fetched at run time | `{"w":..,"h":..}`; `lib:` sources then resolve everywhere (tree, PNG, checks) |
 | `up_doc_open(text) -> handle` | `.up` or JSON text | `{"ok":true,"pages":[{"id":1,"name":".."}],"errors":[...]}` |
 | `up_doc_apply(h, ops_json)` | ops, optional `merge` | `{"ok":true,"changed":[ids],"errors":[]}` |
 | `up_doc_undo(h)`, `up_doc_redo(h)` | | `{"ok":true,"can_undo":..,"can_redo":..}` |
@@ -221,10 +238,16 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
 - `up_font_add(ptr, len)`: reads the family and its axes or style; the bytes are kept for the text engine
   (milestone 1 shapes with the bundled Inter only). `up_image_add(src_ptr, src_len, ptr, len)` decodes the
   image once to validate it and keeps the bytes for `src`; layout decodes it once more and caches the result by
-  content hash. `up_version()`: `{"version", "format": 2}`.
+  content hash. `up_version()`: `{"version", "format": 2, "embed_fonts", "embed_library"}`.
 
-TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes)`, `Core`, `Doc`). Build:
-`tools/build-wasm.sh` (writes `editor/public/underpaint.wasm`, not committed). Proof and timings:
+TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes, {fonts, library})`, `Core`,
+`Doc`). Build: `tools/build-wasm.sh`, which is `cargo build --release --target wasm32-unknown-unknown -p
+underpaint-wasm`. The wasm crate depends on the core with `default-features = false`, so only Inter and the
+icons are embedded; other fonts and the library photos load at run time. `editor/build.mjs` copies exactly one
+file, `$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/underpaint_wasm.wasm` (or `UP_WASM`), asks it
+`up_version()` and stops with an error when the file is missing or was built with fonts or photos embedded (a
+workspace build with the CLI turns the core's default features on); it also copies `assets/fonts` to
+`dist/fonts` and `assets/library` to `dist/library`. Proof and timings:
 `node tools/wasm-smoke/run.mjs [--wasm path] [--browser chromium] [--out dir]` (needs `npm install` in
 `editor/` and `oracle/`).
 
@@ -535,6 +558,40 @@ tests/corpus-holdout/*.up`, same machine). Each top-level frame is drawn by the 
 and by `up_render_png` at scale 2 with the same images loaded, and compared pixel by pixel: 32 screens, on
 average 0.082% of pixels differ by more than 10% of the channel range (worst 0.198%, `07-profile`), mean
 absolute difference 0.059%. The differences are anti-aliasing at glyph and image edges.
+
+### Core milestone 2: lean browser core (2026-12-22)
+
+Machine and toolchain as in milestone 1 (Linux build box, Chromium 161.0.8219.4 headless, Rust 1.100.0,
+`lto = "fat"`, `opt-level = 3`, no `wasm-opt`). The wasm depends on the core with `default-features = false`:
+Inter regular (880 KB), the Lucide and Phosphor icon packs (966 KB compressed), the kit and its themes are
+embedded; the other 20 font files (6.0 MB) and the 42 library photos (2.5 MB) load at run time.
+
+| measure | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| wasm size | 5,335,447 B (2,615,862 B gzip -9) | | |
+| of which code / data sections | 3,112,920 B / 2,217,761 B | | |
+| load and instantiate | 52.4 ms | 53.0 ms | 52.3 ms |
+| `open` demo/login.up | 3.6 ms | 3.2 ms | 3.2 ms |
+| login render tree, median of 30 | 0.8 ms | 0.7 ms | 0.7 ms |
+| 12 corpus screens, 689 nodes, 370 KB JSON: render tree median of 20 | 11.0 ms | 10.9 ms | 11.0 ms |
+| same, first call | 124.5 ms | 119.8 ms | 121.7 ms |
+| drag step (`apply` with a merge key + render tree + parse), median of 30 | 11.8 ms | 12.2 ms | 12.0 ms |
+| `png` of the login frame at 2x | 43.6 ms | 43.0 ms | 41.2 ms |
+
+Script: `node tools/wasm-smoke/run.mjs --wasm .box-out/m2.wasm`, all 14 checks pass in each run. For comparison,
+the default features (every font and photo embedded) gave 10,296,801 B before the kit landed. A build with
+`opt-level = "s"` for the wasm crate alone came out larger (5,435,354 B) and slower (render tree 12.2 ms), so
+it was dropped.
+
+**Editor against the core, every kind of node** (`oracle/editor_vs_core.mjs --scale 1`, same box): fixtures
+`tests/render-tree/features.up` (ellipse, polygon, star, path, line, radial and stacked fills, dashed, one-side
+and outside strokes, drop and inner shadows, layer and background blur, rotation, opacity, multiply, spans
+with bold, italic and underline; area, line, bar, donut and spark charts) and `tests/render-tree/kit.up`
+(library photos fetched at run time, procedural art, Lucide and Phosphor icons, an image fill), the 7
+`oracle/cases`, 4 clean corpus screens and the tuning dashboard: 15 screens, on average 0.186% of pixels
+differ by more than 10% (worst 0.853%, `06-fonts`, which loads all eleven families lazily), mean absolute
+difference 0.131%. Before the editor read stroke caps and used the CSS sigma for layer blur, the shapes
+screen differed on 0.28%; before art was drawn at the node's size, the kit screen differed on 8.8%.
 
 ## 13. Core modules and how to add a prop
 

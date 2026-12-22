@@ -486,7 +486,11 @@ pub fn load_image_cached(loader: &Loader, src: &str) -> Result<Rc<ImageData>, St
         Some(rest) => b64_decode(&rest[rest.find(',').ok_or("bad data URI")? + 1..])?,
         None if src.starts_with("lib:") => match crate::library::bytes(src) {
             Some(b) => b.to_vec(),
-            None => loader(src).map_err(|_| format!("no library image `{}`; {}", src, crate::library::hint(src)))?,
+            None => match loader(src) {
+                Ok(b) => b,
+                Err(_) if crate::library::get(src).is_some() => return Err(format!("{}: not loaded; this build fetches library photos at run time", src)),
+                Err(_) => return Err(format!("no library image `{}`; {}", src, crate::library::hint(src))),
+            },
         },
         None => loader(src)?,
     };

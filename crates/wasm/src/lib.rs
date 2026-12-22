@@ -97,7 +97,7 @@ pub extern "C" fn up_bin_len() -> usize {
 
 #[no_mangle]
 pub extern "C" fn up_version() -> i32 {
-    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS}));
+    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS, "embed_library": underpaint_core::library::embedded()}));
     1
 }
 
@@ -132,6 +132,56 @@ pub unsafe extern "C" fn up_font_add(ptr: *const u8, len: usize) -> i32 {
             Err(e) => fail(e),
         },
         Err(e) => fail(e),
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_asset(src_ptr: *const u8, src_len: usize, w: f32, h: f32, scale: f32) -> i32 {
+    let src = text(src_ptr, src_len);
+    if src.starts_with("art:") {
+        let k = if scale > 0.0 { scale.min(4.0) } else { 1.0 };
+        let pw = ((w.max(1.0) * k).ceil() as u32).min(4096);
+        let ph = ((h.max(1.0) * k).ceil() as u32).min(4096);
+        return match underpaint_core::art::render_src(&src, pw, ph, k).and_then(|pm| pm.encode_png().map_err(|e| e.to_string())) {
+            Ok(png) => {
+                let n = png.len();
+                BIN.with(|b| *b.borrow_mut() = png);
+                out_json(&json!({"ok": true, "src": src, "type": "image/png", "bytes": n}));
+                1
+            }
+            Err(e) => fail(format!("{}: {}", src, e)),
+        };
+    }
+    if src.starts_with("lib:") {
+        return match underpaint_core::library::bytes(&src) {
+            Some(b) => {
+                BIN.with(|o| *o.borrow_mut() = b.to_vec());
+                out_json(&json!({"ok": true, "src": src, "type": "image/jpeg", "bytes": b.len()}));
+                1
+            }
+            None => match underpaint_core::library::get(&src) {
+                Some(it) => {
+                    out_json(&json!({"ok": false, "src": src, "fetch": format!("{}.jpg", it.name), "errors": [{"line": 0, "msg": "library image is not embedded in this build; fetch it and pass it to up_library_add"}]}));
+                    0
+                }
+                None => fail(format!("no library image `{}`; {}", src, underpaint_core::library::hint(&src))),
+            },
+        };
+    }
+    fail(format!("{}: only art: and lib: sources come from the core", src))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn up_library_add(name_ptr: *const u8, name_len: usize, ptr: *const u8, len: usize) -> i32 {
+    let name = text(name_ptr, name_len);
+    let data = bytes(ptr, len).to_vec();
+    match underpaint_core::image::decode(&data) {
+        Ok(img) => {
+            underpaint_core::library::register(name.trim_start_matches("lib:").trim_end_matches(".jpg"), data);
+            out_json(&json!({"ok": true, "src": name, "w": img.w, "h": img.h}));
+            1
+        }
+        Err(e) => fail(format!("{}: {}", name, e)),
     }
 }
 

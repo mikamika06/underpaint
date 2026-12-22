@@ -41,8 +41,17 @@ function copyFonts() {
   for (const f of readdirSync(src)) if (/\.(ttf|otf|woff2|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
 }
 
+function copyLibrary() {
+  const src = join(repo, 'assets', 'library');
+  if (!existsSync(src)) return;
+  const out = join(dist, 'library');
+  mkdirSync(out, { recursive: true });
+  for (const f of readdirSync(src)) if (/\.(jpe?g|png|webp|json|txt)$/i.test(f)) cpSync(join(src, f), join(out, f));
+}
+
 async function copyWasm() {
-  const target = process.env.CARGO_TARGET_DIR || join(repo, '..', 'underpaint-wt', 'target');
+  const shared = join(repo, '..', 'underpaint-wt', 'target');
+  const target = process.env.CARGO_TARGET_DIR || (existsSync(shared) ? shared : join(repo, 'target'));
   const src = process.env.UP_WASM || join(target, 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm');
   const how = 'cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm';
   if (!existsSync(src)) {
@@ -54,8 +63,8 @@ async function copyWasm() {
   const x = instance.exports;
   x.up_version();
   const info = JSON.parse(new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.up_out_ptr(), x.up_out_len())));
-  if (info.embed_fonts !== false) {
-    console.error(`${src} was built with every font embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads fonts lazily and needs the lean build\nrebuild it alone with: ${how}`);
+  if (info.embed_fonts !== false || info.embed_library !== false) {
+    console.error(`${src} was built with every font and library photo embedded (${(bytes.length / 1e6).toFixed(1)} MB); the editor loads them lazily and needs the lean build\nrebuild it alone with: ${how}`);
     process.exit(1);
   }
   writeFileSync(join(dist, 'underpaint.wasm'), bytes);
@@ -64,6 +73,7 @@ async function copyWasm() {
 
 copyDemos();
 copyFonts();
+copyLibrary();
 await copyWasm();
 
 const opts = {

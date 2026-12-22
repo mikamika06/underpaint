@@ -117,6 +117,8 @@ interface Exports {
   up_version(): number;
   up_font_add(ptr: number, len: number): number;
   up_image_add(sp: number, sl: number, ptr: number, len: number): number;
+  up_asset(sp: number, sl: number, w: number, h: number, scale: number): number;
+  up_library_add(np: number, nl: number, ptr: number, len: number): number;
   up_doc_open(ptr: number, len: number): number;
   up_doc_close(h: number): number;
   up_doc_apply(h: number, ptr: number, len: number): number;
@@ -232,6 +234,7 @@ export class Doc {
     readonly handle: number,
     pages: PageInfo[],
     private readonly fonts: FontLoader,
+    private readonly sizes: Map<string, { w: number; h: number }>,
   ) {
     this.pages = pages;
   }
@@ -296,6 +299,15 @@ export class Doc {
   renderTree(page: number, mode: string | null = null): RenderTree {
     const tree = JSON.parse(this.renderTreeText(page, mode)) as RenderTree;
     if (tree.missing_fonts?.length) this.fonts.want(tree.missing_fonts);
+    for (const n of tree.nodes) {
+      const srcs: string[] = [];
+      if (n.image?.src.startsWith('art:')) srcs.push(n.image.src);
+      for (const f of n.fills) if (f.t === 'image' && f.src.startsWith('art:')) srcs.push(f.src);
+      for (const src of srcs) {
+        const was = this.sizes.get(src);
+        if (!was || was.w * was.h < n.w * n.h) this.sizes.set(src, { w: n.w, h: n.h });
+      }
+    }
     return tree;
   }
 
@@ -336,11 +348,45 @@ export class Doc {
 export class Core {
   private readonly raw: Raw;
   private readonly glyphs = new Map<string, string>();
+  private readonly assets = new Map<string, Promise<Uint8Array | null>>();
+  private readonly artSizes = new Map<string, { w: number; h: number }>();
   readonly fonts: FontLoader;
 
-  constructor(exports: Exports, fontBase = 'fonts/') {
+  constructor(
+    exports: Exports,
+    fontBase = 'fonts/',
+    private readonly libraryBase = 'library/',
+  ) {
     this.raw = new Raw(exports);
     this.fonts = new FontLoader(fontBase, (bytes) => this.addFont(bytes));
+  }
+
+  asset(src: string, scale = 2): Promise<Uint8Array | null> {
+    if (!src.startsWith('art:') && !src.startsWith('lib:')) return Promise.resolve(null);
+    const size = this.artSizes.get(src) ?? { w: 256, h: 256 };
+    const key = src.startsWith('art:') ? `${src}@${size.w}x${size.h}@${scale}` : src;
+    let job = this.assets.get(key);
+    if (!job) {
+      job = this.fetchAsset(src, size.w, size.h, scale);
+      this.assets.set(key, job);
+    }
+    return job;
+  }
+
+  private async fetchAsset(src: string, w: number, h: number, scale: number): Promise<Uint8Array | null> {
+    const ok = this.raw.with([src], ([p, l]) => this.raw.x.up_asset(p, l, w, h, scale));
+    if (ok) return this.raw.bin();
+    const r = this.raw.json<{ fetch?: string }>();
+    if (!r.fetch) return null;
+    try {
+      const res = await fetch(this.libraryBase + encodeURIComponent(r.fetch));
+      if (!res.ok) return null;
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      const added = this.raw.with([src, bytes], ([np, nl, p, l]) => this.raw.x.up_library_add(np, nl, p, l));
+      return added ? bytes : null;
+    } catch {
+      return null;
+    }
   }
 
   get version(): { version: string; format: number } {
@@ -352,7 +398,7 @@ export class Core {
     const h = this.raw.with([text], ([p, l]) => this.raw.x.up_doc_open(p, l));
     const r = this.raw.json<{ ok: boolean; pages: PageInfo[]; errors: CoreError[] }>();
     if (!h) throw new CoreFailure(r.errors);
-    return new Doc(this.raw, h, r.pages, this.fonts);
+    return new Doc(this.raw, h, r.pages, this.fonts, this.artSizes);
   }
 
   glyphPath(font: string, gid: number): string {
@@ -380,12 +426,11 @@ export class Core {
   }
 }
 
-export async function loadCore(source: string | URL | BufferSource, opts: { fonts?: string } = {}): Promise<Core> {
+export async function loadCore(source: string | URL | BufferSource, opts: { fonts?: string; library?: string } = {}): Promise<Core> {
   let instance: WebAssembly.Instance;
-  let fontBase = opts.fonts;
-  if (fontBase === undefined) {
-    fontBase = typeof source === 'string' || source instanceof URL ? new URL('fonts/', new URL(String(source), globalThis.location?.href ?? 'http://localhost/')).href : 'fonts/';
-  }
+  const near = (dir: string) => (typeof source === 'string' || source instanceof URL ? new URL(dir, new URL(String(source), globalThis.location?.href ?? 'http://localhost/')).href : dir);
+  const fontBase = opts.fonts ?? near('fonts/');
+  const libraryBase = opts.library ?? near('library/');
   if (typeof source === 'string' || source instanceof URL) {
     const res = await fetch(source);
     if (!res.ok) throw new Error(`cannot load the core from ${String(source)}: HTTP ${res.status}`);
@@ -397,5 +442,5 @@ export async function loadCore(source: string | URL | BufferSource, opts: { font
   } else {
     instance = (await WebAssembly.instantiate(source, {})).instance;
   }
-  return new Core(instance.exports as unknown as Exports, fontBase);
+  return new Core(instance.exports as unknown as Exports, fontBase, libraryBase);
 }
