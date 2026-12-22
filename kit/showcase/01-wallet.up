@@ -31,7 +31,7 @@ page "Wallet"
         col more gap=8 align=center
           IconButton icon="layout-grid" label="More" variant=soft size=lg
           text moreLabel "More" style=caption color=$ink
-      row pots w=fill px=16 pt=20 gap=12
+      row pots w=fill px=16 pt=12 gap=12 align=stretch
         col vault grow=1 p=16 gap=12 radius=$radius.card fill=$surface
           row vaultHead w=fill align=center justify=between
             row vaultIcon w=32 h=32 radius=full fill=$accent.soft align=center justify=center
