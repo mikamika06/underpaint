@@ -1,0 +1,208 @@
+tokens
+  slate #36444B
+  block #485860
+  line #445259
+  chalk #F1F3EE
+  dust #CBD3D3
+  open #F3DE93
+  ink #232D32
+  mist #DAE1DE
+  stone #4F5D64
+
+styles
+  display font=Manrope size=88 lh=96 weight=500 tracking=-3.6 color=$chalk
+  lead font=Manrope size=18 lh=28 weight=400 color=$dust
+  ui font=Manrope size=16 lh=24 weight=600 color=$chalk
+  small font=Manrope size=13 lh=20 weight=500 color=$dust
+
+component Person name=Name team=Team photo=lib:portrait-01
+  row root w=184 h=52 gap=12 align=center
+    image face "{photo}" w=40 h=40 radius=full fit=cover alt={name}
+    col who gap=0
+      text name "{name}" style=ui
+      text team "{team}" style=small
+
+component Event title=Title time=9:00
+  col root w=140 h=60 px=12 radius=8 fill=$block justify=center
+    text title "{title}" style=small size=14 weight=600 color=$chalk
+    text time "{time}" style=small
+
+component Focus time="11:00 – 13:00"
+  col root w=284 h=60 px=12 radius=8 stroke=1,#7D8D95 justify=center
+    text title "Focus" style=small size=14 weight=600 color=$chalk
+    text time "{time}" style=small
+
+component Hour label=9:00
+  text root "{label}" style=small tabular=true
+
+component Day label="Mon 11" top=96 len=48 time="11:00 – 12:00" tall=384 inset=12
+  col root w=160 gap=12
+    text label "{label}" style=small size=14 weight=600 color=$ink
+    free body w=fill h={tall} radius=8 fill=$mist
+      col open x=0 y={top} w=100% h={len} radius=8 px={inset} pt=12 fill=$open
+        text time "{time}" style=small size=14 color=$ink
+
+component Slot title=Title time=11:00
+  col root w=124 h=60 px=12 radius=8 justify=center
+    text title "{title}" style=small size=14 weight=600 color=$ink
+    text time "{time}" style=small color=$ink
+
+component Feature title=Title body=Body
+  col root w=fill gap=12
+    text title "{title}" w=fill font=Manrope size=28 lh=36 weight=600 tracking=-0.8 color=$ink
+    text body "{body}" w=fill maxw=480 style=lead color=$stone
+
+component Busy
+  rect root w=56 h=44 radius=6 fill=$block
+
+screen Desktop w=1440 h=hug fill=$slate x=0 y=0
+  free page w=1440 h=900
+    row nav x=48 y=24 w=1344 h=48 align=center justify=between
+      text logo "Slate" style=ui size=24 lh=32 weight=700 tracking=-0.8
+      row links gap=32 align=center
+        text how "How it works" style=ui role=link
+        text pricing "Pricing" style=ui role=link
+        text login "Log in" style=ui role=link
+    text headline "Your team’s day,\nwith room left in it." x=44 y=132 style=display size=96 lh=100 tracking=-4
+    text sub "Slate puts everyone’s calendar on one page. Find the time you share, and leave the rest of the day alone." x=960 y=148 w=400 style=lead
+    row cta x=960 y=268 w=216 h=56 radius=8 fill=$open align=center justify=center role=button
+      text label "Start a team calendar" style=ui color=$ink
+    row sample x=1200 y=268 w=160 h=56 align=center role=link
+      text label "See a sample day" style=ui underline=true
+    free day x=48 y=400 w=1344 h=460
+      text date "Thursday 14 January" x=0 y=0 style=small
+      Hour "9:00" x=192 y=0
+      Hour "10:00" x=336 y=0
+      Hour "11:00" x=480 y=0
+      Hour "12:00" x=624 y=0
+      Hour "13:00" x=768 y=0
+      Hour "14:00" x=912 y=0
+      Hour "15:00" x=1056 y=0
+      Hour "16:00" x=1200 y=0
+      rect l0 x=0 y=32 w=1344 h=1 fill=$line
+      rect l1 x=0 y=116 w=1344 h=1 fill=$line
+      rect l2 x=0 y=200 w=1344 h=1 fill=$line
+      rect l3 x=0 y=284 w=1344 h=1 fill=$line
+      rect l4 x=0 y=368 w=1344 h=1 fill=$line
+      Person "Hana Seo" team=Design photo=lib:portrait-01 x=0 y=48
+      Person "Marco Ferri" team=Engineering photo=lib:portrait-11 x=0 y=132
+      Person "Amina Sheikh" team=Product photo=lib:portrait-12 x=0 y=216
+      Person "Daniel Okafor" team=Research photo=lib:portrait-02 x=0 y=300
+      Person "Aoife Byrne" team=Support photo=lib:portrait-09 x=0 y=384
+      Event "Design crit" time="9:00 – 10:00" x=192 y=44
+      Event "Lunch" time="12:00 – 13:00" x=624 y=44
+      Event "Portfolio review" time="15:30 – 16:30" x=1128 y=44
+      Event "Sprint planning" time="9:30 – 11:00" x=264 y=128 w=212
+      Focus time="11:00 – 13:00" x=480 y=128
+      Event "Pairing" time="13:00 – 14:00" x=768 y=128
+      Event "Sprint planning" time="9:30 – 11:00" x=264 y=212 w=212
+      Event "Roadmap" time="11:00 – 12:00" x=480 y=212
+      Event "Customer call" time="16:00 – 17:00" x=1200 y=212
+      Event "Interviews" time="10:00 – 12:00" x=336 y=296 w=284
+      Event "Write-up" time="13:00 – 14:00" x=768 y=296
+      Event "Inbox" time="9:00 – 10:00" x=192 y=380
+      Event "Lunch" time="12:00 – 13:00" x=624 y=380
+      Event "Handover" time="16:00 – 17:00" x=1200 y=380
+      col open x=912 y=32 w=212 h=420 pad=16 radius=8 fill=$open overlap=ok
+        text title "Everyone is free" style=ui color=$ink
+        text time "14:00 – 15:30" style=small size=14 color=$ink
+  col features w=1440 px=48 pt=120 pb=120 gap=80 fill=$chalk
+    text heading "Slate looks after the gaps." style=display size=64 lh=72 tracking=-2.4 color=$ink
+    row shared w=fill gap=96 align=stretch
+      col copy w=384 gap=32 justify=between
+        Feature "Find time without asking around" body="Pick the people and the length. Slate marks every opening you share this week, and tells you when a day has none." title.text="Find time without\nasking around"
+        row ask gap=12 align=center
+          row faces gap=-8 overlap=ok
+            image a "lib:portrait-01" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt="Hana Seo"
+            image b "lib:portrait-11" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt="Marco Ferri"
+            image c "lib:portrait-12" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt="Amina Sheikh"
+            image d "lib:portrait-02" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt="Daniel Okafor"
+            image e "lib:portrait-09" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt="Aoife Byrne"
+          text length "1 hour or longer" style=ui color=$ink
+      row week w=864 gap=16
+        Day "Mon 11"
+        Day "Tue 12" top=288 len=72 time="15:00 – 16:30"
+        Day "Wed 13" top=0 len=48 time="Nothing shared" open.fill=transparent time.color=$stone
+        Day "Thu 14" top=240 len=72 time="14:00 – 15:30"
+        Day "Fri 15" top=0 len=96 time="9:00 – 11:00"
+    row pair w=fill gap=48
+      col focus w=648 gap=28
+        free plan w=648 h=240 radius=12 fill=$mist
+          text h11 "11:00" x=36 y=24 style=small color=$stone
+          text h12 "12:00" x=180 y=24 style=small color=$stone
+          text h13 "13:00" x=324 y=24 style=small color=$stone
+          text h14 "14:00" x=468 y=24 style=small color=$stone
+          Slot invite "Vendor demo" time="Asked for 11:30" x=108 y=60 stroke=1,$stone dash=4,4 w=140
+          Slot hold "Focus" time="11:00 – 13:00" x=36 y=144 w=284 fill=$chalk stroke=1,$stone
+          Slot pairing "Pairing" time="13:00 – 14:00" x=324 y=144 fill=#C5D0CE w=140
+          Slot moved "Vendor demo" time="14:00 – 15:00" x=468 y=144 fill=$open w=144
+        Feature "Focus time stays put" body="Block out two hours and they hold. A meeting that lands on top is offered the next time everyone has free."
+      col morning w=648 gap=28
+        col note w=648 h=240 pad=36 radius=12 fill=$slate justify=between
+          text when "Thursday, 8:30" style=small
+          text summary "Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00." w=fill font=Manrope size=24 lh=32 weight=500 tracking=-0.4 color=$chalk
+        Feature "One note in the morning" body="Changes wait for a single summary before the day starts, so your phone stays quiet while you work."
+
+screen Phone w=390 h=hug fill=$slate ignore=safe-area,off-grid x=1520 y=0
+  free page w=390 h=844
+    row nav x=20 y=12 w=350 h=48 align=center justify=between
+      text logo "Slate" style=ui size=24 lh=32 weight=700 tracking=-0.8
+      row menu w=44 h=44 align=center justify=end role=button label=Menu
+        icon glyph "menu" size=24 color=$chalk
+    text headline "Your team’s day, with room left in it." x=20 y=80 w=350 style=display size=44 lh=48 tracking=-1.6
+    text sub "Slate puts everyone’s calendar on one page. Find the time you share, and leave the rest of the day alone." x=20 y=192 w=350 style=lead size=16 lh=24
+    row cta x=20 y=284 w=350 h=52 radius=8 fill=$open align=center justify=center role=button
+      text label "Start a team calendar" style=ui color=$ink
+    free day x=20 y=368 w=350 h=456
+      image p1 "lib:portrait-01" x=58 y=0 w=40 h=40 radius=full fit=cover alt="Hana Seo"
+      image p2 "lib:portrait-11" x=118 y=0 w=40 h=40 radius=full fit=cover alt="Marco Ferri"
+      image p3 "lib:portrait-12" x=178 y=0 w=40 h=40 radius=full fit=cover alt="Amina Sheikh"
+      image p4 "lib:portrait-02" x=238 y=0 w=40 h=40 radius=full fit=cover alt="Daniel Okafor"
+      image p5 "lib:portrait-09" x=298 y=0 w=40 h=40 radius=full fit=cover alt="Aoife Byrne"
+      Hour "9:00" x=0 y=56
+      Hour "11:00" x=0 y=152
+      Hour "13:00" x=0 y=248
+      Hour "14:00" x=0 y=296
+      Hour "16:00" x=0 y=392
+      Busy x=50 y=56
+      Busy x=50 y=200
+      Busy x=50 y=368
+      Busy x=110 y=80 h=68
+      rect focus x=110 y=152 w=56 h=92 radius=6 stroke=1,#7D8D95
+      Busy x=110 y=248
+      Busy x=170 y=80 h=68
+      Busy x=170 y=152
+      Busy x=170 y=392
+      Busy x=230 y=104 h=92
+      Busy x=230 y=248
+      Busy x=290 y=56
+      Busy x=290 y=200
+      Busy x=290 y=392
+      col open x=50 y=296 w=296 h=68 px=16 radius=6 fill=$open justify=center
+        text title "Everyone is free" style=ui color=$ink
+        text time "14:00 – 15:30" style=small size=14 color=$ink
+  col features w=390 px=20 pt=72 pb=72 gap=56 fill=$chalk
+    text heading "Slate looks\nafter the gaps." w=fill style=display size=40 lh=44 tracking=-1.4 color=$ink
+    col shared w=fill gap=24
+      Feature "Find time without asking around" body="Pick the people and the length. Slate marks every opening you share this week, and tells you when a day has none." title.size=24 title.lh=32 body.size=16 body.lh=24
+      row week w=fill gap=10
+        Day "Mon" w=62 tall=256 inset=8 top=64 len=44 time=11:00
+        Day "Tue" w=62 tall=256 inset=8 top=192 len=48 time=15:00
+        Day "Wed" w=62 tall=256 inset=8 top=0 len=44 time=None open.fill=transparent time.color=$stone
+        Day "Thu" w=62 tall=256 inset=8 top=160 len=48 time=14:00
+        Day "Fri" w=62 tall=256 inset=8 top=0 len=64 time=9:00
+    col focus w=fill gap=24
+      Feature "Focus time stays put" body="Block out two hours and they hold. A meeting that lands on top is offered the next time everyone has free." title.size=24 title.lh=32 body.size=16 body.lh=24
+      free plan w=350 h=264 radius=12 fill=$mist
+        text h11 "11:00" x=16 y=20 style=small color=$stone
+        text h13 "13:00" x=16 y=132 style=small color=$stone
+        text h14 "14:00" x=16 y=188 style=small color=$stone
+        Slot hold "Focus" time="11:00 – 13:00" x=68 y=20 w=128 h=108 fill=$chalk stroke=1,$stone
+        Slot invite "Vendor demo" time="Asked for 11:30" x=204 y=48 w=130 h=52 stroke=1,$stone dash=4,4
+        Slot pairing "Pairing" time="13:00 – 14:00" x=68 y=132 w=128 h=52 fill=#C5D0CE
+        Slot moved "Vendor demo" time="14:00 – 15:00" x=68 y=188 w=128 h=52 fill=$open
+    col morning w=fill gap=24
+      Feature "One note in the morning" body="Changes wait for a single summary before the day starts, so your phone stays quiet while you work." title.size=24 title.lh=32 body.size=16 body.lh=24
+      col note w=fill pad=24 gap=24 radius=12 fill=$slate
+        text when "Thursday, 8:30" style=small
+        text summary "Morning, Marco. Sprint planning is at 9:30 and pairing at 13:00. Your focus time is clear, and the vendor demo moved to 14:00." w=fill font=Manrope size=18 lh=28 weight=500 color=$chalk

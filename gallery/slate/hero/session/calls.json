@@ -1,0 +1,83 @@
+[
+  {
+    "id": "toolu_01VjvT8gEbTFRSVfswF2Lzu5",
+    "name": "mcp__underpaint__guide",
+    "input": "{}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 12562,
+    "result_head": "# underpaint screen format (for agents)\n\nWrite a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).\nFix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.\nRender it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.\n\n## File shape\n\n```\ntokens                                  // optional: name value, used as $name\n  bg #F7F7F8\n  ink #0B0B0F\n  muted #5D5D66\n  accent #2457D6\n  title 28/34/700                       // type style: si"
+  },
+  {
+    "id": "toolu_01VTLCaBybohJTULijZ5prfy",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"taste\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5962,
+    "result_head": "# Taste: the rules the showcase was judged by\n\nA screen passes `check` when nothing overflows and every label can be read. That makes it correct, not good.\nThese rules are what separates the showcase screens (`kit/showcase/*.up`) from a bland first draft. Read them\nbefore you write, and walk the checklist at the end before you call a screen done.\n\n## Start from a reference, not from a blank file\n\nPick the product your screen should feel like and name it in your head: Revolut or Monzo for money, Apple Music\nor Spotify for players, Airbnb for listings, Linear or Vercel for developer tools, Strip"
+  },
+  {
+    "id": "toolu_011SHZyoVBkDMbW74LH75znH",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"reference\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 19966,
+    "result_head": "# The `.up` format, version 2 (contract)\n\nThis is the reference every part of Underpaint builds against: the parser and printer, the editor, the\nexporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the\n`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by\n`underpaint guide`) is a shorter teaching version of this file.\n\nA document is a text file. Indentation is two spaces. `//` starts a comment. A line is\n\n```\nkind [name] [\"content\"] key=value key=\"value with spaces\" ...\n```\n\nValues never contain sp"
+  },
+  {
+    "id": "toolu_01KdEiC6mJUbBz2soo9S5ahM",
+    "name": "mcp__underpaint__images",
+    "input": "{\"query\": \"portrait\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 1885,
+    "result_head": "lib:portrait-01  639x800  Woman in her late twenties with a short black bob and a cream knit sweater  (woman, young, asian, korean, bob, sweater, warm, beige, calm, avatar)\nlib:portrait-02  639x800  Man in his thirties with a short beard and an olive overshirt in front of green leaves  (man, black, african, beard, green, outdoor, avatar)\nlib:portrait-03  639x800  Woman in her sixties with silver hair and a white linen shirt by the sea  (woman, older, senior, grey, silver, hair, sea, coast, avatar)\nlib:portrait-04  639x800  Young man with curly black hair and a denim jacket in golden light  (ma"
+  },
+  {
+    "id": "toolu_01QfMGCyigg3ndE4jNpGBonz",
+    "name": "mcp__underpaint__write",
+    "input": "{\"path\": \"slate.up\", \"text\": \"tokens\\n  slate #36444B\\n  block #506069\\n  line #4B5A62\\n  chalk #F1F3EE\\n  dust #C3CCCD\\n  open #F3DE93\\n  ink #232D32\\n\\nstyles\\n  display font=\\\"Manrope\\\" size=88 lh=96 weight=500 tracking=-3.6 color=$chalk\\n  lead font=\\\"Manrope\\\" size=18 lh=28 weight=400 color=$dust\\n  ui font=\\\"Manrope\\\" size=16 lh=24 weight=600 color=$chalk\\n  small font=\\\"Manrope\\\" size=13 lh=20 weight=500 color=$dust\\n\\ncomponent Person name=\\\"Name\\\" team=\\\"Team\\\" photo=\\\"lib:portrait-01\\\"\\n  row root w=184 h=48 gap=12 align=center\\n    image face \\\"{photo}\\\" w=40 h=40 radius=full fit=cover alt=\\\"{name}\\\"\\n    col who gap=0\\n      text name \\\"{name}\\\" style=ui\\n      text team \\\"{team}\\\" style=small\\n\\ncomponent Event title=\\\"Title\\\" time=\\\"9:00\\\"\\n  col root w=140 h=56 px=12 radius=8 fill=$block justify=center\\n    text title \\\"{title}\\\" style=small size=14 weight=600 color=$chalk\\n    text time \\\"{time}\\\" style=small\\n\\ncomponent Focus time=\\\"11:00 – 13:00\\\"\\n  col root w=284 h=56 px=12 radius=8 stroke=1,#7D8D95 justify=center\\n    text title \\\"Focus\\\" style=small size=14 weight=600 color=$chalk\\n    text time \\\"{time}\\\" style=small\\n\\ncomponent Hour label=\\\"9:00\\\"\\n  text root \\\"{label}\\\" style=small tabular=true\\n\\ncomponent Busy\\n  rect root w=56 h=44 radius=6 fill=$block\\n\\nscreen Desktop w=1440 h=900 fill=$slate\\n  free page w=1440 h=900\\n    row nav x=48 y=24 w=1344 h=48 align=center justify=between\\n      text logo \\\"Slate\\\" style=ui size=24 lh=32 weight=700 tracking=-0.8\\n      row links gap=32 align=center\\n        text how \\\"How it works\\\" style=ui role=link\\n        text pricing \\\"Pricing\\\" style=ui role=link\\n        text login \\\"Log in\\\" style=ui role=link\\n    text headline \\\"Your team’s day,\\\\nwith room left in it.\\\" x=44 y=136 style=display\\n    text sub \\\"Slate puts everyone’s calendar on one page. Find the time you share, and leave the rest of the day alone.\\\" x=960 y=148 w=400 style=lead\\n    row cta x=960 y=268 w=216 h=56 radius=8 fill=$o... (6398 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 7696,
+    "result_head": "Wrote slate.up (128 lines, 2 screens).\nDesktop 1440x900: 13 errors, 26 warnings\n  D1 error contrast at Desktop/page/day/Event[1]/time (line 26): \"9:00 – 10:00\" has contrast 3.9:1 where 4.5:1 is needed (text #C3CCCD on #506069) Fix: color=#D3D9DA gives 4.6:1\n  D2 error contrast at Desktop/page/day/Event[2]/time (line 26): \"12:00 – 13:00\" has contrast 3.9:1 where 4.5:1 is needed (text #C3CCCD on #506069) Fix: color=#D3D9DA gives 4.6:1\n  D3 error contrast at Desktop/page/day/Event[3]/time (line 26): \"15:30 – 16:30\" has contrast 3.9:1 where 4.5:1 is needed (text #C3CCCD on #506069) Fix: color=#D3D"
+  },
+  {
+    "id": "toolu_015qHxGXh75BaNuGj72yAp6V",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"slate.up\", \"ops\": [{\"op\": \"token\", \"name\": \"block\", \"value\": \"#485860\"}, {\"op\": \"token\", \"name\": \"dust\", \"value\": \"#CBD3D3\"}, {\"op\": \"token\", \"name\": \"line\", \"value\": \"#445259\"}, {\"op\": \"replace\", \"find\": \"row root w=184 h=48\", \"with\": \"row root w=184 h=52\"}, {\"op\": \"replace\", \"find\": \"col root w=140 h=56\", \"with\": \"col root w=140 h=60\"}, {\"op\": \"replace\", \"find\": \"col root w=284 h=56\", \"with\": \"col root w=284 h=60\"}, {\"op\": \"replace\", \"find\": \"x=44 y=136 style=display\", \"with\": \"x=44 y=132 style=display size=96 lh=100 tracking=-4\"}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Person[1]\", \"props\": {\"y\": 48}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Person[2]\", \"props\": {\"y\": 132}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Person[3]\", \"props\": {\"y\": 216}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Person[4]\", \"props\": {\"y\": 300}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Person[5]\", \"props\": {\"y\": 384}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[1]\", \"props\": {\"y\": 44}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[2]\", \"props\": {\"y\": 44}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[3]\", \"props\": {\"y\": 44}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[4]\", \"props\": {\"y\": 128}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Focus\", \"props\": {\"y\": 128}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[5]\", \"props\": {\"y\": 128}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[6]\", \"props\": {\"y\": 212}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[7]\", \"props\": {\"y\": 212}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[8]\", \"props\": {\"y\": 212}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[9]\", \"props\": {\"y\": 296}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[10]\", \"props\": {\"y\": 296}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[11]\", \"props\": {\"y\": 380}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[12]\", \"props\": {\"y\": 380}}, {\"op\": \"set\", \"path\": \"Desktop/page/day/Event[13]\", \"props\": {\"y\": 380}}, {\"op\": \"set\", \"path\": \"Phone\", \"props\": {\"h\": 844, \"ignore\": ... (2351 chars)",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 6093,
+    "result_head": "Patched slate.up:\n  token: no change\n  token: no change\n  token: no change\n  replaced \"row root w=184 h=48\"\n  replaced \"col root w=140 h=56\"\n  replaced \"col root w=284 h=56\"\n  replaced \"x=44 y=136 style=display\"\n  set: changed Desktop/page/day/Person[1]\n  set: changed Desktop/page/day/Person[2]\n  set: changed Desktop/page/day/Person[3]\n  set: changed Desktop/page/day/Person[4]\n  set: changed Desktop/page/day/Person[5]\n  set: changed Desktop/page/day/Event[1]\n  set: changed Desktop/page/day/Event[2]\n  set: changed Desktop/page/day/Event[3]\n  set: changed Desktop/page/day/Event[4]\n  set: changed"
+  },
+  {
+    "id": "toolu_01DTbgYcbNkeYpxRTUQgzPPc",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"overlay\": false, \"out\": \"slate-desktop.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 1915,
+    "result_head": "Desktop 1440x900: 0 errors, 7 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 63): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 56): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 64): gap between Person[1] and l1 is 16 px; the other gaps here are 1"
+  },
+  {
+    "id": "toolu_01KgVUWyXN8TJtUGLCGU5Y4A",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"overlay\": false, \"out\": \"slate-phone.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 697,
+    "result_head": "Phone 390x844: 0 errors, 1 warning\n  D1 warning spacing at Phone/page/sub (line 98): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\nWrote the clean image (780x1688 px, no defect boxes) to slate-phone.png.\nImage: screen Phone at 1.85x (722x1562 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-slate-wor"
+  },
+  {
+    "id": "toolu_0192N3XV1P9t7oXeWBEvXHrE",
+    "name": "mcp__underpaint__canvas",
+    "input": "{\"path\": \"slate.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 201,
+    "result_head": "Started the editor: http://127.0.0.1:62894/?file=slate.up\nOpen this URL in a browser to see and edit the file live. The server runs in the background and stops by itself after 2 hours without visitors."
+  }
+]

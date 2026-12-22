@@ -1,0 +1,65 @@
+[
+  {
+    "id": "toolu_01PRUXuQHBWURFFF5yjFbsDK",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"slate.up\", \"ops\": [{\"op\": \"token\", \"name\": \"mist\", \"value\": \"#DAE1DE\"}, {\"op\": \"token\", \"name\": \"stone\", \"value\": \"#4F5D64\"}, {\"op\": \"replace\", \"find\": \"component Busy\", \"with\": \"component Day label=\\\"Mon 11\\\" top=96 len=48 time=\\\"11:00 – 12:00\\\" tall=384 inset=12\\n  col root w=160 gap=12\\n    text label \\\"{label}\\\" style=small size=14 weight=600 color=$ink\\n    free body w=fill h={tall} radius=8 fill=$mist\\n      col open x=0 y={top} w=100% h={len} radius=8 px={inset} pt=12 fill=$open\\n        text time \\\"{time}\\\" style=small size=14 color=$ink\\n\\ncomponent Slot title=\\\"Title\\\" time=\\\"11:00\\\"\\n  col root w=124 h=60 px=12 radius=8 justify=center\\n    text title \\\"{title}\\\" style=small size=14 weight=600 color=$ink\\n    text time \\\"{time}\\\" style=small color=$ink\\n\\ncomponent Feature title=\\\"Title\\\" body=\\\"Body\\\"\\n  col root w=fill gap=12\\n    text title \\\"{title}\\\" w=fill font=\\\"Manrope\\\" size=28 lh=36 weight=600 tracking=-0.8 color=$ink\\n    text body \\\"{body}\\\" w=fill maxw=480 style=lead color=$stone\\n\\ncomponent Busy\"}, {\"op\": \"set\", \"path\": \"Desktop\", \"props\": {\"h\": \"hug\"}}, {\"op\": \"set\", \"path\": \"Phone\", \"props\": {\"h\": \"hug\"}}, {\"op\": \"insert\", \"parent\": \"Desktop\", \"source\": \"col features w=1440 px=48 pt=120 pb=120 gap=80 fill=$chalk\\n  text heading \\\"Slate looks after the gaps.\\\" style=display size=64 lh=72 tracking=-2.4 color=$ink\\n  row shared w=fill gap=96 align=end\\n    col copy w=384 gap=32\\n      Feature \\\"Find time without asking around\\\" body=\\\"Pick the people and the length. Slate marks every opening you share this week, and tells you when a day has none.\\\"\\n      row ask gap=12 align=center\\n        row faces gap=-8 overlap=ok\\n          image a \\\"lib:portrait-01\\\" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt=\\\"Hana Seo\\\"\\n          image b \\\"lib:portrait-11\\\" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cover alt=\\\"Marco Ferri\\\"\\n          image c \\\"lib:portrait-12\\\" w=40 h=40 radius=full stroke=2,$chalk,outside fit=cov... (6347 chars)",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 2950,
+    "result_head": "Patched slate.up:\n  token: no change\n  token: no change\n  replaced \"component Busy\"\n  set: changed Desktop\n  set: changed Phone\n  insert: changed Desktop; added Desktop/features\n  insert: changed Phone; added Phone/features\nDesktop 1440x2160: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 82): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 75): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps h"
+  },
+  {
+    "id": "toolu_01PHMXzBdNXAVgTyGAdK5ygS",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2096,
+    "result_head": "Desktop 1440x2160: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 82): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 75): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 83): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_018tC3sqB6t6xDZ1w1WMHtJ9",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"node\": \"Phone/features\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 831,
+    "result_head": "Phone 390x2420: 0 errors, 2 warnings\n  D1 warning spacing at Phone/page/sub (line 153): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\n  D2 warning hierarchy at Phone/page/day/open/time (line 183): 7 font sizes on one screen (13, 14, 16, 18, 24, 40, 44); a clear type scale uses at most 6 Fix: merge 14 into 13, 18 into 16\nImage: Phone/features at 0.96x, box x=0 y=844 w=390 h=1576.\n"
+  },
+  {
+    "id": "toolu_01Deu8brR9K7R555ZKrUfAMF",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"slate.up\", \"ops\": [{\"op\": \"set\", \"path\": \"Desktop/features/shared\", \"props\": {\"align\": \"stretch\"}}, {\"op\": \"set\", \"path\": \"Desktop/features/shared/copy\", \"props\": {\"justify\": \"between\"}}, {\"op\": \"text\", \"path\": \"Desktop/features/shared/copy/Feature/title\", \"value\": \"Find time without\\nasking around\"}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/h12\", \"props\": {\"x\": 180}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/h13\", \"props\": {\"x\": 324}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/h14\", \"props\": {\"x\": 468}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/invite\", \"props\": {\"x\": 108, \"w\": 140}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/hold\", \"props\": {\"w\": 284}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/pairing\", \"props\": {\"x\": 324, \"w\": 140}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/focus/plan/moved\", \"props\": {\"x\": 468, \"w\": 144}}, {\"op\": \"set\", \"path\": \"Desktop/features/pair/morning/note/summary\", \"props\": {\"size\": 24}}, {\"op\": \"text\", \"path\": \"Phone/features/heading\", \"value\": \"Slate looks\\nafter the gaps.\"}], \"render\": false}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 2911,
+    "result_head": "Patched slate.up:\n  set: changed Desktop/features/shared\n  set: changed Desktop/features/shared/copy\n  text: changed Desktop/features/shared/copy/Feature\n  set: changed Desktop/features/pair/focus/plan/h12\n  set: changed Desktop/features/pair/focus/plan/h13\n  set: changed Desktop/features/pair/focus/plan/h14\n  set: changed Desktop/features/pair/focus/plan/invite\n  set: changed Desktop/features/pair/focus/plan/hold\n  set: changed Desktop/features/pair/focus/plan/pairing\n  set: changed Desktop/features/pair/focus/plan/moved\n  set: changed Desktop/features/pair/morning/note/summary\n  text: change"
+  },
+  {
+    "id": "toolu_01QvitHDA1CwcSVfg3oy6TZc",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"node\": \"Desktop/features\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2040,
+    "result_head": "Desktop 1440x2160: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 82): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 75): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 83): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_01KdP6kcAkzgy4Q1cGMyH2cH",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Desktop\", \"overlay\": false, \"out\": \"slate-desktop.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 2159,
+    "result_head": "Desktop 1440x2160: 0 errors, 8 warnings\n  D1 warning spacing at Desktop/page/day/l0 (line 82): gap between \"Thursday 14 January\" and l0 is 12 px; the other gaps here are 15 px Fix: move l0 by 3 px, or replace the absolute positions with a col/row and gap=15\n  D2 warning spacing at Desktop/page/day/Hour[2] (line 75): gap between \"9:00\" and \"10:00\" is 116 px; the other gaps here are 108 px Fix: move \"10:00\" by -8.1 px, or replace the absolute positions with a col/row and gap=108\n  D3 warning spacing at Desktop/page/day/l1 (line 83): gap between Person[1] and l1 is 16 px; the other gaps here are "
+  },
+  {
+    "id": "toolu_01TuEHTk7zReHUpfKMyzNKY5",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"slate.up\", \"screen\": \"Phone\", \"overlay\": false, \"out\": \"slate-phone.png\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 948,
+    "result_head": "Phone 390x2420: 0 errors, 2 warnings\n  D1 warning spacing at Phone/page/sub (line 153): gap between \"Your team’s day, with room left in it.\" and \"Slate puts everyone’s calendar on one pa…\" is 16 px; the other gaps here are 20 px Fix: move \"Slate puts everyone’s calendar on one pa…\" by 4 px, or replace the absolute positions with a col/row and gap=20\n  D2 warning hierarchy at Phone/page/day/open/time (line 183): 7 font sizes on one screen (13, 14, 16, 18, 24, 40, 44); a clear type scale uses at most 6 Fix: merge 14 into 13, 18 into 16\nWrote the clean image (780x4840 px, no defect boxes) to slat"
+  }
+]

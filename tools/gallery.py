@@ -54,7 +54,7 @@ def collect(binary, gallery):
             meta = json.loads((sess / "session.json").read_text())
             doc = doc_of(sess)
             names = screens_of(binary, doc) if doc else []
-            new = [n for n in names if n not in prev] or names[-1:]
+            new = [n for n in names if n not in prev] or names[:1]
             prev = names
             st = meta.get("stats", {})
             res = st.get("result", {})
@@ -64,6 +64,7 @@ def collect(binary, gallery):
                 "session": sess,
                 "doc": doc,
                 "frame": new[0] if new else None,
+                "others": [n for n in names if new and n != new[0] and (n in new or not [m for m in names if m not in prev])],
                 "prompt": meta.get("prompt", ""),
                 "follow_up": meta.get("follow_up", False),
                 "wall_s": meta.get("wall_s"),
@@ -102,6 +103,12 @@ def images(it):
     src = session_render(it)
     if src:
         it["image"] = webp(src, it["dir"] / "screen.webp", 786)
+    stem = it["doc"].stem if it["doc"] else ""
+    it["other_images"] = []
+    for o in it.get("others", []):
+        src = it["session"] / "renders" / f"{stem}-{o}.png"
+        if src.exists():
+            it["other_images"].append((o, webp(src, it["dir"] / f"screen-{o}.webp", 786)))
     edit = it["dir"] / "edit"
     for name in ("before", "after", "editor"):
         p = edit / f"{name}.png"
@@ -211,6 +218,8 @@ def page(gallery, data, notes):
             sess = rel(it["session"], gallery)
             d = it["dir"]
             links = [f'<a href="editor/index.html?doc={esc(p["key"])}">open in editor</a>', f'<a href="{esc(sess)}/transcript.md">transcript</a>']
+            for o, im in it.get("other_images", []):
+                links.append(f'<a href="{esc(rel(im, gallery))}">{esc(o)} frame</a>')
             if (d / "export" / "react" / "index.html").exists():
                 links.append(f'<a href="{esc(rel(d / "export" / "react" / "index.html", gallery))}">run the code (React)</a>')
             if (d / "export" / "html" / "index.html").exists():

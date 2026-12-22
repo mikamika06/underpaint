@@ -132,5 +132,31 @@
     "cost_usd": 0.94,
     "edit": "",
     "export_diff": null
+  },
+  {
+    "product": "slate",
+    "screen": "hero",
+    "frame": "Desktop",
+    "wall_s": 86.9,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.59,
+    "edit": "",
+    "export_diff": null
+  },
+  {
+    "product": "slate",
+    "screen": "features",
+    "frame": "Desktop",
+    "wall_s": 66.6,
+    "turns": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.94,
+    "edit": "",
+    "export_diff": null
   }
 ]
