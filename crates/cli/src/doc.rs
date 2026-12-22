@@ -349,6 +349,21 @@ pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<St
     Ok((text, log))
 }
 
+pub fn apply_ops_checked(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path, file: &str) -> Result<(String, Vec<String>), String> {
+    let (out, log) = apply_ops(src, ops)?;
+    if parse_all(eng, src, base).is_ok() {
+        if let Err(errs) = parse_all(eng, &out, base) {
+            let mut m = format!("the edits would leave {} unparseable ({} error{}):", file, errs.len(), if errs.len() == 1 { "" } else { "s" });
+            for e in errs.iter().take(8) {
+                m.push('\n');
+                m.push_str(&e.show(file, Some(&out)));
+            }
+            return Err(m);
+        }
+    }
+    Ok((out, log))
+}
+
 fn short(s: &str) -> String {
     let one: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
     if one.chars().count() > 60 {

@@ -313,7 +313,8 @@ fn cmd_patch(a: &Args) {
         o @ serde_json::Value::Object(_) => vec![o],
         _ => die("ops must be a JSON object or array", 2),
     };
-    let (out, log) = doc::apply_ops(&src, &ops).unwrap_or_else(|e| die(&e, 2));
+    let eng = Engine::new();
+    let (out, log) = doc::apply_ops_checked(&eng, &src, &ops, &doc::base_of(&file), &file).unwrap_or_else(|e| die(&format!("nothing was changed: {}", e), 2));
     if a.has("--dry-run") {
         print!("{}", out);
         return;

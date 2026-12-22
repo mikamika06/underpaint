@@ -430,7 +430,7 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
     let base = doc::base_of(&file);
     let before_loaded = doc::parse_all(eng, &src, &base).ok();
     let before: Option<Vec<Scene>> = before_loaded.as_ref().map(|l| doc::scenes(eng, l, None));
-    let (out_text, log) = match doc::apply_ops(&src, &ops) {
+    let (out_text, log) = match doc::apply_ops_checked(eng, &src, &ops, &base, &file) {
         Ok(r) => r,
         Err(e) => return Out::fail(format!("Nothing was changed. {}", e)),
     };

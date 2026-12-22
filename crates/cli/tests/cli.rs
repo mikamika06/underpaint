@@ -510,4 +510,9 @@ fn pages_pick_their_own_screens_and_patch_uses_core_ops() {
     assert!(text.contains("text heading \"Three\""), "{}", text);
     assert!(text.contains("\"Uno\""), "{}", text);
     assert!(text.contains("page \"Desktop\""), "{}", text);
+    std::fs::write(&ops, r#"[{"op":"replace","find":"text heading","with":"Card 1 heading"}]"#).unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("nothing was changed"), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), text);
 }
