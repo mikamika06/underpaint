@@ -327,6 +327,29 @@ gallery was judged by.
 Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
 records each method and result as they are made.
 
+### Core milestone 1 (2026-12-22)
+
+Machine: the Linux build box (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
+release wasm built with `cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm` (Rust
+1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs, results in
+`.box-out/smoke{1,2,3}/result.json`.
+
+| measure | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| wasm size | 3,650,604 B (1,424,025 B gzip -9) | | |
+| load and instantiate | 96.6 ms | 51.4 ms | 92.5 ms |
+| `open` demo/login.up | 5.1 ms | 3.6 ms | 4.3 ms |
+| login render tree, 24 nodes, median of 30 | 1.0 ms | 1.0 ms | 0.9 ms |
+| 12 corpus screens in one page, 689 nodes, 370 KB JSON: render tree median of 20 | 14.0 ms | 12.2 ms | 16.4 ms |
+| same, first call (cold caches, 13 images decoded) | 188.8 ms | 200.0 ms | 304.2 ms |
+| `JSON.parse` of that tree, median | 1.3 ms | 1.4 ms | 1.7 ms |
+| drag step on that page: `apply` with a merge key + render tree + parse, median of 30 | 15.2 ms | 13.0 ms | 16.8 ms |
+| `png` of the login frame at 2x | 99.0 ms | 85.3 ms | 108.4 ms |
+
+Native, same box, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
+screen page takes 10.1 ms median (resolve 2.2 ms, layout 4.5 ms, the rest JSON output). Before decoded images
+were cached it took 93.6 ms, 88 ms of it decoding the same JPEGs on every call.
+
 ## 13. Core modules and how to add a prop
 
 - `ast.rs`: the Doc (AST v2), the parser (`parse`, `parse_nodes`), the canonical printer (`print_doc`,
