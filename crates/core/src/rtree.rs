@@ -1,6 +1,6 @@
 use crate::ast::{Doc, Node};
 use crate::image::Loader;
-use crate::layout::{build_scene, line_x, LayoutCtx, Scene};
+use crate::layout::{build_scene, LayoutCtx, Scene};
 use crate::model::{self, Dir, Fit, Kind};
 use crate::value::{parse_color, Color, Paint};
 use crate::Engine;
@@ -56,11 +56,7 @@ pub fn parse_font_key(key: &str) -> Option<(String, f32, f32)> {
 }
 
 pub fn glyph_path(eng: &Engine, key: &str, gid: u16) -> Option<String> {
-    let (_, wght, opsz) = parse_font_key(key)?;
-    let path = eng.text.glyph_path(gid, wght, opsz)?;
-    let k = 1.0 / eng.text.upem;
-    let p = path.transform(Transform::from_row(k, 0.0, 0.0, -k, 0.0, 0.0))?;
-    Some(path_d(&p, 10000.0))
+    eng.text.fonts.glyph_path_svg(key, gid)
 }
 
 fn path_d(p: &tiny_skia::Path, q: f32) -> String {
@@ -234,7 +230,7 @@ struct Out {
     fonts: Vec<String>,
 }
 
-fn emit_scene(eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Out) {
+fn emit_scene(_eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Out) {
     let sc = &fs.scene;
     let n = sc.nodes.len();
     let mut end = vec![0usize; n];
@@ -352,58 +348,49 @@ fn emit_scene(eng: &Engine, doc: &Doc, fs: &FrameScene, base: usize, o: &mut Out
         out.push_str(",\"text\":");
         match (&sn.text, e.kind) {
             (Some(tl), Kind::Text) => {
-                let key = font_key("inter", tl.wght, tl.opsz);
-                if !o.fonts.contains(&key) {
-                    o.fonts.push(key.clone());
-                }
-                out.push_str("{\"runs\":[{\"font\":");
-                push_str(out, &key);
-                out.push_str(",\"size\":");
-                push_num(out, tl.font_size);
-                out.push_str(",\"c\":");
-                push_color(out, e.color);
-                out.push_str(",\"glyphs\":[");
-                let mut first = true;
-                let mut deco: Vec<[f32; 4]> = Vec::new();
-                for (li, line) in tl.lines.iter().enumerate() {
-                    let x0 = line_x(r, line.width, e.text_align) - r.x;
-                    let base_y = li as f32 * tl.line_height + tl.baseline;
-                    for g in &line.glyphs {
-                        if !first {
+                let placed = tl.place(crate::layout::Rect::new(0.0, 0.0, r.w, r.h), e.text_align);
+                out.push_str("{\"runs\":[");
+                for (ri, run) in placed.runs.iter().enumerate() {
+                    if !o.fonts.contains(&run.key) {
+                        o.fonts.push(run.key.clone());
+                    }
+                    if ri > 0 {
+                        out.push(',');
+                    }
+                    out.push_str("{\"font\":");
+                    push_str(out, &run.key);
+                    out.push_str(",\"size\":");
+                    push_num(out, run.size);
+                    out.push_str(",\"c\":");
+                    push_color(out, run.color);
+                    out.push_str(",\"glyphs\":[");
+                    for (gi, &(gid, x, y)) in run.glyphs.iter().enumerate() {
+                        if gi > 0 {
                             out.push(',');
                         }
-                        first = false;
-                        let _ = write!(out, "[{},", g.gid);
-                        push_num(out, x0 + g.x);
+                        let _ = write!(out, "[{},", gid);
+                        push_num(out, x);
                         out.push(',');
-                        push_num(out, base_y - g.dy);
+                        push_num(out, y);
                         out.push(']');
                     }
-                    if (e.underline || e.strike) && line.width > 0.0 {
-                        let (upos, th) = eng.text.underline(tl.font_size);
-                        if e.underline {
-                            deco.push([x0, base_y + upos - th / 2.0, line.width, th]);
-                        }
-                        if e.strike {
-                            deco.push([x0, base_y - eng.text.x_height(tl.font_size) / 2.0 - th / 2.0, line.width, th]);
-                        }
-                    }
+                    out.push_str("]}");
                 }
-                out.push_str("]}],\"deco\":[");
-                for (k, d) in deco.iter().enumerate() {
+                out.push_str("],\"deco\":[");
+                for (k, d) in placed.deco.iter().enumerate() {
                     if k > 0 {
                         out.push(',');
                     }
                     out.push_str("{\"x\":");
-                    push_num(out, d[0]);
+                    push_num(out, d.x);
                     out.push_str(",\"y\":");
-                    push_num(out, d[1]);
+                    push_num(out, d.y);
                     out.push_str(",\"w\":");
-                    push_num(out, d[2]);
+                    push_num(out, d.w);
                     out.push_str(",\"h\":");
-                    push_num(out, d[3]);
+                    push_num(out, d.h);
                     out.push_str(",\"c\":");
-                    push_color(out, e.color);
+                    push_color(out, d.color);
                     out.push('}');
                 }
                 out.push_str("]}");
@@ -552,6 +539,7 @@ mod tests {
         let run = &title["text"]["runs"][0];
         assert_eq!(run["font"], "inter@wght=700,opsz=28");
         assert_eq!(run["glyphs"].as_array().unwrap().len(), "Welcome back".chars().count());
+        assert!(v["fonts"].as_array().unwrap().iter().any(|f| f == "inter@wght=700,opsz=28"));
         let email_label = nodes.iter().find(|n| n["path"] == "Login/page/form/email/label").unwrap();
         let email = nodes.iter().find(|n| n["path"] == "Login/page/form/email").unwrap();
         assert_eq!(email_label["id"], email["id"]);
@@ -569,6 +557,23 @@ mod tests {
         }
         let gp = glyph_path(&eng, "inter@wght=700,opsz=28", run["glyphs"][0][0].as_u64().unwrap() as u16).unwrap();
         assert!(gp.starts_with('M') && gp.ends_with('Z'));
+    }
+
+    #[test]
+    fn runs_carry_real_font_keys() {
+        let src = "page \"P\"\n  screen A w=300 h=100\n    text t \"Hi\" font=\"Fraunces\" size=40 weight=300\n      span \" there\" italic=true\n";
+        let doc = crate::ast::parse(src).unwrap();
+        let eng = Engine::new();
+        let v: Value = serde_json::from_str(&render_tree(&eng, &doc, doc.pages[0].id, None, &no_images).unwrap()).unwrap();
+        let t = v["nodes"].as_array().unwrap().iter().find(|n| n["kind"] == "text").unwrap();
+        let runs = t["text"]["runs"].as_array().unwrap();
+        assert_eq!(runs[0]["font"], "fraunces@wght=300,opsz=40");
+        assert!(runs.last().unwrap()["font"].as_str().unwrap().starts_with("fraunces-italic@wght=300"));
+        for r in runs {
+            let key = r["font"].as_str().unwrap();
+            let gid = r["glyphs"].as_array().unwrap().last().unwrap()[0].as_u64().unwrap() as u16;
+            assert!(glyph_path(&eng, key, gid).unwrap().starts_with('M'), "{}", key);
+        }
     }
 
     #[test]
