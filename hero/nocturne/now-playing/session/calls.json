@@ -51,7 +51,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 320,
-    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-hero-work-nocturne-work/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797958969920-xkpcg4.png]"
+    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/session/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797958969920-xkpcg4.png]"
   },
   {
     "id": "toolu_016jWRXKjosbfpWeF3Kj8rKi",
@@ -123,7 +123,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 408,
-    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (1179x2556 px, no defect boxes) to nocturne.png.\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-hero-work-nocturne-work/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797959025991-wbeeaf.png]"
+    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (1179x2556 px, no defect boxes) to nocturne.png.\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/50d3a1f3-a419-4c1f-b9c2-954f64ced586/tool-results/mcp-underpaint-blob-1797959025991-wbeeaf.png]"
   },
   {
     "id": "toolu_01VbRrq2Mo73PMCnrqkFvj6r",
