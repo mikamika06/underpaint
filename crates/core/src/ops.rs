@@ -1,4 +1,4 @@
-use crate::ast::{self, fmt_num, is_ident, Doc, Node, Page, Style, TokenItem};
+use crate::ast::{self, fmt_num, is_ident, Component, Doc, Node, Page, Style, TokenItem};
 use crate::doc::Target;
 use serde_json::{json, Value};
 
@@ -28,7 +28,7 @@ impl OpError {
     }
 }
 
-pub const OPS: &str = "set, text, rename, insert, delete, move, token, style, page.add, page.rename, page.delete, replace (and the version 1 names unset, remove, add)";
+pub const OPS: &str = "set, text, rename, insert, delete, move, token, style, page.add, page.rename, page.delete, component.create, replace (and the version 1 names unset, remove, add)";
 
 pub fn apply(doc: &mut Doc, ops: &[Value]) -> Result<Applied, Vec<OpError>> {
     let mut out = Applied::default();
@@ -422,7 +422,69 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
             out.removed.extend(res.removed.iter().copied());
             Ok(())
         }
-        "component.create" => Err("component.create arrives with components in milestone 2".into()),
+        "component.create" => {
+            let (id, sub) = target(doc, op)?;
+            if sub.is_some() {
+                return Err("a layer inside an instance cannot become a component; create it from the layer in its own component".into());
+            }
+            if doc.page_index(id).is_some() {
+                return Err("a page cannot become a component; pick a frame or a layer".into());
+            }
+            let name = str_field(op, "name")?.to_string();
+            if !is_ident(&name) || name.contains('.') || !name.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) {
+                return Err(format!("`{}` is not a component name: start with a capital letter, then letters, digits, - or _", name));
+            }
+            if doc.components.iter().any(|c| c.name == name) {
+                return Err(format!("a component named {} already exists", name));
+            }
+            let loc = match doc.locate(id) {
+                Some(Target::Node(l)) => l,
+                _ => return Err(format!("no node with id {}", id)),
+            };
+            let node = doc.node_at(&loc).cloned().ok_or("lost the node")?;
+            let mut params = Vec::new();
+            match op.get("params") {
+                None | Some(Value::Null) => {}
+                Some(Value::Object(o)) => {
+                    for (k, v) in o {
+                        if !is_ident(k) || k.contains('.') {
+                            return Err(format!("`{}` is not a parameter name", k));
+                        }
+                        params.push((k.clone(), value_str(v)?.unwrap_or_default()));
+                    }
+                }
+                _ => return Err("\"params\" is an object of parameter names and default values".into()),
+            }
+            let mut root = node.clone();
+            root.comments = Vec::new();
+            root.trailing = None;
+            if root.kind == "screen" {
+                root.kind = "frame".into();
+            }
+            let place = ["x", "y", "left", "top", "right", "bottom", "pos"];
+            let inst_props: Vec<(String, String)> = root.props.iter().filter(|(k, _)| place.contains(&k.as_str())).cloned().collect();
+            root.props.retain(|(k, _)| !place.contains(&k.as_str()));
+            doc.assign_ids(&mut root);
+            let created = subtree_ids(&root);
+            let line = node.line;
+            doc.components.push(Component { name: name.clone(), params, root, line, ..Default::default() });
+            let inst = Node {
+                id,
+                kind: name,
+                name: node.name.clone(),
+                content: None,
+                props: inst_props,
+                children: Vec::new(),
+                line,
+                comments: node.comments.clone(),
+                trailing: node.trailing.clone(),
+            };
+            *doc.node_at_mut(&loc).ok_or("lost the node")? = inst;
+            out.changed.push(id);
+            out.created.extend(created);
+            out.removed.extend(subtree_ids(&node).into_iter().filter(|x| *x != id));
+            Ok(())
+        }
         "" => Err(format!("each op needs \"op\": {}", OPS)),
         other => Err(format!("unknown op `{}`; ops: {}", other, OPS)),
     }
@@ -470,6 +532,50 @@ mod tests {
         assert_eq!(ast::print_doc(&s.doc), ast::print_doc(&ast::parse(SRC).unwrap()));
         assert!(s.redo() && s.redo() && s.redo());
         assert!(ast::print_doc(&s.doc).contains("lbl.color=#000"));
+    }
+
+    #[test]
+    fn component_create_leaves_an_instance_that_draws_the_same() {
+        let src = "screen A w=200 h=200\n  col body pad=8\n    row card x=4 y=6 pos=abs pad=12 fill=#EEEEEE // promo\n      text title \"Pro\" size=20\n      text \"$9\"\n\nscreen B w=300 h=100 x=500 y=0\n";
+        let eng = crate::Engine::new();
+        let layout = |d: &Doc| -> Vec<String> {
+            let frames: Vec<&Node> = d.screens().collect();
+            let ctx = crate::layout::LayoutCtx { text: &eng.text, loader: &|_: &str| Err("none".to_string()) };
+            crate::model::resolve_frames(d, &frames, None)
+                .iter()
+                .map(|sc| {
+                    let scene = crate::layout::build_scene(sc, &ctx);
+                    scene.nodes.iter().map(|n| format!("{:.1},{:.1},{:.1},{:.1}", n.rect.x, n.rect.y, n.rect.w, n.rect.h)).collect::<Vec<_>>().join(" ")
+                })
+                .collect()
+        };
+        let mut s = Session::new(ast::parse(src).unwrap());
+        let before = layout(&s.doc);
+        let (card, _) = s.doc.resolve_path("A/body/card").unwrap();
+        let (title, _) = s.doc.resolve_path("A/body/card/title").unwrap();
+        let r = s.apply(&ops(json!([{"op":"component.create","id":card,"name":"PlanCard","params":{"tier":"Pro"}}])), None).unwrap();
+        assert_eq!(r.changed, vec![card]);
+        assert!(r.removed.contains(&title) && !r.removed.contains(&card));
+        assert_eq!(r.created.len(), 3);
+        let t = ast::print_doc(&s.doc);
+        assert!(t.contains("component PlanCard tier=Pro\n  row card pad=12 fill=#EEEEEE\n    text title \"Pro\" size=20\n"), "{}", t);
+        assert!(t.contains("    PlanCard card x=4 y=6 pos=abs // promo\n"), "{}", t);
+        assert_eq!(layout(&s.doc), before);
+        let (inst, sub) = s.doc.resolve_path("A/body/card/title").unwrap();
+        assert_eq!((inst, sub.as_deref()), (card, Some("title")));
+        let (b, _) = s.doc.resolve_path("B").unwrap();
+        let (a, _) = s.doc.resolve_path("A").unwrap();
+        let e = s.apply(&ops(json!([{"op":"component.create","id":a,"name":"Screen1"},{"op":"component.create","id":b,"name":"PlanCard"}])), None).unwrap_err();
+        assert_eq!(e[0].index, 1);
+        assert!(e[0].msg.contains("already exists"));
+        let r = s.apply(&ops(json!([{"op":"component.create","id":a,"name":"Screen1"}])), None).unwrap();
+        assert_eq!(r.changed, vec![a]);
+        assert!(ast::print_doc(&s.doc).contains("component Screen1\n  frame A w=200 h=200\n"));
+        assert_eq!(layout(&s.doc), before);
+        let bad = s.apply(&ops(json!([{"op":"component.create","id":b,"name":"lower"}])), None).unwrap_err();
+        assert!(bad[0].msg.contains("capital letter"));
+        assert!(s.undo() && s.undo());
+        assert_eq!(ast::print_doc(&s.doc), ast::print_doc(&ast::parse(src).unwrap()));
     }
 
     #[test]

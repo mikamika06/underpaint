@@ -1,4 +1,4 @@
-use crate::ast::{Component, Doc, Node};
+use crate::ast::{Component, Doc, Node, Style};
 use crate::value::*;
 use std::collections::{HashMap, HashSet};
 
@@ -307,9 +307,310 @@ pub struct Screen {
     pub diags: Vec<Diag>,
 }
 
+const V1_ALIASES: &[&str] = &[
+    "width", "height", "min-w", "max-w", "min-h", "max-h", "dir", "direction", "spacing", "row-gap", "padding", "p",
+    "padx", "pady", "items", "text-align", "position", "left", "top", "flex", "ratio", "overflow", "bg", "background",
+    "border", "stroke-width", "rounded", "corner", "hidden", "font-size", "font-weight", "line-height", "leading", "fg",
+    "lines", "clamp", "letter-spacing", "ls", "aria-label", "tap", "icon", "family", "font-family", "backdrop-blur",
+    "mix-blend-mode", "rotation", "type", "values", "cap", "join",
+];
+
+pub fn is_prop_name(k: &str) -> bool {
+    let low = k.to_ascii_lowercase();
+    crate::hints::PROPS.contains(&low.as_str()) || V1_ALIASES.contains(&low.as_str())
+}
+
+#[derive(Clone, Debug)]
+pub struct Param {
+    pub name: String,
+    pub default: String,
+    pub choices: Option<Vec<String>>,
+}
+
+pub fn variant_choices(v: &str) -> Option<Vec<String>> {
+    if !v.contains('|') {
+        return None;
+    }
+    let parts: Vec<String> = v.split('|').map(|x| x.trim().to_string()).collect();
+    if parts.iter().all(|p| !p.is_empty() && !p.contains(char::is_whitespace)) {
+        Some(parts)
+    } else {
+        None
+    }
+}
+
+pub fn comp_params(c: &Component) -> Vec<Param> {
+    c.params
+        .iter()
+        .map(|(k, v)| {
+            let choices = variant_choices(v);
+            let default = choices.as_ref().map(|c| c[0].clone()).unwrap_or_else(|| v.clone());
+            Param { name: k.clone(), default, choices }
+        })
+        .collect()
+}
+
+pub fn truthy(v: &str) -> bool {
+    !matches!(v.trim().to_ascii_lowercase().as_str(), "" | "false" | "0" | "no" | "off" | "none" | "null")
+}
+
+fn split_top<'s>(e: &'s str, op: &str) -> Option<(&'s str, &'s str)> {
+    let b = e.as_bytes();
+    let mut quoted = false;
+    let mut i = 0;
+    while i + op.len() <= b.len() {
+        if b[i] == b'"' || b[i] == b'\'' {
+            quoted = !quoted;
+        } else if !quoted && e.is_char_boundary(i) && e[i..].starts_with(op) {
+            return Some((&e[..i], &e[i + op.len()..]));
+        }
+        i += 1;
+    }
+    None
+}
+
+fn operand(s: &str, args: &HashMap<String, String>, literal: bool) -> Result<String, String> {
+    let t = s.trim();
+    if let Some(v) = args.get(t) {
+        return Ok(v.clone());
+    }
+    if t.len() >= 2 && ((t.starts_with('"') && t.ends_with('"')) || (t.starts_with('\'') && t.ends_with('\''))) {
+        return Ok(t[1..t.len() - 1].to_string());
+    }
+    if literal || t == "true" || t == "false" || t.parse::<f64>().is_ok() {
+        return Ok(t.to_string());
+    }
+    if t.starts_with('!') {
+        return eval_expr(t, args);
+    }
+    Err(t.to_string())
+}
+
+pub fn eval_expr(e: &str, args: &HashMap<String, String>) -> Result<String, String> {
+    let e = e.trim();
+    if let Some(v) = args.get(e) {
+        return Ok(v.clone());
+    }
+    if let Some((c, rest)) = split_top(e, "?") {
+        if let Some((a, b)) = split_top(rest, ":") {
+            let cv = eval_expr(c, args)?;
+            return if truthy(&cv) { operand(a, args, true) } else { operand(b, args, true) };
+        }
+    }
+    if let Some((a, b)) = split_top(e, "||") {
+        let x = truthy(&eval_expr(a, args)?) || truthy(&eval_expr(b, args)?);
+        return Ok(x.to_string());
+    }
+    if let Some((a, b)) = split_top(e, "&&") {
+        let x = truthy(&eval_expr(a, args)?) && truthy(&eval_expr(b, args)?);
+        return Ok(x.to_string());
+    }
+    if let Some((a, b)) = split_top(e, "!=") {
+        return Ok((operand(a, args, false)? != operand(b, args, true)?).to_string());
+    }
+    if let Some((a, b)) = split_top(e, "==") {
+        return Ok((operand(a, args, false)? == operand(b, args, true)?).to_string());
+    }
+    if let Some(r) = e.strip_prefix('!') {
+        return Ok((!truthy(&eval_expr(r, args)?)).to_string());
+    }
+    if e == "true" || e == "false" {
+        return Ok(e.to_string());
+    }
+    Err(e.to_string())
+}
+
+fn looks_like_expr(k: &str) -> bool {
+    !k.trim().is_empty() && k.chars().all(|c| c.is_alphanumeric() || " _-.!=&|?:'\"$#".contains(c))
+}
+
+fn subst_str(s: &str, args: &HashMap<String, String>, bad: &mut Vec<String>) -> String {
+    if !s.contains('{') {
+        return s.to_string();
+    }
+    let mut out = String::new();
+    let mut rest = s;
+    while let Some(i) = rest.find('{') {
+        if i > 0 && rest.as_bytes()[i - 1] == b'\\' {
+            out.push_str(&rest[..i - 1]);
+            out.push('{');
+            rest = &rest[i + 1..];
+            continue;
+        }
+        out.push_str(&rest[..i]);
+        let after = &rest[i + 1..];
+        match after.find('}') {
+            Some(j) => {
+                let key = &after[..j];
+                match eval_expr(key, args) {
+                    Ok(v) => out.push_str(&v),
+                    Err(name) => {
+                        if looks_like_expr(key) {
+                            bad.push(name);
+                        }
+                        out.push('{');
+                        out.push_str(key);
+                        out.push('}');
+                    }
+                }
+                rest = &after[j + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+fn subst_params(n: &mut Node, args: &HashMap<String, String>, bad: &mut Vec<(usize, String)>) {
+    let mut b = Vec::new();
+    if let Some(c) = &n.content {
+        n.content = Some(subst_str(c, args, &mut b));
+    }
+    for p in n.props.iter_mut() {
+        p.1 = subst_str(&p.1, args, &mut b);
+    }
+    for name in b {
+        bad.push((n.line, name));
+    }
+    for c in n.children.iter_mut() {
+        subst_params(c, args, bad);
+    }
+}
+
+fn seg_of(n: &Node) -> &str {
+    n.name.as_deref().unwrap_or(&n.kind)
+}
+
+fn split_seg(seg: &str) -> (&str, Option<usize>) {
+    let s = seg.trim();
+    if let Some(open) = s.find(['[', '#']) {
+        let base = &s[..open];
+        let num = s[open + 1..].trim_end_matches(']');
+        if let Ok(k) = num.parse::<usize>() {
+            return (base, Some(k));
+        }
+    }
+    (s, None)
+}
+
+fn child_by_seg(n: &Node, seg: &str) -> Option<usize> {
+    let (base, k) = split_seg(seg);
+    let mut count = 0;
+    for (i, c) in n.children.iter().enumerate() {
+        if seg_of(c) == base {
+            count += 1;
+            if k.map(|k| k == count).unwrap_or(true) {
+                return Some(i);
+            }
+        }
+    }
+    None
+}
+
+fn find_seg_path(n: &Node, seg: &str) -> Option<Vec<usize>> {
+    if let Some(i) = child_by_seg(n, seg) {
+        return Some(vec![i]);
+    }
+    for (i, c) in n.children.iter().enumerate() {
+        if c.is_instance() {
+            continue;
+        }
+        if let Some(mut p) = find_seg_path(c, seg) {
+            p.insert(0, i);
+            return Some(p);
+        }
+    }
+    None
+}
+
+fn node_at_path<'n>(n: &'n mut Node, path: &[usize]) -> &'n mut Node {
+    let mut cur = n;
+    for &i in path {
+        cur = &mut cur.children[i];
+    }
+    cur
+}
+
+fn layer_names(root: &Node) -> String {
+    let mut names: Vec<String> = Vec::new();
+    root.walk(&mut |x| {
+        if let Some(nm) = &x.name {
+            if !names.contains(nm) {
+                names.push(nm.clone());
+            }
+        }
+    });
+    names.join(", ")
+}
+
+pub fn set_layer(root: &mut Node, key: &str, v: &str, apply: bool) -> Result<(), String> {
+    let (path, prop) = match key.rfind('.') {
+        Some(i) if i > 0 && i + 1 < key.len() => (&key[..i], &key[i + 1..]),
+        _ => return Err(format!("`{}` needs the form layer.prop", key)),
+    };
+    let mut segs: Vec<&str> = path.split('.').collect();
+    if segs[0] == "root" || Some(segs[0]) == root.name.as_deref() {
+        segs.remove(0);
+    }
+    let mut idx: Vec<usize> = Vec::new();
+    let mut i = 0;
+    while i < segs.len() {
+        let cur: &Node = {
+            let mut c: &Node = root;
+            for &k in &idx {
+                c = &c.children[k];
+            }
+            c
+        };
+        if cur.is_instance() && !idx.is_empty() {
+            let rest = format!("{}.{}", segs[i..].join("."), prop);
+            if apply {
+                node_at_path(root, &idx).set_prop(&rest, v);
+            }
+            return Ok(());
+        }
+        match find_seg_path(cur, segs[i]) {
+            Some(p) => idx.extend(p),
+            None => {
+                let names = layer_names(root);
+                let near = crate::hints::did_you_mean(segs[i], names.split(", ").filter(|s| !s.is_empty()), "");
+                return Err(format!("no layer named `{}`{}; layers: {}", segs[i], near, names));
+            }
+        }
+        i += 1;
+    }
+    if apply {
+        let target = node_at_path(root, &idx);
+        if prop == "text" || prop == "content" {
+            target.content = Some(v.to_string());
+        } else {
+            target.set_prop(prop, v);
+        }
+    }
+    Ok(())
+}
+
+fn when_matches(conds: &[(String, String)], args: &HashMap<String, String>) -> bool {
+    conds.iter().all(|(k, v)| match args.get(k) {
+        Some(a) => v.split('|').any(|x| {
+            let x = x.trim();
+            x == a || (matches!(x, "true" | "false") && truthy(a) == (x == "true"))
+        }),
+        None => false,
+    })
+}
+
 struct Resolver<'a> {
-    tokens: HashMap<String, String>,
+    modes: Vec<String>,
+    raw: Vec<HashMap<String, String>>,
+    cache: HashMap<(usize, String), String>,
+    styles: HashMap<String, &'a Style>,
     comps: HashMap<String, &'a Component>,
+    checked: HashSet<String>,
     diags: Vec<Diag>,
 }
 
@@ -318,11 +619,88 @@ fn is_token_char(c: char) -> bool {
 }
 
 impl<'a> Resolver<'a> {
-    fn subst_tokens(&mut self, v: &str, line: usize, depth: usize) -> String {
-        if !v.contains('$') || depth > 8 {
-            return v.to_string();
+    fn new(doc: &'a Doc) -> Resolver<'a> {
+        let n = doc.tokens.modes.len().max(1);
+        let mut raw = vec![HashMap::new(); n];
+        for t in &doc.tokens.items {
+            for (m, map) in raw.iter_mut().enumerate() {
+                if let Some(v) = t.values.get(m).or(t.values.first()) {
+                    map.insert(t.name.clone(), v.clone());
+                }
+            }
+        }
+        let mut r = Resolver {
+            modes: doc.tokens.modes.clone(),
+            raw,
+            cache: HashMap::new(),
+            styles: HashMap::new(),
+            comps: HashMap::new(),
+            checked: HashSet::new(),
+            diags: Vec::new(),
+        };
+        for s in &doc.styles.items {
+            r.styles.insert(s.name.clone(), s);
+        }
+        for c in &doc.components {
+            r.comps.insert(c.name.clone(), c);
+        }
+        r
+    }
+
+    fn err(&mut self, line: usize, msg: String) {
+        if self.diags.iter().any(|d| d.line == line && d.msg == msg) {
+            return;
+        }
+        self.diags.push(Diag { line, path: String::new(), msg, error: true });
+    }
+
+    fn token_value(&mut self, name: &str, mode: usize, line: usize, depth: usize) -> Option<String> {
+        let key = (mode, name.to_string());
+        if let Some(v) = self.cache.get(&key) {
+            return Some(v.clone());
+        }
+        let raw = self.raw.get(mode).and_then(|m| m.get(name)).cloned()?;
+        if !raw.contains('$') {
+            return Some(raw);
+        }
+        if depth > 8 {
+            self.err(line, format!("token ${} refers to itself through other tokens", name));
+            return Some(raw);
+        }
+        let before = self.diags.len();
+        let v = self.subst_tokens(&raw, line, mode, depth + 1).unwrap_or(raw);
+        if self.diags.len() == before {
+            self.cache.insert(key, v.clone());
+        }
+        Some(v)
+    }
+
+    fn unknown_token(&mut self, name: &str, line: usize) {
+        let mut names: Vec<&str> = self.raw[0].keys().map(|s| s.as_str()).collect();
+        names.sort();
+        let mut msg = format!("unknown token ${}", name);
+        if self.styles.contains_key(name) {
+            msg.push_str(&format!("; `{}` is a style: write style={}", name, name));
+        } else if names.is_empty() {
+            msg.push_str("; the document has no tokens block");
+        } else {
+            let near = crate::hints::did_you_mean(name, names.iter().copied(), "$");
+            if near.is_empty() {
+                let list = names.iter().take(12).map(|s| format!("${}", s)).collect::<Vec<_>>().join(", ");
+                msg.push_str(&format!("; known: {}{}", list, if names.len() > 12 { ", ..." } else { "" }));
+            } else {
+                msg.push_str(&near);
+            }
+        }
+        self.err(line, msg);
+    }
+
+    fn subst_tokens(&mut self, v: &str, line: usize, mode: usize, depth: usize) -> Option<String> {
+        if !v.contains('$') {
+            return Some(v.to_string());
         }
         let mut out = String::new();
+        let mut ok = true;
         let chars: Vec<char> = v.chars().collect();
         let mut i = 0;
         while i < chars.len() {
@@ -341,22 +719,11 @@ impl<'a> Resolver<'a> {
                     i += 1;
                     continue;
                 }
-                match self.tokens.get(&name).cloned() {
-                    Some(val) => {
-                        let inner = self.subst_tokens(&val, line, depth + 1);
-                        out.push_str(&inner);
-                    }
+                match self.token_value(&name, mode, line, depth) {
+                    Some(val) => out.push_str(&val),
                     None => {
-                        let mut names: Vec<&String> = self.tokens.keys().collect();
-                        names.sort();
-                        let hint = names.iter().take(12).map(|s| format!("${}", s)).collect::<Vec<_>>().join(", ");
-                        self.diags.push(Diag {
-                            line,
-                            path: String::new(),
-                            msg: format!("unknown token ${}{}", name, if hint.is_empty() { String::new() } else { format!("; known: {}", hint) }),
-                            error: true,
-                        });
-                        out.push_str("transparent");
+                        self.unknown_token(&name, line);
+                        ok = false;
                     }
                 }
                 i = j;
@@ -365,16 +732,54 @@ impl<'a> Resolver<'a> {
                 i += 1;
             }
         }
-        out
+        if ok {
+            Some(out)
+        } else {
+            None
+        }
+    }
+
+    fn check_component(&mut self, comp: &Component, params: &[Param]) {
+        if !self.checked.insert(comp.name.clone()) {
+            return;
+        }
+        let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+        for w in &comp.whens {
+            for (k, v) in &w.conds {
+                match params.iter().find(|p| &p.name == k) {
+                    None => {
+                        let near = crate::hints::did_you_mean(k, names.iter().copied(), "");
+                        self.err(w.line, format!("when {}={}: component {} has no parameter `{}`{}; parameters: {}", k, v, comp.name, k, near, names.join(", ")));
+                    }
+                    Some(p) => {
+                        if let Some(ch) = &p.choices {
+                            for x in v.split('|') {
+                                if !ch.iter().any(|c| c == x.trim()) {
+                                    let near = crate::hints::did_you_mean(x.trim(), ch.iter().map(|s| s.as_str()), "");
+                                    self.err(w.line, format!("when {}={}: {} is one of {}{}", k, v, k, ch.join(", "), near));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let mut scratch = comp.root.clone();
+            for l in &w.lines {
+                for (k, v) in &l.sets {
+                    if let Err(m) = set_layer(&mut scratch, k, v, false) {
+                        self.err(l.line, format!("when {}: component {} has {}", k, comp.name, m));
+                    }
+                }
+            }
+        }
     }
 
     fn expand(&mut self, node: &Node, depth: usize) -> Node {
         if depth > 24 {
-            self.diags.push(Diag { line: node.line, path: String::new(), msg: "components nest too deep (cycle?)".into(), error: true });
+            self.err(node.line, "components nest too deep (cycle?)".into());
             return Node::new("frame");
         }
-        let is_instance = node.kind.chars().next().map(|c| c.is_uppercase()).unwrap_or(false);
-        if !is_instance {
+        if !node.is_instance() {
             let mut n = node.clone();
             n.children = node.children.iter().map(|c| self.expand(c, depth + 1)).collect();
             return n;
@@ -382,76 +787,93 @@ impl<'a> Resolver<'a> {
         let comp = match self.comps.get(&node.kind) {
             Some(c) => *c,
             None => {
-                let mut names: Vec<&String> = self.comps.keys().collect();
+                let mut names: Vec<&str> = self.comps.keys().map(|s| s.as_str()).collect();
                 names.sort();
-                self.diags.push(Diag {
-                    line: node.line,
-                    path: String::new(),
-                    msg: format!(
-                        "unknown component {}{}",
-                        node.kind,
-                        if names.is_empty() { String::new() } else { format!("; defined: {}", names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")) }
-                    ),
-                    error: true,
-                });
+                let near = crate::hints::did_you_mean(&node.kind, names.iter().copied(), "");
+                let msg = if names.is_empty() {
+                    format!("unknown component {}; define it first: component {} ... (or use a frame kind such as row, col or stack)", node.kind, node.kind)
+                } else {
+                    format!("unknown component {}{}; defined: {}", node.kind, near, names.join(", "))
+                };
+                self.err(node.line, msg);
                 let mut n = node.clone();
                 n.kind = "frame".into();
                 n.children = node.children.iter().map(|c| self.expand(c, depth + 1)).collect();
                 return n;
             }
         };
-        let mut args: Vec<(String, String)> = comp.params.clone();
-        let mut root_over: Vec<(String, String)> = Vec::new();
-        let mut deep_over: Vec<(String, String)> = Vec::new();
+        let params = comp_params(comp);
+        self.check_component(comp, &params);
+        let mut args: HashMap<String, String> = params.iter().map(|p| (p.name.clone(), p.default.clone())).collect();
         let mut root = comp.root.clone();
         if let Some(c) = &node.content {
-            if let Some(first) = args.first_mut() {
-                first.1 = c.clone();
-            } else if let Some(t) = find_first_text(&mut root) {
-                t.content = Some(c.clone());
+            match params.iter().find(|p| p.choices.is_none()) {
+                Some(p) => {
+                    args.insert(p.name.clone(), c.clone());
+                }
+                None => {
+                    if let Some(t) = find_first_text(&mut root) {
+                        t.content = Some(c.clone());
+                    }
+                }
             }
         }
+        let mut root_over: Vec<(String, String)> = Vec::new();
+        let mut deep_over: Vec<(String, String)> = Vec::new();
         for (k, v) in &node.props {
-            if let Some(a) = args.iter_mut().find(|(pk, _)| pk == k) {
-                a.1 = v.clone();
+            if let Some(p) = params.iter().find(|p| &p.name == k) {
+                if let Some(ch) = &p.choices {
+                    if !ch.iter().any(|c| c == v) {
+                        let near = crate::hints::did_you_mean(v, ch.iter().map(|s| s.as_str()), "");
+                        self.err(node.line, format!("{} {}={}: {} is one of {}{}", comp.name, k, v, k, ch.join(", "), near));
+                    }
+                }
+                args.insert(k.clone(), v.clone());
             } else if k.contains('.') && !k.starts_with('.') {
                 deep_over.push((k.clone(), v.clone()));
-            } else {
+            } else if k.starts_with("__") || is_prop_name(k) {
                 root_over.push((k.clone(), v.clone()));
+            } else if let Some(h) = crate::hints::css_hint(k, v) {
+                self.err(node.line, format!("{}={}: unknown property `{}`: {}", k, v, k, h));
+            } else {
+                let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+                let near = crate::hints::did_you_mean(k, names.iter().copied().chain(crate::hints::PROPS.iter().copied()), "");
+                let list = if names.is_empty() { "it has none".to_string() } else { format!("parameters: {}", names.join(", ")) };
+                self.err(node.line, format!("{}={}: component {} has no parameter `{}` and it is not a property{}; {}", k, v, comp.name, k, near, list));
             }
         }
-        let args_map: HashMap<String, String> = args.into_iter().collect();
-        subst_params(&mut root, &args_map);
+        for w in &comp.whens {
+            if when_matches(&w.conds, &args) {
+                for l in &w.lines {
+                    for (k, v) in &l.sets {
+                        let _ = set_layer(&mut root, k, v, true);
+                    }
+                }
+            }
+        }
+        let mut bad = Vec::new();
+        subst_params(&mut root, &args, &mut bad);
+        if !bad.is_empty() {
+            let names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
+            for (line, b) in bad {
+                let near = crate::hints::did_you_mean(&b, names.iter().copied(), "");
+                let list = if names.is_empty() { "it has none".to_string() } else { format!("parameters: {}", names.join(", ")) };
+                self.err(line, format!("{{{}}}: component {} has no parameter `{}`{}; {}", b, comp.name, b, near, list));
+            }
+        }
         for (k, v) in root_over {
             root.set_prop(&k, &v);
         }
         for (k, v) in deep_over {
-            let (path, prop) = match k.rfind('.') {
-                Some(i) => (&k[..i], &k[i + 1..]),
-                None => continue,
-            };
-            let segs: Vec<&str> = path.split('.').collect();
-            match find_named(&mut root, &segs) {
-                Some(target) => {
-                    if prop == "text" || prop == "content" {
-                        target.content = Some(v.clone());
-                    } else {
-                        target.set_prop(prop, &v);
-                    }
-                }
-                None => self.diags.push(Diag {
-                    line: node.line,
-                    path: String::new(),
-                    msg: format!("override `{}`: component {} has no layer named `{}`", k, comp.name, path),
-                    error: true,
-                }),
+            if let Err(m) = set_layer(&mut root, &k, &v, true) {
+                self.err(node.line, format!("override `{}`: component {} has {}", k, comp.name, m));
             }
         }
         let spliced = splice_slot(&mut root, &node.children);
         if !spliced && !node.children.is_empty() {
             let kids = node.children.clone();
-            match find_named(&mut root, &["slot"]) {
-                Some(slot) => slot.children = kids,
+            match find_seg_path(&root, "slot") {
+                Some(p) => node_at_path(&mut root, &p).children = kids,
                 None => root.children.extend(kids),
             }
         }
@@ -471,6 +893,102 @@ impl<'a> Resolver<'a> {
             mark_inner(c, inst, &own);
         }
         out
+    }
+
+    fn style_item(&mut self, it: &str, pre: &mut Vec<(String, String)>, keep: &mut Vec<String>, line: usize, depth: usize) {
+        let it = it.trim();
+        if it.is_empty() {
+            return;
+        }
+        let bare = it.trim_start_matches('$');
+        if let Some(st) = self.styles.get(bare).copied() {
+            if it.starts_with('$') && self.raw[0].contains_key(bare) {
+                keep.push(it.to_string());
+                return;
+            }
+            for (k, v) in &st.props {
+                if k == "style" && depth < 6 {
+                    for sub in v.split(',') {
+                        self.style_item(sub, pre, keep, st.line, depth + 1);
+                    }
+                } else {
+                    pre.retain(|(pk, _)| pk != k);
+                    pre.push((k.clone(), v.clone()));
+                }
+            }
+            return;
+        }
+        if it.starts_with('$') || it.starts_with(|c: char| c.is_ascii_digit()) {
+            keep.push(it.to_string());
+            return;
+        }
+        if self.raw[0].contains_key(it) {
+            keep.push(format!("${}", it));
+            return;
+        }
+        let mut names: Vec<&str> = self.styles.keys().map(|s| s.as_str()).collect();
+        names.sort();
+        let msg = if names.is_empty() {
+            format!("unknown style `{}`; define it in a styles block (styles, then `  {} size=16 weight=600`) or write a type style such as style=16/24/600", it, it)
+        } else {
+            format!("unknown style `{}`{}; styles: {}", it, crate::hints::did_you_mean(it, names.iter().copied(), ""), names.join(", "))
+        };
+        self.err(line, msg);
+    }
+
+    fn apply_styles(&mut self, n: &mut Node) {
+        if let Some(v) = n.prop("style").map(|s| s.to_string()) {
+            let mut pre = Vec::new();
+            let mut keep = Vec::new();
+            for it in v.split(',') {
+                self.style_item(it, &mut pre, &mut keep, n.line, 0);
+            }
+            let own: Vec<(String, String)> = n.props.drain(..).filter(|(k, _)| k != "style").collect();
+            pre.retain(|(k, _)| !own.iter().any(|(ok, _)| ok == k));
+            n.props = pre;
+            for k in keep {
+                n.props.push(("style".into(), k));
+            }
+            n.props.extend(own);
+        }
+        for c in n.children.iter_mut() {
+            self.apply_styles(c);
+        }
+    }
+
+    fn subst_tree(&mut self, n: &mut Node, mode: usize) {
+        let mode = match n.prop("mode") {
+            Some(m) => match self.modes.iter().position(|x| x == m) {
+                Some(i) => i,
+                None => {
+                    let msg = if self.modes.is_empty() {
+                        format!("mode={}: the tokens block declares no modes; write tokens modes=light,dark and give each token one value per mode", m)
+                    } else {
+                        format!("unknown mode `{}`{}; modes: {}", m, crate::hints::did_you_mean(m, self.modes.iter().map(|s| s.as_str()), ""), self.modes.join(", "))
+                    };
+                    self.err(n.line, msg);
+                    mode
+                }
+            },
+            None => mode,
+        };
+        let line = n.line;
+        let mut drop: Vec<usize> = Vec::new();
+        for i in 0..n.props.len() {
+            if n.props[i].1.contains('$') {
+                let v = n.props[i].1.clone();
+                match self.subst_tokens(&v, line, mode, 0) {
+                    Some(nv) => n.props[i].1 = nv,
+                    None => drop.push(i),
+                }
+            }
+        }
+        for i in drop.into_iter().rev() {
+            n.props.remove(i);
+        }
+        for c in n.children.iter_mut() {
+            self.subst_tree(c, mode);
+        }
     }
 }
 
@@ -504,88 +1022,6 @@ fn splice_slot(n: &mut Node, kids: &[Node]) -> bool {
         return true;
     }
     n.children.iter_mut().any(|c| splice_slot(c, kids))
-}
-
-fn find_named<'n>(n: &'n mut Node, segs: &[&str]) -> Option<&'n mut Node> {
-    if segs.is_empty() {
-        return Some(n);
-    }
-    let idx = find_named_index(n, segs[0]);
-    match idx {
-        Some(path) => {
-            let mut cur = n;
-            for i in path {
-                cur = &mut cur.children[i];
-            }
-            find_named(cur, &segs[1..])
-        }
-        None => None,
-    }
-}
-
-fn find_named_index(n: &Node, name: &str) -> Option<Vec<usize>> {
-    for (i, c) in n.children.iter().enumerate() {
-        if c.name.as_deref() == Some(name) {
-            return Some(vec![i]);
-        }
-    }
-    for (i, c) in n.children.iter().enumerate() {
-        if let Some(mut p) = find_named_index(c, name) {
-            p.insert(0, i);
-            return Some(p);
-        }
-    }
-    None
-}
-
-fn subst_str(s: &str, args: &HashMap<String, String>) -> String {
-    if !s.contains('{') {
-        return s.to_string();
-    }
-    let mut out = String::new();
-    let mut rest = s;
-    while let Some(i) = rest.find('{') {
-        if i > 0 && rest.as_bytes()[i - 1] == b'\\' {
-            out.push_str(&rest[..i - 1]);
-            out.push('{');
-            rest = &rest[i + 1..];
-            continue;
-        }
-        out.push_str(&rest[..i]);
-        let after = &rest[i + 1..];
-        match after.find('}') {
-            Some(j) => {
-                let key = &after[..j];
-                match args.get(key) {
-                    Some(v) => out.push_str(v),
-                    None => {
-                        out.push('{');
-                        out.push_str(key);
-                        out.push('}');
-                    }
-                }
-                rest = &after[j + 1..];
-            }
-            None => {
-                out.push('{');
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-fn subst_params(n: &mut Node, args: &HashMap<String, String>) {
-    if let Some(c) = &n.content {
-        n.content = Some(subst_str(c, args));
-    }
-    for p in n.props.iter_mut() {
-        p.1 = subst_str(&p.1, args);
-    }
-    for c in n.children.iter_mut() {
-        subst_params(c, args);
-    }
 }
 
 fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
@@ -647,7 +1083,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
         let (kind, dir) = match kind_of(&n.kind) {
             Some(k) => k,
             None => {
-                self.warn(n.line, format!("unknown node kind `{}`; use screen, row, col, stack, frame, rect, text, image, icon or a Component", n.kind));
+                self.warn(n.line, format!("unknown node kind `{}`{}; use screen, row, col, stack, frame, rect, text, image, icon or a Component", n.kind, crate::hints::kind_hint(&n.kind)));
                 (Kind::Frame, None)
             }
         };
@@ -1136,8 +1572,9 @@ impl<'r, 'a> Ctx<'r, 'a> {
                 }
             }
             "style" | "grid" | "target" | "responsive" => {}
+            "mode" | "href" => {}
             _ if key.contains('.') => {}
-            _ => return Err(format!("unknown property `{}`", k)),
+            _ => return Err(crate::hints::unknown_prop(k, v)),
         }
         Ok(())
     }
@@ -1157,8 +1594,10 @@ pub fn token_map(doc: &Doc, mode: Option<&str>) -> HashMap<String, String> {
 }
 
 pub fn subst_tokens(tokens: &HashMap<String, String>, v: &str) -> String {
-    let mut r = Resolver { tokens: tokens.clone(), comps: HashMap::new(), diags: Vec::new() };
-    r.subst_tokens(v, 0, 0)
+    let doc = Doc::default();
+    let mut r = Resolver::new(&doc);
+    r.raw = vec![tokens.clone()];
+    r.subst_tokens(v, 0, 0, 0).unwrap_or_else(|| v.to_string())
 }
 
 pub fn resolve(doc: &Doc) -> Vec<Screen> {
@@ -1166,25 +1605,25 @@ pub fn resolve(doc: &Doc) -> Vec<Screen> {
     resolve_frames(doc, &frames, None)
 }
 
+pub fn expand_frame(doc: &Doc, frame: &Node, mode: Option<&str>) -> (Node, Vec<Diag>) {
+    let mut r = Resolver::new(doc);
+    let base = mode.and_then(|m| r.modes.iter().position(|x| x == m)).unwrap_or(0);
+    let mut expanded = r.expand(frame, 0);
+    r.apply_styles(&mut expanded);
+    r.subst_tree(&mut expanded, base);
+    (expanded, r.diags)
+}
+
 pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Screen> {
-    let mut r = Resolver { tokens: token_map(doc, mode), comps: HashMap::new(), diags: Vec::new() };
-    for c in &doc.components {
-        r.comps.insert(c.name.clone(), c);
-    }
-    let names: Vec<String> = r.tokens.keys().cloned().collect();
-    for k in names {
-        let v = r.tokens[&k].clone();
-        if v.contains('$') {
-            let nv = r.subst_tokens(&v, 0, 0);
-            r.tokens.insert(k, nv);
-        }
-    }
+    let mut r = Resolver::new(doc);
+    let base = mode.and_then(|m| r.modes.iter().position(|x| x == m)).unwrap_or(0);
     let mut out = Vec::new();
     for s in frames.iter().copied() {
         r.diags.clear();
         let mut expanded = r.expand(s, 0);
         expanded.props.retain(|(k, _)| !matches!(k.as_str(), "x" | "y" | "left" | "top"));
-        subst_all_tokens(&mut r, &mut expanded);
+        r.apply_styles(&mut expanded);
+        r.subst_tree(&mut expanded, base);
         let mut ctx = Ctx { r: &mut r };
         let mut root = ctx.convert(&expanded, Dir::Col, None);
         root.kind = Kind::Screen;
@@ -1231,18 +1670,6 @@ pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Sc
         out.push(Screen { id: s.id, name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
     }
     out
-}
-
-fn subst_all_tokens(r: &mut Resolver, n: &mut Node) {
-    let line = n.line;
-    for p in n.props.iter_mut() {
-        if p.1.contains('$') {
-            p.1 = r.subst_tokens(&p.1, line, 0);
-        }
-    }
-    for c in n.children.iter_mut() {
-        subst_all_tokens(r, c);
-    }
 }
 
 pub fn merge_docs(base: &mut Doc, other: Doc) {

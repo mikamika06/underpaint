@@ -5,6 +5,7 @@ pub mod diff;
 pub mod doc;
 pub mod effects;
 pub mod fonts;
+pub mod hints;
 pub mod html;
 pub mod icons;
 pub mod image;
@@ -55,11 +56,23 @@ impl Engine {
     }
 
     pub fn parse_with(&self, src: &str, base: Option<&Path>, read: &dyn Fn(&Path) -> Result<String, String>) -> Result<Loaded, ast::ParseError> {
-        let mut doc = ast::parse(src)?;
+        let (loaded, errs) = self.parse_with_all(src, base, read);
+        match errs.into_iter().next() {
+            Some(e) => Err(e),
+            None => Ok(loaded),
+        }
+    }
+
+    pub fn parse_all(&self, src: &str, base: Option<&Path>) -> (Loaded, Vec<ast::ParseError>) {
+        self.parse_with_all(src, base, &|p: &Path| std::fs::read_to_string(p).map_err(|e| e.to_string()))
+    }
+
+    pub fn parse_with_all(&self, src: &str, base: Option<&Path>, read: &dyn Fn(&Path) -> Result<String, String>) -> (Loaded, Vec<ast::ParseError>) {
+        let (mut doc, mut errs) = ast::parse_all(src);
         let mut seen: Vec<PathBuf> = Vec::new();
         let uses = std::mem::take(&mut doc.uses);
-        for u in uses.iter().filter(|u| !u.font) {
-            let u = &u.path;
+        for use_line in uses.iter().filter(|u| !u.font) {
+            let u = &use_line.path;
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),
@@ -68,12 +81,22 @@ impl Engine {
                 continue;
             }
             seen.push(p.clone());
-            let text = read(&p).map_err(|e| ast::ParseError { line: 0, msg: format!("use \"{}\": {}", u, e) })?;
-            let other = ast::parse(&text).map_err(|e| ast::ParseError { line: e.line, msg: format!("in {}: {}", u, e.msg) })?;
+            let text = match read(&p) {
+                Ok(t) => t,
+                Err(e) => {
+                    errs.push(ast::ParseError { line: use_line.line, msg: format!("use \"{}\": {}", u, e) });
+                    continue;
+                }
+            };
+            let (other, inner) = ast::parse_all(&text);
+            for e in inner {
+                errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", u, e.line, e.msg) });
+            }
             model::merge_docs(&mut doc, other);
         }
         doc.uses = uses;
-        Ok(Loaded { doc, base: base.map(|b| b.to_path_buf()) })
+        errs.sort_by_key(|e| e.line);
+        (Loaded { doc, base: base.map(|b| b.to_path_buf()) }, errs)
     }
 
     pub fn scenes(&self, loaded: &Loaded) -> Vec<Scene> {

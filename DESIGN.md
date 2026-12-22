@@ -81,7 +81,15 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
   `sub`, `set` and `text` write overrides on the instance (`sub` `body/title` gives `body.title.color=...`).
   New props are appended in the key order of the JSON object (alphabetical, serde_json default).
   `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
-  (`props: [keys]`), `remove` and `add` still work. `component.create` answers an error until milestone 2.
+  (`props: [keys]`), `remove` and `add` still work.
+- **`component.create`** (`id` or `path`, `name`, optional `params: {"name": "default"}`) moves the node into a
+  new component `name` (appended to `components`) and leaves an instance in its place. The instance keeps the
+  node's id, name and comments and the placement props `x y left top right bottom pos`; everything else stays
+  on the component root (a `screen` root becomes `frame`). The component's layers get fresh ids: the result
+  lists the instance in `changed`, the component's nodes in `created` and the node's old descendants in
+  `removed`. The page draws exactly as before. A top-level instance without `w` takes its width for
+  auto-placement from the component root. Errors: a page, a layer inside an instance (`sub`), a name that
+  does not start with a capital letter, or a name already in use.
 - **Undo and redo** are snapshot based: before each op batch the core keeps a copy of the Doc (ids included);
   batches with the same `merge` key in a row (one drag) make one step. 200 steps are kept. An external change
   (the agent rewrote the file) is one more step, so a human can undo an agent's edit. Ids are never reused:
@@ -188,13 +196,14 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
 `{"ok": false, "errors": [{"msg": ..., "line"?: ..., "index"?: ..., "op"?: ...}]}`.
 
 - `up_doc_open(ptr, len)`: `.up` text or JSON (version 1 `{"screens": ...}` or the Doc JSON form). Returns
-  `{"ok", "handle", "pages": [{"id","name","frames":[ids]}], "errors"}`.
+  `{"ok", "handle", "pages": [{"id","name","frames":[ids]}], "errors"}`. A text with errors does not open;
+  `errors` then lists every parse error of the text at once (`{"line","msg"}`, sorted by line).
 - `up_doc_apply(h, ptr, len)`: a JSON array of ops, or `{"ops": [...], "merge": "drag-12"}`. Returns
   `{"ok", "changed", "created", "removed", "errors", "pages", "undo": {"can_undo","can_redo"}}`.
 - `up_doc_undo(h)`, `up_doc_redo(h)`: `{"ok", "can_undo", "can_redo", "pages"}`; `ok` is false when there was
   nothing to undo.
-- `up_doc_replace(h, ptr, len)`: `{"ok", "new", "removed", "errors", "pages", "undo"}`; on a parse error the
-  document is unchanged.
+- `up_doc_replace(h, ptr, len)`: `{"ok", "new", "removed", "errors", "pages", "undo"}`; on parse errors the
+  document is unchanged and `errors` lists all of them.
 - `up_doc_text(h)`: the canonical text (raw UTF-8, not JSON). `up_doc_json(h)`: the Doc JSON form
   (`ast::doc_to_json`, lossless: ids, comments and lines included). `up_doc_close(h)` frees a handle.
 - `up_doc_node(h, id, sub_ptr, sub_len)`: the AST node (`id, kind, name, content, props, line, comments`),
@@ -497,24 +506,36 @@ absolute difference 0.059%. The differences are anti-aliasing at glyph and image
 
 ## 13. Core modules and how to add a prop
 
-- `ast.rs`: the Doc (AST v2), the parser (`parse`, `parse_nodes`), the canonical printer (`print_doc`,
+- `ast.rs`: the Doc (AST v2), the parser (`parse_all` returns the Doc and every error, sorted by line; `parse`
+  is `parse_all` that fails with the first error; `parse_nodes`), the canonical printer (`print_doc`,
   `relines` re-numbers `line` after edits), and the JSON form (`doc_to_json`, `doc_from_json`, `node_to_json`).
   Comments: whole-line comments are kept in `comments` of the next node, token, style, `when` line, block or
   page; comments after the last line are `Doc.tail`; a comment at the end of a line is `trailing`.
 - `doc.rs`: ids (`locate`, `node`, `parent_id`, `frame_of`), paths (`path_of`, `resolve_path`), frame placement
   (`frame_positions`, `device_size`), `replace_from`, and `Session` (undo, redo, merge, the id high-water mark).
 - `ops.rs`: `apply(doc, ops)`; `Session::apply` runs it on a copy and commits only on success.
-- `model.rs`: resolve. `resolve_frames(doc, frames, mode)` expands instances and substitutes tokens for the
-  mode, then `Ctx::apply` turns each prop into typed `El` fields. `El.id` is the AST id; layers that came from
+- `model.rs`: resolve. `resolve_frames(doc, frames, mode)` runs, per frame: `expand` (instances: parameter
+  defaults, instance parameters with variant checks, matching `when` blocks, `{...}` expressions, root props,
+  `layer.prop` overrides, slots), `apply_styles` (bundles spliced before the node's own props), `subst_tree`
+  (tokens in the mode in force at each node, `mode=` switches it for a subtree; a prop with an unknown token is
+  dropped after its error), then `Ctx::apply` turns each prop into typed `El` fields. `expand_frame` returns
+  the expanded node tree for one frame (for tools that want the resolved source). `El.id` is the AST id; layers that came from
   a component have `El.inner = true` and the outer instance's id (layout derives `SNode.sub` from that).
 - `layout.rs`: taffy layout to a `Scene`; decoded images are cached by content hash (`load_image_cached`).
 - `rtree.rs`: `frame_scenes` (resolve and lay out the frames of a page), `render_tree`, `glyph_path`,
   font keys (`inter@wght=600,opsz=20`).
+- `hints.rs`: did-you-mean. `unknown_prop` (CSS habits such as `border-radius`, `box-shadow`, `margin`,
+  `display`, `justify-content`, camelCase spellings of known props, then edit distance over `PROPS`),
+  `kind_hint` (`button`, `input`, `circle`, `colum`, ...), `did_you_mean(name, candidates, prefix)` used for
+  tokens, styles, components, parameters, variant values, layers and modes. Numbers accept `px`, `pt`, `dp`
+  and `sp` (all pixels); `pad=16px 24px` and `padding="16px 24px"` work like `pad=16,24`.
+- `lib.rs`: `Engine::parse_all(src, base)` returns the loaded Doc and every error, `use` failures included at
+  the `use` line; `Engine::parse` keeps failing with the first.
 
 Adding a prop (render, kit, checks agents): add the field to `El` in `model.rs` with its default in `El::new`,
 then one arm in `Ctx::apply` (`"myprop" => e.myprop = parse_x(v)?`); an `Err(String)` becomes a `syntax`
 defect on that line. A key without an arm is reported as an unknown property, so there is no separate list of
-known keys. Then read the field where it is drawn (`render.rs`) and emit it in `rtree.rs` (`emit_scene`). New
+known keys; add the key to `hints::PROPS` so a typo of it gets a suggestion. Then read the field where it is drawn (`render.rs`) and emit it in `rtree.rs` (`emit_scene`). New
 node kinds go in `kind_of`.
 
 ## 14. Render: fonts, text, paint and effects
