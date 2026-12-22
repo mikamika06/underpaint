@@ -193,7 +193,7 @@ fn interactive_ancestor(s: &Scene, i: usize) -> bool {
 fn input_text_child(s: &Scene, i: usize) -> Option<usize> {
     s.nodes[i].children.iter().copied().find(|&c| {
         let n = &s.nodes[c];
-        n.el.kind == Kind::Text && !n.el.abs && (n.rect.h - n.el.effective_line_height()).abs() < 1.0
+        n.el.kind == Kind::Text && !n.el.abs && n.rect.h < n.el.effective_line_height() * 1.5
     })
 }
 
