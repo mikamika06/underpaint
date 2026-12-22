@@ -65,7 +65,7 @@
       "--allowedTools mcp__underpaint__* and --disallowedTools Bash Write Edit MultiEdit NotebookEdit WebFetch WebSearch Task Agent",
       "--permission-prompts none: anything else is denied, nobody answers prompts",
       "the prompt suffix is in prompt_sent; nothing else is added",
-      "claude is the real binary, not the cmux shim on PATH (the shim adds --settings with cmux hooks)",
+      "claude is the installed binary, not a wrapper on PATH that could add its own settings",
       "session persistence is on so that follow-up screens resume the same conversation"
     ]
   },

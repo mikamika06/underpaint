@@ -10,7 +10,7 @@ Tokens: input 8, cache write 12823, cache read 127980, output 7189
 
 **call mcp__underpaint__render** `{"path": "kestrel.up", "screen": "Insights"}`
 
-> **result** mcp__underpaint__render: Insights 393x852: 0 errors, 0 warnings, no defects\nImage: screen Insights at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954783346-8jksz8.png] [+1 image]
+> **result** mcp__underpaint__render: Insights 393x852: 0 errors, 0 warnings, no defects\nImage: screen Insights at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954783346-8jksz8.png] [+1 image]
 
 ![seen 01-render.png](seen/01-render.png)
 
@@ -22,13 +22,13 @@ Tokens: input 8, cache write 12823, cache read 127980, output 7189
 
 **call mcp__underpaint__render** `{"path": "kestrel.up", "screen": "Insights", "out": "kestrel-insights.png"}`
 
-> **result** mcp__underpaint__render: Insights 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-insights.png.\nImage: screen Insights at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954791632-rquf7c.png] [+1 image]
+> **result** mcp__underpaint__render: Insights 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to kestrel-insights.png.\nImage: screen Insights at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954791632-rquf7c.png] [+1 image]
 
 ![seen 02-render.png](seen/02-render.png)
 
 **call mcp__underpaint__render** `{"path": "kestrel.up", "screen": "Insights", "width": 375}`
 
-> **result** mcp__underpaint__render: Insights 375x852: 0 errors, 0 warnings, no defects\nImage: screen Insights at 1.84x (690x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-kestrel-work/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954792246-2kqyjr.png] [+1 image]
+> **result** mcp__underpaint__render: Insights 375x852: 0 errors, 0 warnings, no defects\nImage: screen Insights at 1.84x (690x1568 px).\n[Image: source: ~/.claude/projects/session/ed462ab4-4b03-462e-bcad-f160d1c12165/tool-results/mcp-underpaint-blob-1797954792246-2kqyjr.png] [+1 image]
 
 ![seen 03-render.png](seen/03-render.png)
 
