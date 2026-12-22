@@ -1,6 +1,6 @@
 import type { RNode, RenderTree, Paint, Stroke, Effect, GlyphRun } from '../state/types';
 import { keyOf, parentKeyOf, normalizeTree } from '../state/tree';
-import { type Mat, type R, mul, applyVec, scaleOf, boundsOf, intersects, inflate, intersect, union, rrect, clampRadii } from './geom';
+import { rrectPath, type Mat, type R, mul, applyVec, scaleOf, boundsOf, intersects, inflate, intersect, union, rrect, clampRadii } from './geom';
 import type { GlyphCache } from './glyphs';
 import type { ImageCache } from './images';
 
@@ -437,8 +437,9 @@ export class Renderer {
 
   private shapes(ctx: Ctx, M: Mat, n: RNode): void {
     setM(ctx, M);
+    const missing = !!n.shape!.missing;
     for (const sp of n.shape!.paths) {
-      const p = this.shapePath(sp);
+      const p = missing ? rrectPath(0, 0, n.w, n.h, [2, 2, 2, 2]) : this.shapePath(sp);
       if (sp.fill) {
         const st = this.style(ctx, sp.fill, n.w, n.h);
         if (st) {
@@ -453,8 +454,9 @@ export class Renderer {
           ctx.lineWidth = sp.sw;
           ctx.lineCap = sp.cap ?? 'butt';
           ctx.lineJoin = sp.join ?? 'miter';
-          ctx.setLineDash([]);
+          ctx.setLineDash(missing ? [3, 2] : []);
           ctx.stroke(p);
+          if (missing) ctx.setLineDash([]);
         }
       }
     }

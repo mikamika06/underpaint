@@ -100,7 +100,7 @@ await test('click selects the frame child, double-click goes deeper', async () =
   expect((await sel())[0] === 'list', `escape: ${await sel()}`);
 });
 
-await test('shift-click adds, marquee selects inside a free frame', async () => {
+await test('shift-click adds, marquee selects in a screen and on the canvas', async () => {
   await selectNode('box1');
   const p2 = await at('box2');
   await page.keyboard.down('Shift');
@@ -109,16 +109,19 @@ await test('shift-click adds, marquee selects inside a free frame', async () => 
   const s = await sel();
   expect(s.length === 2 && s.includes('box1') && s.includes('box2'), `shift: ${s}`);
   const host = await page.evaluate(() => { const r = window.__up.view.host.getBoundingClientRect(); return { x: r.left, y: r.top }; });
-  await page.mouse.click(host.x + 1000, host.y + 720);
+  await page.mouse.click(host.x + 700, host.y + 300);
   expect((await sel()).length === 0, `click on empty canvas clears: ${await sel()}`);
-  const b = await nodeBox('board');
-  await page.keyboard.down('Meta');
-  await page.mouse.click(b.x + 4, b.y + 4);
-  await page.keyboard.up('Meta');
-  const b1 = await nodeBox('box1');
-  await drag([b1.x - 10, b1.y - 10], [b.x + b.w - 6, b.y + b.h - 6]);
+  await page.evaluate(() => window.__up.store.setViewport({ x: -40, y: -40, zoom: 0.75 }));
+  await settle(page, 200);
+  const m = await nodeBox('Main');
+  const z = 0.75;
+  await drag([m.x + 300 * z, m.y + 600 * z], [m.x + 10 * z, m.y + 100 * z]);
   const s2 = await sel();
-  expect(s2.length === 2 && s2.includes('box1') && s2.includes('box2'), `marquee: ${s2}`);
+  expect(s2.length === 2 && s2.includes('list') && s2.includes('board'), `marquee in a screen: ${s2}`);
+  await page.mouse.click(host.x + 360, host.y + 740);
+  await drag([host.x + 340, host.y + 760], [m.x - 20, m.y - 20]);
+  const s3 = await sel();
+  expect(s3.length === 1 && s3[0] === 'Main', `marquee on the canvas: ${s3}`);
 });
 
 await test('move in a free frame writes x and y, one undo step', async () => {
@@ -141,7 +144,7 @@ await test('smart guides snap to a sibling edge', async () => {
   const z = 1.5;
   await page.mouse.move(p[0], p[1]);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(p[0] + (178 * z * i) / 10, p[1] + (60 * z * i) / 10);
+  for (let i = 1; i <= 10; i++) await page.mouse.move(p[0] + (182 * z * i) / 10, p[1] + (60 * z * i) / 10);
   await settle(page, 50);
   await page.screenshot({ path: join(outDir, 'guides.png') });
   await page.mouse.up();
@@ -292,7 +295,8 @@ await test('creation tools: rectangle, ellipse, text, frame, line, pen', async (
   t = await text();
   expect(/text "Hello" x=200 y=200 size=16/.test(t), `text: ${line(t, /Hello/)}`);
   await page.keyboard.press('f');
-  await drag([1100, 735], [1100 + 150, 735 + 75]);
+  const hb = await page.evaluate(() => { const r = window.__up.view.host.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  await drag([hb.x + 660, hb.y + 690], [hb.x + 660 + 150, hb.y + 690 + 75]);
   t = await text();
   expect(/screen Frame1 w=100 h=50 x=\d+ y=\d+ fill=#FFFFFF/.test(t), `frame: ${line(t, /Frame1/)}`);
   await page.keyboard.press('l');

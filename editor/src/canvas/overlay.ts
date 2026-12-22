@@ -137,7 +137,8 @@ export function paintBase(ctx: CanvasRenderingContext2D, view: CanvasView): void
   }
   const nodes = store.selectedNodes.value;
   const editing = store.editingText.value;
-  if (nodes.length) {
+  const ghosted = nodes.some((n) => view.hidden.has(keyOf(n)));
+  if (nodes.length && !ghosted) {
     if (nodes.length > 1) for (const n of nodes) strokeQuad(ctx, quad(n as { m: Mat; w: number; h: number }), BLUE, 1);
     const q = selectionQuad()!;
     strokeQuad(ctx, q, BLUE, 1);
