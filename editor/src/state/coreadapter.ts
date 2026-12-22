@@ -133,8 +133,16 @@ class WasmDoc implements CoreDoc {
   }
 
   check(node?: number | null): CheckReport {
-    const r = this.d.check(node ?? 0) as CheckReport;
+    if (!node) return this.checkAll();
+    const r = this.d.check(node) as CheckReport;
     return { ...r, defects: r.defects ?? [] };
+  }
+
+  private checkAll(): CheckReport {
+    const reports = this.d.pages.flatMap((p) => p.frames ?? []).map((f) => ({ f, r: this.d.check(f) as CheckReport }));
+    const defects = reports.flatMap(({ f, r }) => (r.defects ?? []).map((x) => ({ ...x, id: `${f}:${x.id}` })));
+    const errors = defects.filter((x) => x.severity === 'error').length;
+    return { defects, errors, warnings: defects.length - errors, ok: errors === 0 };
   }
 
   exportCode(node: number, target: string): ExportResult {
