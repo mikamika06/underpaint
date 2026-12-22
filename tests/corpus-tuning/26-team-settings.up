@@ -1,0 +1,92 @@
+// about: desktop team settings with a section nav, a members list built from one row component and a danger zone
+// expect: spacing fields/email
+// expect: align head/learn
+// expect: rhythm members/m3
+// expect: palette danger/deltitle
+// expect: rhythm btns
+tokens
+  bg #FAFAFB
+  surface #FFFFFF
+  ink #18181B
+  muted #71717A
+  line #E4E4E7
+  accent #7C3AED
+  accent.soft #F3EEFF
+  danger #B91C1C
+  danger.soft #FEF2F2
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  space.10 40
+  radius.sm 6
+  radius.md 10
+  h1 24/32/700
+  h2 16/24/600
+  body 14/20
+  small 13/18
+  caption 12/16/500
+
+component Member name="Name" email="name@acme.io" role="Member" photo="img/avatar1.jpg"
+  row w=fill h=56 px=$space.4 gap=$space.3 align=center
+    image photo "{photo}" w=32 h=32 radius=full alt="{name}"
+    col who w=fill
+      text name "{name}" style=$body weight=600 color=$ink
+      text email "{email}" style=$small color=$muted
+    row rolepick h=32 px=$space.3 gap=$space.1 radius=$radius.sm stroke=$line align=center role=button
+      text "{role}" style=$small color=$ink
+      icon "chevron-down" size=14 color=$muted
+
+component Field label="Label" value=""
+  col w=480 gap=$space.1
+    text flabel "{label}" style=$small weight=500 color=$ink
+    row box w=fill h=36 px=$space.3 radius=$radius.sm stroke=$line fill=$surface align=center role=input
+      text value "{value}" style=$body color=$ink
+
+screen TeamSettings w=1280 h=hug fill=$bg
+  row app w=fill
+    col nav w=220 pad=$space.4 gap=$space.1
+      row navhead w=fill pb=$space.2
+        text navtitle "Settings" style=$h2 color=$ink
+      row n1 w=fill h=32 px=$space.3 radius=$radius.sm align=center role=link
+        text "Profile" style=$body color=$muted
+      row n2 w=fill h=32 px=$space.3 radius=$radius.sm fill=$accent.soft align=center role=link
+        text "Team" style=$body weight=600 color=$accent
+      row n3 w=fill h=32 px=$space.3 radius=$radius.sm align=center role=link
+        text "Billing" style=$body color=$muted
+      row n4 w=fill h=32 px=$space.3 radius=$radius.sm align=center role=link
+        text "Security" style=$body color=$muted
+    col main w=fill px=$space.10 py=$space.8 gap=$space.8
+      col head gap=$space.1
+        text title "Team" style=$h1 color=$ink
+        text sub "Manage who can see and edit projects in Acme." style=$body color=$muted
+        row learn h=24 pl=2 gap=$space.1 align=center role=link
+          text "Learn about roles" style=$body weight=500 color=$accent
+          icon "arrow-up-right" size=14 color=$accent
+      col fields gap=$space.4
+        Field tname label="Team name" value="Acme Design"
+        Field email label="Billing email" value="finance@acme.io" pl=2
+        Field url label="Workspace URL" value="acme.studio.app"
+      col membersec w=fill gap=$space.3
+        row actions w=fill align=center justify=between
+          text "Members · 4" style=$h2 color=$ink
+          row btns gap=$space.2 align=center
+            row export h=32 px=$space.3 radius=$radius.sm stroke=$line fill=$surface align=center role=button
+              text "Export CSV" style=$body weight=500 color=$ink
+            row invite h=36 px=$space.4 radius=$radius.sm fill=$accent align=center role=button
+              text "Invite people" style=$body weight=600 color=#FFFFFF
+        col members w=fill radius=$radius.md fill=$surface stroke=$line
+          Member m1 name="Ines Moreau" email="ines@acme.io" role="Owner" photo="img/avatar1.jpg"
+          divider
+          Member m2 name="Tomás Ruiz" email="tomas@acme.io" role="Admin" photo="img/avatar2.jpg"
+          divider
+          Member m3 name="Yuki Sato" email="yuki@acme.io" role="Member" photo="img/avatar3.jpg" h=64
+          divider
+          Member m4 name="Lena Fischer" email="lena@acme.io" role="Member" photo="img/avatar4.jpg"
+      col danger w=fill pad=$space.6 gap=$space.3 radius=$radius.md fill=$danger.soft stroke=#FECACA
+        text deltitle "Delete team" style=$h2 color=#BA1D1D
+        text "Deleting the team removes every project and cannot be undone." style=$body color=$ink
+        row delete h=36 px=$space.4 radius=$radius.sm fill=$danger align=center role=button self=start
+          text "Delete team" style=$body weight=600 color=#FFFFFF

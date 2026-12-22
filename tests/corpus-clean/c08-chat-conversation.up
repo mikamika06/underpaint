@@ -1,0 +1,92 @@
+// about: one-to-one chat in the style of iMessage with a centred contact header, grouped bubbles, a photo, read receipt, typing indicator and composer
+tokens
+  bg #FFFFFF
+  bar #F7F7F8
+  ink #000000
+  ink.muted #6C6C70
+  ink.faint #0000004D
+  line #D9D9DE
+  incoming #E9E9EB
+  outgoing #0A6CF5
+  link #0A6CF5
+  typing.dot #8E8E93
+  on.outgoing #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.bubble 18
+  radius.tail 6
+  body 17/22
+  label 17/24/600
+  caption 12/16
+  caption.strong 12/16/600
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component In msg="Hi" corners=18,18,18,6
+  row px=$space.3 py=$space.2 radius={corners} fill=$incoming
+    text body "{msg}" style=$body color=$ink maxw=256
+
+component Out msg="Hi" corners=18,18,6,18
+  row px=$space.3 py=$space.2 radius={corners} fill=$outgoing
+    text body "{msg}" style=$body color=$on.outgoing maxw=256
+
+screen Chat w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    col top w=fill fill=$bar
+      StatusBar status
+      row header w=fill h=64 px=$space.2 align=center
+        row back w=64 h=44 align=center role=button label="Back to messages"
+          icon "chevron-left" size=28 color=$link
+        col contact w=fill gap=$space.1 align=center role=button
+          image avatar "img/avatar6.jpg" w=40 h=40 radius=full alt="Olena Marchenko"
+          row name gap=2 align=center
+            text "Olena Marchenko" style=$caption color=$ink
+            icon "chevron-right" size=12 color=$ink.muted
+        row video w=64 h=44 align=center justify=end pr=$space.2 role=button label="FaceTime video"
+          icon "video" size=24 color=$link
+      divider
+    col thread w=fill h=fill px=$space.4 py=$space.4 gap=$space.3 justify=end
+      row stamp w=fill justify=center gap=$space.1 align=baseline
+        text "Today" style=$caption.strong color=$ink.muted
+        text "9:12" style=$caption color=$ink.muted
+      col g1 w=fill gap=$space.1 align=start
+        In m1 msg="Are we still on for the Carpathians this weekend?"
+      col g2 w=fill gap=$space.1 align=end
+        Out m2 msg="Yes! The train leaves Friday at 18:40, I booked two seats"
+      col g3 w=fill gap=$space.1 align=start
+        image photo "img/attach.jpg" w=240 h=160 radius=$radius.bubble fit=cover alt="Sunset over the mountains seen from the cabin"
+        In m3 msg="The view from the cabin. The hosts say there is snow already"
+      col g4 w=fill gap=$space.1 align=end
+        Out m4 msg="Stop it, I am packing right now" corners=18,18,6,18
+        Out m5 msg="Should I bring the big thermos?" corners=18,6,6,18
+        text read "Read 9:38" style=$caption color=$ink.muted
+      row typing h=38 px=$space.4 gap=$space.1 radius=$radius.bubble fill=$incoming align=center
+        rect w=8 h=8 radius=full fill=$typing.dot
+        rect w=8 h=8 radius=full fill=$typing.dot
+        rect w=8 h=8 radius=full fill=$typing.dot
+    row composer w=fill px=$space.2 pt=$space.2 pb=42 gap=$space.1 align=center
+      row add w=44 h=44 align=center justify=center role=button label="Add attachment"
+        row disc w=34 h=34 radius=full fill=$incoming align=center justify=center
+          icon "plus" size=20 color=$ink.muted
+      row input w=fill h=44 align=center role=input label="Message"
+        row field w=fill h=36 pl=$space.3 pr=$space.1 radius=full stroke=$line align=center
+          text "iMessage" style=$body color=$ink.muted w=fill
+          row mic w=28 h=28 align=center justify=center
+            icon "mic" size=18 color=$ink.muted

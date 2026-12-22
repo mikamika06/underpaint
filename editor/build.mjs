@@ -19,6 +19,10 @@ function copyDemos() {
   for (const dir of sources) {
     if (!existsSync(dir)) continue;
     for (const f of readdirSync(dir).sort()) {
+      if (statSync(join(dir, f)).isDirectory()) {
+        cpSync(join(dir, f), join(out, f), { recursive: true });
+        continue;
+      }
       if (!f.endsWith('.up')) continue;
       const text = readFileSync(join(dir, f), 'utf8');
       cpSync(join(dir, f), join(out, f));

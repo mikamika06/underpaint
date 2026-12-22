@@ -320,9 +320,9 @@ fn tokenize(text: &str, line: usize) -> Result<Vec<Tok>, ParseError> {
         let mut depth = 0i32;
         while i < chars.len() {
             let ch = chars[i];
-            if ch == '(' {
+            if ch == '(' || ch == '{' {
                 depth += 1;
-            } else if ch == ')' {
+            } else if ch == ')' || ch == '}' {
                 depth -= 1;
             } else if (ch == '=' && depth == 0) || (ch.is_whitespace() && depth <= 0) {
                 break;
@@ -341,9 +341,9 @@ fn tokenize(text: &str, line: usize) -> Result<Vec<Tok>, ParseError> {
                 let mut depth = 0i32;
                 while i < chars.len() {
                     let ch = chars[i];
-                    if ch == '(' {
+                    if ch == '(' || ch == '{' {
                         depth += 1;
-                    } else if ch == ')' {
+                    } else if ch == ')' || ch == '}' {
                         depth -= 1;
                     } else if ch.is_whitespace() && depth <= 0 {
                         break;
@@ -402,11 +402,14 @@ pub fn is_ident(s: &str) -> bool {
         && s.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-' || c == '.')
 }
 
-fn node_from_tokens(toks: Vec<Tok>, line: usize) -> Result<Node, ParseError> {
+fn node_from_tokens(toks: Vec<Tok>, line: usize, errs: &mut Vec<ParseError>) -> Result<Node, ParseError> {
     let mut it = toks.into_iter();
     let kind = match it.next() {
         Some(Tok::Word(w)) => w,
         Some(Tok::Str(_)) => return err(line, "a line must start with a node kind such as `text`, `row` or `col`"),
+        Some(Tok::Pair(k, _)) if k.contains('.') => {
+            return err(line, format!("a line must start with a node kind, found `{}=`; layer overrides go on the lines under a component's `when`, or on an instance line", k))
+        }
         Some(Tok::Pair(k, _)) => return err(line, format!("a line must start with a node kind, found `{}=`", k)),
         None => return err(line, "empty line"),
     };
@@ -420,16 +423,18 @@ fn node_from_tokens(toks: Vec<Tok>, line: usize) -> Result<Node, ParseError> {
             Tok::Word(w) => {
                 if node.name.is_none() && node.content.is_none() && node.props.is_empty() {
                     if !is_ident(&w) {
-                        return err(line, format!("`{}` is not a valid name; names use letters, digits, - and _", w));
+                        errs.push(ParseError { line, msg: format!("`{}` is not a valid name; names use letters, digits, - and _", w) });
+                        continue;
                     }
                     node.name = Some(w);
                 } else {
-                    return err(line, format!("unexpected `{}`: write properties as key=value, and quote text like \"{}\"", w, w));
+                    errs.push(ParseError { line, msg: format!("unexpected `{}`: write properties as key=value, and quote text like \"{}\"", w, w) });
                 }
             }
             Tok::Str(s) => {
                 if node.content.is_some() {
-                    return err(line, "only one quoted string per line");
+                    errs.push(ParseError { line, msg: "only one quoted string per line; join the text or put it in a second text node".into() });
+                    continue;
                 }
                 node.content = Some(s);
             }
@@ -471,7 +476,7 @@ fn scan(src: &str, first_line: usize) -> (Vec<Raw>, Vec<String>) {
     (lines, pending)
 }
 
-fn build(lines: &[Raw], start: usize, parent_indent: Option<usize>) -> Result<(Vec<LTree>, usize), ParseError> {
+fn build(lines: &[Raw], start: usize, parent_indent: Option<usize>, errs: &mut Vec<ParseError>) -> (Vec<LTree>, usize) {
     let mut out = Vec::new();
     let mut i = start;
     let mut level: Option<usize> = None;
@@ -487,31 +492,44 @@ fn build(lines: &[Raw], start: usize, parent_indent: Option<usize>) -> Result<(V
             Some(lv) => {
                 if l.indent < lv {
                     if parent_indent.map(|p| l.indent > p).unwrap_or(true) {
-                        return err(l.line, "indentation does not match any outer level");
+                        errs.push(ParseError { line: l.line, msg: format!("indentation does not match any outer level ({} spaces here, {} on the line above's level); indent by two spaces per level", l.indent, lv) });
+                    } else {
+                        break;
                     }
-                    break;
-                }
-                if l.indent > lv {
-                    return err(l.line, "unexpected indentation");
+                } else if l.indent > lv {
+                    errs.push(ParseError { line: l.line, msg: "unexpected indentation".into() });
                 }
             }
         }
-        let (kids, next) = build(lines, i + 1, Some(l.indent))?;
+        let (kids, next) = build(lines, i + 1, Some(l.indent), errs);
         out.push(LTree { li: i, kids });
         i = next;
     }
-    Ok((out, i))
+    (out, i)
 }
 
-fn to_node(lines: &[Raw], t: &LTree) -> Result<Node, ParseError> {
+fn to_node(lines: &[Raw], t: &LTree, errs: &mut Vec<ParseError>) -> Option<Node> {
     let r = &lines[t.li];
-    let mut n = node_from_tokens(tokenize(&r.text, r.line)?, r.line)?;
-    n.comments = r.lead.clone();
-    n.trailing = r.trail.clone();
-    for k in &t.kids {
-        n.children.push(to_node(lines, k)?);
+    let parsed = tokenize(&r.text, r.line).and_then(|toks| node_from_tokens(toks, r.line, errs));
+    match parsed {
+        Ok(mut n) => {
+            n.comments = r.lead.clone();
+            n.trailing = r.trail.clone();
+            for k in &t.kids {
+                if let Some(c) = to_node(lines, k, errs) {
+                    n.children.push(c);
+                }
+            }
+            Some(n)
+        }
+        Err(e) => {
+            errs.push(e);
+            for k in &t.kids {
+                to_node(lines, k, errs);
+            }
+            None
+        }
     }
-    Ok(n)
 }
 
 fn flat_lines(t: &LTree, out: &mut Vec<usize>) {
@@ -563,7 +581,7 @@ fn pairs_only(r: &Raw, what: &str) -> Result<Vec<(String, String)>, ParseError> 
     Ok(out)
 }
 
-fn parse_when(lines: &[Raw], t: &LTree) -> Result<When, ParseError> {
+fn parse_when(lines: &[Raw], t: &LTree, errs: &mut Vec<ParseError>) -> Result<When, ParseError> {
     let r = &lines[t.li];
     let mut w = When { line: r.line, comments: r.lead.clone(), trailing: r.trail.clone(), ..Default::default() };
     let toks = tokenize(&r.text, r.line)?;
@@ -576,6 +594,10 @@ fn parse_when(lines: &[Raw], t: &LTree) -> Result<When, ParseError> {
                 } else {
                     w.conds.push((k, v));
                 }
+            }
+            Tok::Word(word) if is_ident(word.trim_start_matches('!')) => {
+                let neg = word.starts_with('!');
+                w.conds.push((word.trim_start_matches('!').to_string(), if neg { "false" } else { "true" }.to_string()));
             }
             _ => return err(r.line, "when takes conditions such as `when variant=ghost size=sm`"),
         }
@@ -590,14 +612,17 @@ fn parse_when(lines: &[Raw], t: &LTree) -> Result<When, ParseError> {
     flat_lines(t, &mut idx);
     for li in idx {
         let l = &lines[li];
-        w.lines.push(WhenLine { sets: pairs_only(l, "when")?, line: l.line, comments: l.lead.clone(), trailing: l.trail.clone() });
+        match pairs_only(l, "when") {
+            Ok(sets) => w.lines.push(WhenLine { sets, line: l.line, comments: l.lead.clone(), trailing: l.trail.clone() }),
+            Err(e) => errs.push(e),
+        }
     }
     Ok(w)
 }
 
-fn parse_component(lines: &[Raw], t: &LTree) -> Result<Component, ParseError> {
+fn parse_component(lines: &[Raw], t: &LTree, errs: &mut Vec<ParseError>) -> Result<Component, ParseError> {
     let r = &lines[t.li];
-    let n = node_from_tokens(tokenize(&r.text, r.line)?, r.line)?;
+    let n = node_from_tokens(tokenize(&r.text, r.line)?, r.line, errs)?;
     let name = match &n.name {
         Some(s) => s.clone(),
         None => return err(r.line, "component needs a name, for example: component Button label=\"OK\""),
@@ -613,9 +638,12 @@ fn parse_component(lines: &[Raw], t: &LTree) -> Result<Component, ParseError> {
     let mut whens = Vec::new();
     for k in &t.kids {
         if head_word(&lines[k.li].text) == "when" {
-            whens.push(parse_when(lines, k)?);
-        } else {
-            nodes.push(to_node(lines, k)?);
+            match parse_when(lines, k, errs) {
+                Ok(w) => whens.push(w),
+                Err(e) => errs.push(e),
+            }
+        } else if let Some(n) = to_node(lines, k, errs) {
+            nodes.push(n);
         }
     }
     let root = match nodes.len() {
@@ -632,12 +660,24 @@ fn parse_component(lines: &[Raw], t: &LTree) -> Result<Component, ParseError> {
 }
 
 pub fn parse(src: &str) -> Result<Doc, ParseError> {
+    let (doc, errs) = parse_all(src);
+    match errs.into_iter().next() {
+        Some(e) => Err(e),
+        None => Ok(doc),
+    }
+}
+
+pub fn parse_all(src: &str) -> (Doc, Vec<ParseError>) {
     let trimmed = src.trim_start_matches('\u{feff}').trim_start();
     if trimmed.starts_with('{') {
-        return parse_json(trimmed);
+        return match parse_json(trimmed) {
+            Ok(d) => (d, Vec::new()),
+            Err(e) => (Doc::default(), vec![e]),
+        };
     }
+    let mut errs: Vec<ParseError> = Vec::new();
     let (lines, tail) = scan(src, 1);
-    let (top, _) = build(&lines, 0, None)?;
+    let (top, _) = build(&lines, 0, None, &mut errs);
     let mut doc = Doc { tail, ..Default::default() };
     let mut implicit: Option<usize> = None;
     let mut tokens_seen = false;
@@ -646,17 +686,25 @@ pub fn parse(src: &str) -> Result<Doc, ParseError> {
         let r = &lines[t.li];
         match head_word(&r.text) {
             "use" | "import" => {
-                let toks = tokenize(&r.text, r.line)?;
+                let toks = match tokenize(&r.text, r.line) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        errs.push(e);
+                        continue;
+                    }
+                };
                 let mut u = Use { line: r.line, comments: r.lead.clone(), trailing: r.trail.clone(), ..Default::default() };
+                let mut bad = false;
                 for tk in toks.into_iter().skip(1) {
                     match tk {
                         Tok::Word(w) if w == "font" => u.font = true,
                         Tok::Str(s) if u.path.is_empty() => u.path = s,
-                        _ => return err(r.line, "use needs a quoted path, for example: use \"design.up\""),
+                        _ => bad = true,
                     }
                 }
-                if u.path.is_empty() {
-                    return err(r.line, "use needs a quoted path, for example: use \"design.up\"");
+                if bad || u.path.is_empty() {
+                    errs.push(ParseError { line: r.line, msg: "use needs a quoted path, for example: use \"design.up\"".into() });
+                    continue;
                 }
                 doc.uses.push(u);
             }
@@ -667,19 +715,41 @@ pub fn parse(src: &str) -> Result<Doc, ParseError> {
                     doc.tokens.trailing = r.trail.clone();
                     tokens_seen = true;
                 }
-                for tk in tokenize(r.text.trim_end_matches(':'), r.line)?.into_iter().skip(1) {
-                    match tk {
-                        Tok::Pair(k, v) if k == "modes" => {
-                            doc.tokens.modes = v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                match tokenize(r.text.trim_end_matches(':'), r.line) {
+                    Ok(toks) => {
+                        for tk in toks.into_iter().skip(1) {
+                            match tk {
+                                Tok::Pair(k, v) if k == "modes" => {
+                                    doc.tokens.modes = v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                                }
+                                _ => errs.push(ParseError { line: r.line, msg: "tokens takes only modes=, for example: tokens modes=light,dark".into() }),
+                            }
                         }
-                        _ => return err(r.line, "tokens takes only modes=, for example: tokens modes=light,dark"),
                     }
+                    Err(e) => errs.push(e),
                 }
                 let multi = !doc.tokens.modes.is_empty();
                 let mut idx = Vec::new();
                 flat_lines(t, &mut idx);
                 for li in idx {
-                    doc.tokens.items.push(token_line(&lines[li], multi)?);
+                    match token_line(&lines[li], multi) {
+                        Ok(item) => {
+                            if multi && item.values.len() > doc.tokens.modes.len() {
+                                errs.push(ParseError {
+                                    line: item.line,
+                                    msg: format!(
+                                        "token {} has {} values but tokens declares {} modes ({}); quote a value that holds spaces",
+                                        item.name,
+                                        item.values.len(),
+                                        doc.tokens.modes.len(),
+                                        doc.tokens.modes.join(", ")
+                                    ),
+                                });
+                            }
+                            doc.tokens.items.push(item);
+                        }
+                        Err(e) => errs.push(e),
+                    }
                 }
             }
             "styles" | "styles:" => {
@@ -693,33 +763,66 @@ pub fn parse(src: &str) -> Result<Doc, ParseError> {
                 flat_lines(t, &mut idx);
                 for li in idx {
                     let l = &lines[li];
-                    let mut toks = tokenize(&l.text, l.line)?.into_iter();
+                    let toks = match tokenize(&l.text, l.line) {
+                        Ok(t) => t,
+                        Err(e) => {
+                            errs.push(e);
+                            continue;
+                        }
+                    };
+                    let mut toks = toks.into_iter();
                     let name = match toks.next() {
                         Some(Tok::Word(w)) if is_ident(&w) => w,
-                        _ => return err(l.line, "a style line starts with its name, for example: card fill=$surface radius=20"),
+                        _ => {
+                            errs.push(ParseError { line: l.line, msg: "a style line starts with its name, for example: card fill=$surface radius=20".into() });
+                            continue;
+                        }
                     };
                     let mut props = Vec::new();
                     for tk in toks {
                         match tk {
                             Tok::Pair(k, v) => props.push((k, v)),
-                            _ => return err(l.line, format!("style {} takes key=value pairs only", name)),
+                            _ => errs.push(ParseError { line: l.line, msg: format!("style {} takes key=value pairs only", name) }),
                         }
                     }
                     doc.styles.items.push(Style { name, props, line: l.line, comments: l.lead.clone(), trailing: l.trail.clone() });
                 }
             }
-            "component" => doc.components.push(parse_component(&lines, t)?),
+            "component" => match parse_component(&lines, t, &mut errs) {
+                Ok(c) => {
+                    if doc.components.iter().any(|x| x.name == c.name) {
+                        errs.push(ParseError { line: c.line, msg: format!("component {} is defined twice; rename one", c.name) });
+                    }
+                    doc.components.push(c)
+                }
+                Err(e) => {
+                    errs.push(e);
+                    for k in &t.kids {
+                        if head_word(&lines[k.li].text) != "when" {
+                            to_node(&lines, k, &mut errs);
+                        }
+                    }
+                }
+            },
             "page" => {
-                let n = node_from_tokens(tokenize(&r.text, r.line)?, r.line)?;
+                let n = match tokenize(&r.text, r.line).and_then(|toks| node_from_tokens(toks, r.line, &mut errs)) {
+                    Ok(n) => n,
+                    Err(e) => {
+                        errs.push(e);
+                        continue;
+                    }
+                };
                 let name = n.content.clone().or(n.name.clone()).unwrap_or_else(|| format!("Page {}", doc.pages.len() + 1));
                 let mut page = Page { name, props: n.props, line: r.line, comments: r.lead.clone(), trailing: r.trail.clone(), ..Default::default() };
                 for k in &t.kids {
-                    page.children.push(to_node(&lines, k)?);
+                    if let Some(c) = to_node(&lines, k, &mut errs) {
+                        page.children.push(c);
+                    }
                 }
                 doc.pages.push(page);
             }
             "screen" => {
-                let n = to_node(&lines, t)?;
+                let Some(n) = to_node(&lines, t, &mut errs) else { continue };
                 let pi = match implicit {
                     Some(i) => i,
                     None => {
@@ -731,21 +834,34 @@ pub fn parse(src: &str) -> Result<Doc, ParseError> {
                 doc.pages[pi].children.push(n);
             }
             other => {
-                return err(
-                    r.line,
-                    format!("top level allows use, tokens, styles, component, page and screen; found `{}` (indent it under a screen)", other),
-                )
+                let hint = match other {
+                    "when" => " (a when block goes inside a component, under its root)".to_string(),
+                    "frame" | "row" | "col" | "stack" | "grid" | "free" => format!(" (a top-level frame is a screen: screen Name w=390 h=844; or indent this {} under a screen)", other),
+                    _ => " (indent it under a screen)".to_string(),
+                };
+                errs.push(ParseError { line: r.line, msg: format!("top level allows use, tokens, styles, component, page and screen; found `{}`{}", other, hint) });
+                for k in &t.kids {
+                    to_node(&lines, k, &mut errs);
+                }
             }
         }
     }
     doc.number();
-    Ok(doc)
+    errs.sort_by_key(|e| e.line);
+    let mut seen = std::collections::HashSet::new();
+    errs.retain(|e| seen.insert((e.line, e.msg.clone())));
+    (doc, errs)
 }
 
 pub fn parse_nodes(src: &str) -> Result<Vec<Node>, ParseError> {
+    let mut errs = Vec::new();
     let (lines, _) = scan(src, 1);
-    let (top, _) = build(&lines, 0, None)?;
-    top.iter().map(|t| to_node(&lines, t)).collect()
+    let (top, _) = build(&lines, 0, None, &mut errs);
+    let nodes: Vec<Node> = top.iter().filter_map(|t| to_node(&lines, t, &mut errs)).collect();
+    match errs.into_iter().min_by_key(|e| e.line) {
+        Some(e) => Err(e),
+        None => Ok(nodes),
+    }
 }
 
 fn json_scalar(v: &Value) -> Option<String> {
@@ -1225,7 +1341,19 @@ pub fn quote(s: &str) -> String {
 }
 
 fn needs_quote(v: &str) -> bool {
-    v.is_empty() || v.starts_with('"') || v.contains(" //") || v.chars().any(|c| c.is_whitespace() || c == '"')
+    if v.is_empty() || v.starts_with('"') || v.contains(" //") || v.contains('"') {
+        return true;
+    }
+    let mut depth = 0i32;
+    for c in v.chars() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            c if c.is_whitespace() && depth <= 0 => return true,
+            _ => {}
+        }
+    }
+    depth != 0
 }
 
 fn is_plain_number(v: &str) -> bool {

@@ -1,0 +1,122 @@
+// about: mobile banking home in the style of Revolut with balance, quick actions, a savings goal, recent activity and a tab bar
+tokens
+  bg #F2F3F7
+  surface #FFFFFF
+  ink #0E1014
+  ink.muted #5B6170
+  ink.faint #0E101459
+  line #E6E8EE
+  accent #3B5BFD
+  accent.soft #EBEFFF
+  positive #0B7A45
+  positive.soft #E3F5EB
+  alert #E5484D
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  space.8 32
+  radius.sm 8
+  radius.md 12
+  radius.lg 20
+  display 40/48/700
+  title 20/28/600
+  body 16/24
+  small 14/20
+  caption 12/16/500
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$body weight=600 color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component IconButton glyph="search" label="Search"
+  row w=44 h=44 radius=full fill=$surface align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$ink
+
+component Action label="Send" glyph="send"
+  col w=fill gap=$space.2 align=center role=button
+    row disc w=52 h=52 radius=full fill=$surface align=center justify=center
+      icon glyph "{glyph}" size=22 color=$accent
+    text label "{label}" style=$caption color=$ink
+
+component Tx name="Merchant" meta="Today" amount="0" glyph="shopping-cart" tint=$accent.soft tone=$accent amountcolor=$ink
+  row w=fill h=56 gap=$space.3 align=center
+    row tile w=40 h=40 radius=full fill={tint} align=center justify=center
+      icon glyph "{glyph}" size=20 color={tone}
+    col who w=fill
+      text name "{name}" style=$body weight=500 color=$ink
+      text meta "{meta}" style=$small color=$ink.muted
+    text amount "{amount}" style=$body weight=600 color={amountcolor}
+
+component Tab label="Home" glyph="house" ink=$ink.muted
+  col w=fill h=48 gap=2 align=center justify=center role=tab
+    icon glyph "{glyph}" size=24 color={ink}
+    text label "{label}" style=$caption color={ink}
+
+screen BankingHome w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    StatusBar status
+    col content w=fill h=fill px=$space.5 pt=$space.2 gap=$space.6
+      row header w=fill h=48 gap=$space.3 align=center
+        image avatar "img/avatar4.jpg" w=40 h=40 radius=full alt="Daria Kovalenko"
+        col greet w=fill
+          text hello "Good morning" style=$small color=$ink.muted
+          text name "Daria Kovalenko" style=$body weight=600 color=$ink
+        IconButton search glyph="search" label="Search"
+        stack notify overlap=ok
+          IconButton bell glyph="bell" label="Notifications"
+          rect dot pos=abs x=26 y=10 w=10 h=10 radius=full fill=$alert stroke=2,$surface
+      col balance w=fill gap=$space.2
+        text label "Total balance" style=$small color=$ink.muted
+        row amount align=baseline
+          text whole "€12,480" style=$display color=$ink
+          text cents ".36" style=$title color=$ink
+        row delta h=28 px=$space.3 gap=$space.1 radius=full fill=$positive.soft align=center
+          icon "trending-up" size=16 color=$positive
+          text "+€1,240.50 this month" style=$small weight=500 color=$positive
+      row actions w=fill gap=$space.3
+        Action add label="Add money" glyph="plus"
+        Action send label="Send" glyph="arrow-up-right"
+        Action request label="Request" glyph="arrow-down"
+        Action exchange label="Exchange" glyph="arrow-down-up"
+      col cards w=fill gap=$space.3
+        row vault w=fill pad=$space.4 gap=$space.3 radius=$radius.lg fill=$surface align=center role=button
+          row tile w=44 h=44 radius=$radius.md fill=$accent.soft align=center justify=center
+            icon "plane" size=22 color=$accent
+          col goal w=fill gap=$space.2
+            row top w=fill justify=between align=baseline
+              text "Japan in April" style=$body weight=600 color=$ink
+              text "64%" style=$small weight=600 color=$accent
+            row track w=fill h=6 radius=full fill=$accent.soft
+              rect progress w=166 h=6 radius=full fill=$accent
+            text "€3,200 of €5,000 saved" style=$small color=$ink.muted
+        col activity w=fill pad=$space.4 gap=$space.1 radius=$radius.lg fill=$surface
+          row head w=fill h=44 justify=between align=center
+            text "Recent activity" style=$title color=$ink
+            row seeall h=44 align=center role=link
+              text "See all" style=$small weight=600 color=$accent
+          Tx lidl name="Lidl" meta="Today, 08:42 · Groceries" amount="−€34.20" glyph="shopping-cart"
+          Tx salary name="Nordwave GmbH" meta="Yesterday · Salary" amount="+€3,450.00" glyph="briefcase" tint=$positive.soft tone=$positive amountcolor=$positive
+          Tx bolt name="Bolt" meta="Yesterday, 23:15 · Transport" amount="−€9.80" glyph="car"
+    col tabbar w=fill pb=34 fill=$surface
+      divider
+      row tabs w=fill h=48 px=$space.2
+        Tab home label="Home" glyph="house" ink=$accent
+        Tab payments label="Payments" glyph="arrow-down-up"
+        Tab cards label="Cards" glyph="credit-card"
+        Tab invest label="Invest" glyph="chart-line"
+        Tab profile label="Profile" glyph="user"

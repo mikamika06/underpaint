@@ -34,7 +34,7 @@ export async function launch() {
   return chromium.launch({ headless: true, args: process.env.UP_VSYNC ? [] : args });
 }
 
-export async function openEditor(browser, url, { w = 1440, h = 900, dpr = 2 } = {}) {
+export async function openEditor(browser, url, { w = 1440, h = 900, dpr = 2, blank = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   const page = await ctx.newPage();
   const errors = [];
@@ -43,7 +43,8 @@ export async function openEditor(browser, url, { w = 1440, h = 900, dpr = 2 } = 
     if (m.type() === 'error') errors.push(m.text());
   });
   await page.goto(url);
-  await page.waitForFunction(() => window.__upBoot && window.__up && window.__up.store.tree.value);
+  if (blank) await page.waitForFunction(() => window.__upBoot && window.__up && window.__upOpenText);
+  else await page.waitForFunction(() => window.__upBoot && window.__up && window.__up.store.tree.value);
   await page.waitForTimeout(400);
   return { ctx, page, errors };
 }

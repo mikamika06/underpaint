@@ -1,0 +1,51 @@
+{
+ "version": 1,
+ "note": "Bundled fonts. All SIL Open Font License 1.1; licence texts in license_file. Font keys: <face>@<axis>=<value>,... where face is the slug below.",
+ "families": [
+  {"family": "Inter", "slug": "inter", "category": "sans-serif", "license": "OFL-1.1", "license_file": "OFL.txt", "faces": [
+    {"face": "inter", "file": "InterVariable.ttf", "italic": false, "weight": [100, 900], "axes": [{"tag": "opsz", "min": 14.0, "default": 14.0, "max": 32.0}, {"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "4.001", "bytes": 879708, "embedded": "always"},
+    {"face": "inter-italic", "file": "InterVariable-Italic.ttf", "italic": true, "weight": [100, 900], "axes": [{"tag": "opsz", "min": 14.0, "default": 14.0, "max": 32.0}, {"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "4.001", "bytes": 906596, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Geist", "slug": "geist", "category": "sans-serif", "license": "OFL-1.1", "license_file": "licenses/geist-OFL.txt", "faces": [
+    {"face": "geist", "file": "Geist-Variable.ttf", "italic": false, "weight": [100, 900], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "1.800", "bytes": 169056, "embedded": "embed-fonts"},
+    {"face": "geist-italic", "file": "Geist-Italic-Variable.ttf", "italic": true, "weight": [100, 900], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "1.800", "bytes": 174584, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Manrope", "slug": "manrope", "category": "sans-serif", "license": "OFL-1.1", "license_file": "licenses/manrope-OFL.txt", "faces": [
+    {"face": "manrope", "file": "Manrope-Variable.ttf", "italic": false, "weight": [200, 800], "axes": [{"tag": "wght", "min": 200.0, "default": 200.0, "max": 800.0}], "version": "4.505", "bytes": 164700, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Plus Jakarta Sans", "slug": "plus-jakarta-sans", "category": "sans-serif", "license": "OFL-1.1", "license_file": "licenses/plusjakartasans-OFL.txt", "faces": [
+    {"face": "plus-jakarta-sans", "file": "PlusJakartaSans-Variable.ttf", "italic": false, "weight": [200, 800], "axes": [{"tag": "wght", "min": 200.0, "default": 400.0, "max": 800.0}], "version": "2.071", "bytes": 176288, "embedded": "embed-fonts"},
+    {"face": "plus-jakarta-sans-italic", "file": "PlusJakartaSans-Italic-Variable.ttf", "italic": true, "weight": [200, 800], "axes": [{"tag": "wght", "min": 200.0, "default": 400.0, "max": 800.0}], "version": "2.071", "bytes": 183188, "embedded": "embed-fonts"}
+  ]},
+  {"family": "DM Sans", "slug": "dm-sans", "category": "sans-serif", "license": "OFL-1.1", "license_file": "licenses/dmsans-OFL.txt", "faces": [
+    {"face": "dm-sans", "file": "DMSans-Variable.ttf", "italic": false, "weight": [100, 1000], "axes": [{"tag": "opsz", "min": 9.0, "default": 9.0, "max": 40.0}, {"tag": "wght", "min": 100.0, "default": 400.0, "max": 1000.0}], "version": "4.004", "bytes": 240164, "embedded": "embed-fonts"},
+    {"face": "dm-sans-italic", "file": "DMSans-Italic-Variable.ttf", "italic": true, "weight": [100, 1000], "axes": [{"tag": "opsz", "min": 9.0, "default": 9.0, "max": 40.0}, {"tag": "wght", "min": 100.0, "default": 400.0, "max": 1000.0}], "version": "4.004", "bytes": 285040, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Space Grotesk", "slug": "space-grotesk", "category": "sans-serif", "license": "OFL-1.1", "license_file": "licenses/spacegrotesk-OFL.txt", "faces": [
+    {"face": "space-grotesk", "file": "SpaceGrotesk-Variable.ttf", "italic": false, "weight": [300, 700], "axes": [{"tag": "wght", "min": 300.0, "default": 300.0, "max": 700.0}], "version": "2.000", "bytes": 136676, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Instrument Serif", "slug": "instrument-serif", "category": "serif", "license": "OFL-1.1", "license_file": "licenses/instrumentserif-OFL.txt", "faces": [
+    {"face": "instrument-serif", "file": "InstrumentSerif-Regular.ttf", "italic": false, "weight": [400, 400], "axes": [], "version": "1.000", "bytes": 70012, "embedded": "embed-fonts"},
+    {"face": "instrument-serif-italic", "file": "InstrumentSerif-Italic.ttf", "italic": true, "weight": [400, 400], "axes": [], "version": "1.000", "bytes": 71592, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Fraunces", "slug": "fraunces", "category": "serif", "license": "OFL-1.1", "license_file": "licenses/fraunces-OFL.txt", "faces": [
+    {"face": "fraunces", "file": "Fraunces-Variable.ttf", "italic": false, "weight": [100, 900], "axes": [{"tag": "opsz", "min": 9.0, "default": 9.0, "max": 144.0}, {"tag": "wght", "min": 100.0, "default": 900.0, "max": 900.0}, {"tag": "SOFT", "min": 0.0, "default": 0.0, "max": 100.0}, {"tag": "WONK", "min": 0.0, "default": 1.0, "max": 1.0}], "version": "1.000", "bytes": 360440, "embedded": "embed-fonts"},
+    {"face": "fraunces-italic", "file": "Fraunces-Italic-Variable.ttf", "italic": true, "weight": [100, 900], "axes": [{"tag": "opsz", "min": 9.0, "default": 9.0, "max": 144.0}, {"tag": "wght", "min": 100.0, "default": 900.0, "max": 900.0}, {"tag": "SOFT", "min": 0.0, "default": 0.0, "max": 100.0}, {"tag": "WONK", "min": 0.0, "default": 1.0, "max": 1.0}], "version": "1.000", "bytes": 414904, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Newsreader", "slug": "newsreader", "category": "serif", "license": "OFL-1.1", "license_file": "licenses/newsreader-OFL.txt", "faces": [
+    {"face": "newsreader", "file": "Newsreader-Variable.ttf", "italic": false, "weight": [200, 800], "axes": [{"tag": "wght", "min": 200.0, "default": 400.0, "max": 800.0}, {"tag": "opsz", "min": 6.0, "default": 18.0, "max": 72.0}], "version": "1.003", "bytes": 451664, "embedded": "embed-fonts"},
+    {"face": "newsreader-italic", "file": "Newsreader-Italic-Variable.ttf", "italic": true, "weight": [200, 800], "axes": [{"tag": "wght", "min": 200.0, "default": 400.0, "max": 800.0}, {"tag": "opsz", "min": 6.0, "default": 18.0, "max": 72.0}], "version": "1.003", "bytes": 495684, "embedded": "embed-fonts"}
+  ]},
+  {"family": "JetBrains Mono", "slug": "jetbrains-mono", "category": "monospace", "license": "OFL-1.1", "license_file": "licenses/jetbrainsmono-OFL.txt", "faces": [
+    {"face": "jetbrains-mono", "file": "JetBrainsMono-Variable.ttf", "italic": false, "weight": [100, 800], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 800.0}], "version": "2.211", "bytes": 187208, "embedded": "embed-fonts"},
+    {"face": "jetbrains-mono-italic", "file": "JetBrainsMono-Italic-Variable.ttf", "italic": true, "weight": [100, 800], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 800.0}], "version": "2.211", "bytes": 191556, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Geist Mono", "slug": "geist-mono", "category": "monospace", "license": "OFL-1.1", "license_file": "licenses/geistmono-OFL.txt", "faces": [
+    {"face": "geist-mono", "file": "GeistMono-Variable.ttf", "italic": false, "weight": [100, 900], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "1.701", "bytes": 171948, "embedded": "embed-fonts"},
+    {"face": "geist-mono-italic", "file": "GeistMono-Italic-Variable.ttf", "italic": true, "weight": [100, 900], "axes": [{"tag": "wght", "min": 100.0, "default": 400.0, "max": 900.0}], "version": "1.701", "bytes": 182656, "embedded": "embed-fonts"}
+  ]},
+  {"family": "Noto Sans Symbols 2", "slug": "noto-sans-symbols-2", "category": "symbols", "license": "OFL-1.1", "license_file": "licenses/notosanssymbols2-OFL.txt", "faces": [
+    {"face": "noto-sans-symbols-2", "file": "NotoSansSymbols2-Regular.ttf", "italic": false, "weight": [400, 400], "axes": [], "version": "2.008", "bytes": 1233128, "embedded": "embed-fonts"}
+  ]}
+ ]
+}

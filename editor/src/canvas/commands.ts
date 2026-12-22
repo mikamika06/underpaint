@@ -6,19 +6,51 @@ import { printNode, dedent } from '../state/print';
 import { insertAt, idsOf, newIds, uniqueName, containerAt } from './create';
 import { fmtNum } from './overlay';
 import { invert, apply, type Mat } from './geom';
-import { setAssetSource } from './assets';
+import { addAssetSource } from './assets';
+import { save as saveServed } from '../state/live';
+import { saveLocal, download } from '../state/local';
 
 const TOOL_KEYS: Record<string, Tool> = { v: 'move', h: 'hand', f: 'frame', a: 'frame', r: 'rect', o: 'ellipse', l: 'line', t: 'text', p: 'pen' };
 
 let seq = 0;
 const localImages = new Map<string, Uint8Array>();
 
+const ASSET = 'underpaint:asset:';
+
+function toB64(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+function fromB64(b: string): Uint8Array {
+  const bin = atob(b);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
 export function addLocalImage(src: string, bytes: Uint8Array): void {
   localImages.set(src, bytes);
   store.core.value?.addImage?.(src, bytes);
+  if (store.live.peek().mode === 'served') return;
+  try {
+    localStorage.setItem(ASSET + src, toB64(bytes));
+  } catch {
+    store.emit('error', { message: `${src} is too large to keep in local storage; download the document with its image` });
+  }
 }
 
-setAssetSource(async (src) => localImages.get(src) ?? null);
+addAssetSource(async (src) => {
+  const hit = localImages.get(src);
+  if (hit) return hit;
+  try {
+    const b = localStorage.getItem(ASSET + src);
+    return b ? fromB64(b) : null;
+  } catch {
+    return null;
+  }
+});
 
 export function nodeSource(n: RNode): string {
   const info = store.node(n.id, n.sub ?? null) as (Record<string, unknown> & { source?: string; text?: string; ast?: AstNode }) | null;
@@ -93,7 +125,18 @@ export class Commands {
     A('zoom-in', 'Zoom in', '\u2318+', () => this.zoomStep(1), 'View');
     A('zoom-out', 'Zoom out', '\u2318-', () => this.zoomStep(-1), 'View');
     A('place-image', 'Place image', '\u21e7\u2318K', () => this.pickImage(null), 'Insert');
+    A('save', 'Save', '\u2318S', () => this.saveNow(false), 'File');
+    A('download', 'Download .up', '\u21e7\u2318S', () => this.saveNow(true), 'File');
     for (const [k, t] of Object.entries(TOOL_KEYS)) if (k !== 'a') A(`tool-${t}`, `Tool: ${t}`, k.toUpperCase(), () => this.ix.setTool(t), 'Tools');
+  }
+
+  saveNow(downloadFile: boolean): void {
+    if (store.live.peek().mode === 'served' && !downloadFile) {
+      void saveServed();
+      return;
+    }
+    saveLocal();
+    if (downloadFile || store.live.peek().mode !== 'served') download();
   }
 
   zoom100(): void {
@@ -120,6 +163,10 @@ export class Commands {
   handleKey(e: KeyboardEvent): boolean {
     const mod = e.metaKey || e.ctrlKey;
     const k = e.key.toLowerCase();
+    if (mod && k === 's') {
+      this.saveNow(e.shiftKey);
+      return true;
+    }
     if (this.ix.creator.key(e)) return true;
     if (e.key === 'Escape') {
       if (this.ix.abort()) return true;

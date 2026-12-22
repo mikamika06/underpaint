@@ -68,6 +68,7 @@ pub struct SNode {
     pub image: Option<Rc<ImageData>>,
     pub image_error: Option<String>,
     pub in_stack: bool,
+    pub paint_images: Vec<(String, Rc<ImageData>)>,
     pub sub: Option<String>,
 }
 
@@ -216,6 +217,7 @@ fn flatten(el: &El, parent: Option<usize>, parent_path: &str, seg: String, depth
         image: None,
         image_error: None,
         in_stack,
+        paint_images: Vec::new(),
         sub: None,
     });
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
@@ -414,21 +416,19 @@ pub fn text_spec(e: &El) -> TextSpec {
 }
 
 fn measure_text(engine: &TextEngine, e: &El, known: Size<Option<f32>>, avail: Size<AvailableSpace>) -> Size<f32> {
-    if e.text.as_deref().unwrap_or("").is_empty() {
+    if !e.has_text() {
         return Size { width: known.width.unwrap_or(0.0), height: known.height.unwrap_or(0.0) };
     }
-    let spec = text_spec(e);
-    let lh = spec.line_height;
     let wraps = e.text_wraps();
-    let natural = engine.layout(&spec, None, None).width;
+    let natural = engine.natural_el(e);
     let box_w: f32 = if !wraps {
         natural
     } else if let Some(w) = known.width {
         w
     } else {
         let w = match avail.width {
-            AvailableSpace::Definite(a) => natural.min(a.max(engine.min_content(&spec))),
-            AvailableSpace::MinContent => engine.min_content(&spec),
+            AvailableSpace::Definite(a) => natural.min(a.max(engine.min_content_el(e))),
+            AvailableSpace::MinContent => engine.min_content_el(e),
             AvailableSpace::MaxContent => natural,
         };
         match e.maxw {
@@ -436,9 +436,8 @@ fn measure_text(engine: &TextEngine, e: &El, known: Size<Option<f32>>, avail: Si
             None => w,
         }
     };
-    let tl = engine.layout(&spec, if wraps { Some(box_w) } else { None }, if wraps { e.max_lines } else { None });
-    let lines = tl.lines.len().max(1) as f32;
-    Size { width: known.width.unwrap_or(box_w), height: known.height.unwrap_or(lines * lh) }
+    let tl = engine.layout_el(e, if wraps { Some(box_w) } else { None }, if wraps { e.max_lines } else { None });
+    Size { width: known.width.unwrap_or(box_w), height: known.height.unwrap_or(tl.height) }
 }
 
 fn measure_image(img: Option<&ImageData>, e: &El, known: Size<Option<f32>>) -> Size<f32> {
@@ -519,7 +518,11 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         }
     }
     let mut diags = screen.diags.clone();
-    for n in nodes.iter_mut() {
+    let mut hidden = vec![false; nodes.len()];
+    for i in 0..nodes.len() {
+        hidden[i] = !nodes[i].el.visible || nodes[i].parent.map(|p| hidden[p]).unwrap_or(false);
+    }
+    for (i, n) in nodes.iter_mut().enumerate() {
         if n.el.kind == Kind::Image {
             match &n.el.src {
                 Some(src) => match load_image_cached(ctx.loader, src) {
@@ -529,7 +532,18 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
                 None => n.image_error = Some("image has no src".into()),
             }
         }
-        if n.el.kind == Kind::Icon {
+        for p in n.el.paint_list() {
+            if let crate::value::Paint::Image { src, .. } = p {
+                if n.paint_images.iter().any(|(s, _)| *s == src) {
+                    continue;
+                }
+                match load_image_cached(ctx.loader, &src) {
+                    Ok(img) => n.paint_images.push((src, img)),
+                    Err(e) => n.image_error = Some(e),
+                }
+            }
+        }
+        if n.el.kind == Kind::Icon && !hidden[i] {
             let name = n.el.icon.clone().unwrap_or_default();
             if crate::icons::lookup(&name).is_none() {
                 diags.push(Diag {
@@ -547,6 +561,9 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
     for i in (0..nodes.len()).rev() {
         let parent_dir = nodes[i].parent.map(|p| nodes[p].el.dir);
         let mut style = style_for(&nodes[i], parent_dir, i == 0);
+        if i > 0 && !nodes[i].el.visible {
+            style.display = Display::None;
+        }
         if i == 0 {
             style.size.width = Dimension::length(screen.w);
             style.size.height = match screen.h {
@@ -597,9 +614,8 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         });
         if let Some(i) = idx {
             let n = &nodes_ref[i];
-            if n.el.kind == Kind::Text && !n.el.text.as_deref().unwrap_or("").is_empty() {
-                let spec = text_spec(&n.el);
-                let tl = engine.layout(&spec, None, Some(1));
+            if n.el.kind == Kind::Text && n.el.has_text() {
+                let tl = engine.layout_el(&n.el, None, Some(1));
                 out.baselines.first = Some(tl.baseline);
             }
         }
@@ -633,10 +649,9 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         nodes[i].clip = clip;
         nodes[i].opacity = op;
         if nodes[i].el.kind == Kind::Text {
-            let spec = text_spec(&nodes[i].el);
             let wraps = nodes[i].el.text_wraps();
             let w = nodes[i].rect.w;
-            let tl = ctx.text.layout(&spec, if wraps { Some(w) } else { None }, if wraps { nodes[i].el.max_lines } else { None });
+            let tl = ctx.text.layout_el(&nodes[i].el, if wraps { Some(w) } else { None }, if wraps { nodes[i].el.max_lines } else { None });
             nodes[i].text = Some(tl);
         }
     }
@@ -658,4 +673,11 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         h
     };
     Scene { name: screen.name.clone(), w: screen.w, h, grid: screen.grid, target: screen.target, nodes, diags }
+}
+
+pub fn layout_at_width(screen: &Screen, ctx: &LayoutCtx, w: f32) -> Scene {
+    let mut s = screen.clone();
+    s.w = w;
+    s.root.w = SizeSpec::Fixed(w);
+    build_scene(&s, ctx)
 }

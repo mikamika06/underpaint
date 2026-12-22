@@ -340,6 +340,7 @@ export class CanvasView {
       if (t >= 1) this.anim.delete(k);
     }
     this.wantContent = true;
+    this.wantOverlay = true;
   }
 
   animateIn(keys: string[], total = 300): void {

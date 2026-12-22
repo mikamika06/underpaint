@@ -1,0 +1,54 @@
+// about: phone booking confirmation with a success mark, the appointment card and two actions, all stacked at the top
+// expect: balance Booked
+// expect: scale appt
+// expect: scale when
+// expect: scale actions
+tokens
+  bg #F4F8F7
+  surface #FFFFFF
+  ink #0F1F1C
+  muted #52625E
+  line #DCE5E3
+  accent #0E7C66
+  accent.soft #E2F3EF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  radius.sm 8
+  radius.md 12
+  radius.lg 20
+  title 24/32/700
+  h3 18/24/600
+  body 16/24
+  small 14/20
+
+component StatusBar
+  row w=fill h=54 px=32 align=center justify=between
+    text time "9:41" style=$body weight=600 color=$ink
+    row right gap=$space.1 align=center
+      icon "wifi" size=16 color=$ink
+      icon "battery" size=20 color=$ink
+
+screen Booked w=393 h=852 fill=$bg
+  col page w=fill h=fill pb=34
+    StatusBar status
+    col content w=fill px=$space.6 pt=$space.4 gap=$space.6
+      row mark w=56 h=56 radius=full fill=$accent.soft align=center justify=center
+        icon "check" size=28 color=$accent
+      col copy w=fill gap=$space.2
+        text title "You're booked" style=$title color=$ink
+      col appt w=fill pad=$space.4 gap=$space.3 radius=18 fill=$surface stroke=$line
+        row when w=fill gap=10 align=center
+          icon "calendar" size=18 color=$accent
+          text "Tue, Dec 29 · 10:30" style=$body color=$ink
+        row where w=fill gap=$space.3 align=center
+          icon "map-pin" size=18 color=$accent
+          text "Linden Clinic, 12 Harbor St" style=$body color=$ink
+      row actions w=fill gap=$space.3 pt=6
+        row cal w=fill h=48 radius=$radius.md fill=$accent align=center justify=center role=button
+          text "Add to calendar" style=$body weight=600 color=#FFFFFF
+        row done w=fill h=48 radius=$radius.md fill=$surface stroke=$line align=center justify=center role=button
+          text "Done" style=$body weight=600 color=$ink

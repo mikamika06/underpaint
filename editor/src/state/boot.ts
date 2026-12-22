@@ -5,6 +5,7 @@ import { loadCore } from '../core/wasm';
 import { detectServed, openServedFile, startLive } from './live';
 import { wireLocal, lastLocal, readLocal } from './local';
 import type { RenderTree } from './types';
+import { setAssetBase, addAssetSource } from '../canvas/assets';
 
 export interface BootResult {
   mode: 'fixture' | 'served' | 'static' | 'blank' | 'none';
@@ -47,6 +48,7 @@ export async function openDemo(path: string, name?: string): Promise<boolean> {
   const text = await r.text();
   const nm = name ?? path.split('/').pop() ?? 'demo.up';
   const saved = readLocal(nm);
+  setAssetBase(path);
   return !!store.open(saved ?? text, { name: nm, key: `local:${nm}` });
 }
 
@@ -76,13 +78,27 @@ export async function boot(): Promise<BootResult> {
     const demo = store.demos.value.find((d) => d.name === docParam) ?? null;
     const last = lastLocal();
     if (demo) await openDemo(demo.path, `${demo.name}.up`);
-    else if (last && readLocal(last)) store.open(readLocal(last)!, { name: last, key: `local:${last}` });
+    else if (last && readLocal(last)) {
+      setAssetBase('demo/');
+      store.open(readLocal(last)!, { name: last, key: `local:${last}` });
+    }
     else if (store.demos.value[0]) await openDemo(store.demos.value[0].path, `${store.demos.value[0].name}.up`);
     return { mode: 'static', ms: performance.now() - t0 };
   } catch (e) {
     console.error(e);
     return { mode: 'none', error: (e as Error).message };
   }
+}
+
+export function registerAssets(map: Record<string, string>): void {
+  addAssetSource(async (src) => {
+    const b = map[src];
+    if (!b) return null;
+    const bin = atob(b);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  });
 }
 
 export function corePngUrl(id: number, scale: number): string | null {

@@ -11,7 +11,8 @@ A document is a text file. Indentation is two spaces. `//` starts a comment. A l
 kind [name] ["content"] key=value key="value with spaces" ...
 ```
 
-Values never contain spaces unless quoted. Lists inside a value use `,`; several paints or effects in one
+Values never contain spaces unless quoted (spaces inside `{...}` expressions are fine). Numbers are pixels; a
+`px`, `pt`, `dp` or `sp` suffix is accepted and ignored. Lists inside a value use `,`; several paints or effects in one
 value are separated by `;`.
 
 ## 1. Top-level blocks
@@ -63,6 +64,10 @@ page "Mobile" bg=#E9E9EC
   contains spaces.
 - `when` lines hold conditions (keys without a dot); `layer.prop=value` pairs may follow on the same line or on
   the indented lines under it.
+- `style=a,b` applies the bundles in order (a later bundle wins over an earlier one for the same key), and the
+  node's own props win over every bundle wherever they are written on the line. A bundle may itself hold
+  `style=`. `style=$h1` and `style=16/24/700` are version 1 type styles and still work; a bare `style=h1` that
+  names no bundle but a type-style token means `style=$h1`; `style=$card` naming a bundle means `style=card`.
 - `use font "MyFont.ttf"` adds a font file next to the document (section 10).
 - A `$name` reference resolves through tokens; `$a.b` names are plain names with dots.
 
@@ -108,7 +113,11 @@ New:
 - **Rotation.** `rotate=12` (degrees, clockwise, around the centre). Layout uses the unrotated box.
 - **Responsive range.** `responsive=320..430` on a screen: the checker lays the screen out again at each end
   of the range and at 375 and reports what breaks. A screen with `w=fill` children is expected to stretch.
-- **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens inside it.
+- **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens of that node and
+  everything inside it (an inner `mode=light` switches back). Without `mode=` the page's mode applies (the
+  first mode in `modes=`, or the mode the editor or `render_tree` asks for).
+- **Hidden nodes.** `visible=false` hides a node and it takes no space in auto layout (as in Figma); its
+  icon or image is not looked up.
 
 ## 4. Paint and effects
 
@@ -120,12 +129,20 @@ New:
   - `image(src, cover|contain|fill)`: an image as a fill of any frame or shape.
   - Example: `fill=linear(160,#FFFFFF14,#FFFFFF00);#17171A`.
 - **Strokes.** `stroke=1,#E4E4E7` or `stroke=2,$accent,outside` (`inside` default, `center`, `outside`);
-  `dash=4,4`; `sides=bottom` or `sides=top,bottom` draws only those sides (frames and rects).
+  `dash=4,4`; `sides=bottom` or `sides=top,bottom` draws only those sides (frames and rects); `cap=butt|round|square`
+  and `join=miter|round|bevel` for lines, paths and open shapes. A frame's stroke is drawn on top of its
+  children (as in Figma), so content never covers the border. A `line` without a stroke gets `1,#E5E7EB`; a
+  `line` without sizes is horizontal in a column and vertical in a row, like `divider`.
 - **Radius.** `radius=12`, `radius=12,12,0,0` (tl, tr, br, bl), `radius=full`.
 - **Effects.**
-  - `shadow=x,y,blur[,spread],colour`; several separated by `;`; presets `sm`, `md`, `lg`, `xl`, and tokens;
-  - `inner=x,y,blur[,spread],colour` inner shadow;
-  - `blur=8` blurs the node itself; `bgblur=24` blurs what is behind it (frosted glass, needs a translucent fill);
+  - `shadow=x,y,blur[,spread],colour`; several separated by `;`, first on top; presets `sm`, `md`, `lg`,
+    `xl` (`0,24,48,-8,#0F172A33`), and tokens. `blur` is the CSS blur radius (Gaussian sigma = blur / 2) and
+    `spread` grows the shape with CSS corner rules, exactly as `box-shadow`. A frame's shadow is cut out of its
+    own box; a text, icon or shape node casts the shadow of its drawn pixels (CSS `text-shadow`, `drop-shadow`);
+  - `inner=x,y,blur[,spread],colour` inner shadow (CSS `box-shadow: inset`);
+  - `blur=8` blurs the node itself and everything in it, as CSS `filter: blur(8px)` (sigma = 8);
+    `bgblur=24` blurs what is behind it inside its shape, as CSS `backdrop-filter: blur(24px)` (sigma = 24,
+    mirrored edges; frosted glass, needs a translucent fill);
   - `opacity=0.6`; `blend=multiply|screen|overlay|darken|lighten|color-dodge|color-burn|soft-light|hard-light|difference|exclusion|luminosity|color|hue|saturation`.
 - `color=` on a frame is inherited by the text and icons inside it (version 1).
 
@@ -162,6 +179,10 @@ data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smo
 `barwidth` (0..1 of the slot), `highlight` (0-based index drawn in `color`, others at 35 % opacity),
 `thickness` and `gap` (donut, gap in degrees), `dots=true` (line points), `grid=3` (horizontal guide lines in
 `gridcolor`). Axis labels are ordinary text nodes laid out by the author.
+Defaults: `color` #5B5BD6; an `area` without `fill` gets a vertical gradient from `color` at 22 % to
+transparent; `radius=4`, `barwidth=0.6`; donut `thickness` 24 % of the radius and `gap=2`; a donut without
+`colors` uses `color` at falling opacities; `gridcolor` #71717A at 22 %. Lines are smoothed with a monotone
+cubic (no overshoot) unless `smooth=false`. A chart without sizes is `w=fill h=120` (donut 160 x 160).
 
 ## 7. Images
 
@@ -187,10 +208,24 @@ data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smo
 - `component Name param=default ...` has exactly one root node. Parameters:
   - text or value parameters: `label="Button"`, used as `{label}` anywhere in strings or values;
   - variant properties: `variant=primary|secondary|ghost` (first value is the default);
-  - booleans: `showIcon=true`; expressions in values: `{icon!=none}`, `{showIcon}`, `{!showIcon}`.
+  - booleans: `showIcon=true` (or the variant `island=false|true`); expressions in values: `{icon!=none}`,
+    `{showIcon}`, `{!showIcon}`, `{a==b}`, `{a && b}`, `{a || b}`, `{active ? $accent : $muted}`. A value is
+    false when it is empty, `false`, `0`, `no`, `off` or `none`. In a comparison the left side is a parameter
+    and the right side is a literal (or a parameter). Spaces inside `{...}` need no quotes.
+    `{name}` naming no parameter is an error that lists the parameters.
 - `when prop=value [prop2=value2]` blocks after the root list overrides for that combination:
   `layer.prop=value` where `layer` is the name of a layer in the root (`root` is the root itself, and so is
-  its name). Several `when` blocks can apply; later ones win.
+  its name). Several `when` blocks can apply; later ones win. All conditions of one `when` must hold; a
+  condition may list values (`when variant=secondary|ghost`); `when active` means `when active=true` and
+  `when !active` means `when active=false`.
+- A layer address is a chain of layer names (`card.title.color`); an unnamed layer is addressed by its kind,
+  a repeated one by `kind[k]`. When the chain reaches a nested instance, the rest goes to that instance as its
+  own override (`cta.label.color=#FFF` on a layer `cta` that is a `Button`). `layer.text="..."` sets content.
+- Order inside an instance: parameter defaults, then the instance's parameters, then the matching `when`
+  blocks, then `{...}` substitution, then the instance's root props, then its `layer.prop` overrides (these
+  win), then slot children.
+- A variant value that is not in the list, a `when` naming no parameter or no layer, and an instance key that
+  is neither a parameter nor a property are errors with the choices listed.
 - Instance: `Button [nodename] ["first text param"] variant=ghost size=sm w=fill`. Keys that are not
   parameters go to the instance root. `label.color=#000`, `lead.visible=false` override inner layers.
   Children written under an instance replace its `slot` (version 1 rules).
@@ -202,13 +237,17 @@ Bundled families (all SIL Open Font License, files in `assets/fonts/`): **Inter*
 optical sizes), **Geist**, **Manrope**, **Plus Jakarta Sans**, **DM Sans**, **Space Grotesk**,
 **Instrument Serif**, **Fraunces**, **Newsreader**, **JetBrains Mono**, **Geist Mono**. `underpaint fonts`
 lists them with their weights and axes. A font file next to the document can be added with
-`use font "MyFont.ttf"`; characters a font cannot draw fall back to Inter, then to a symbol font, and are
-reported by the checker when nothing can draw them.
+`use font "MyFont.ttf"`; characters a font cannot draw fall back to Inter, then to a symbol font
+(Noto Sans Symbols 2), and are reported by the checker when nothing can draw them. Weights are matched as CSS
+does; a weight of 600 or more on a face that has no bold is emboldened, and `italic=true` on a family without
+italics is slanted by 14 degrees, as browsers do. Variable fonts follow the size for their optical size axis.
+An unknown family is a warning that names the bundled ones, and the text uses Inter.
 
 ## 11. Accessibility and intent
 
 As in version 1: `role=button|link|input|checkbox|switch|tab|...`, `label="Close"` for icon-only controls,
-`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=44|48`.
+`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=24|44|48`
+(default 44, and 24 on desktop screens 1280 wide or more).
 New: `href="#"` and `name=` on a component parameter only affect code export.
 
 ## 12. Canonical printing

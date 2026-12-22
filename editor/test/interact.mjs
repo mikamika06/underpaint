@@ -100,7 +100,7 @@ await test('click selects the frame child, double-click goes deeper', async () =
   expect((await sel())[0] === 'list', `escape: ${await sel()}`);
 });
 
-await test('shift-click adds, marquee selects inside a free frame', async () => {
+await test('shift-click adds, marquee selects in a screen and on the canvas', async () => {
   await selectNode('box1');
   const p2 = await at('box2');
   await page.keyboard.down('Shift');
@@ -109,16 +109,19 @@ await test('shift-click adds, marquee selects inside a free frame', async () => 
   const s = await sel();
   expect(s.length === 2 && s.includes('box1') && s.includes('box2'), `shift: ${s}`);
   const host = await page.evaluate(() => { const r = window.__up.view.host.getBoundingClientRect(); return { x: r.left, y: r.top }; });
-  await page.mouse.click(host.x + 1000, host.y + 720);
+  await page.mouse.click(host.x + 700, host.y + 300);
   expect((await sel()).length === 0, `click on empty canvas clears: ${await sel()}`);
-  const b = await nodeBox('board');
-  await page.keyboard.down('Meta');
-  await page.mouse.click(b.x + 4, b.y + 4);
-  await page.keyboard.up('Meta');
-  const b1 = await nodeBox('box1');
-  await drag([b1.x - 10, b1.y - 10], [b.x + b.w - 6, b.y + b.h - 6]);
+  await page.evaluate(() => window.__up.store.setViewport({ x: -40, y: -40, zoom: 0.75 }));
+  await settle(page, 200);
+  const m = await nodeBox('Main');
+  const z = 0.75;
+  await drag([m.x + 300 * z, m.y + 600 * z], [m.x + 10 * z, m.y + 100 * z]);
   const s2 = await sel();
-  expect(s2.length === 2 && s2.includes('box1') && s2.includes('box2'), `marquee: ${s2}`);
+  expect(s2.length === 2 && s2.includes('list') && s2.includes('board'), `marquee in a screen: ${s2}`);
+  await page.mouse.click(host.x + 360, host.y + 740);
+  await drag([host.x + 340, host.y + 760], [m.x - 20, m.y - 20]);
+  const s3 = await sel();
+  expect(s3.length === 1 && s3[0] === 'Main', `marquee on the canvas: ${s3}`);
 });
 
 await test('move in a free frame writes x and y, one undo step', async () => {
@@ -141,7 +144,7 @@ await test('smart guides snap to a sibling edge', async () => {
   const z = 1.5;
   await page.mouse.move(p[0], p[1]);
   await page.mouse.down();
-  for (let i = 1; i <= 10; i++) await page.mouse.move(p[0] + (178 * z * i) / 10, p[1] + (60 * z * i) / 10);
+  for (let i = 1; i <= 10; i++) await page.mouse.move(p[0] + (182 * z * i) / 10, p[1] + (60 * z * i) / 10);
   await settle(page, 50);
   await page.screenshot({ path: join(outDir, 'guides.png') });
   await page.mouse.up();
@@ -292,7 +295,8 @@ await test('creation tools: rectangle, ellipse, text, frame, line, pen', async (
   t = await text();
   expect(/text "Hello" x=200 y=200 size=16/.test(t), `text: ${line(t, /Hello/)}`);
   await page.keyboard.press('f');
-  await drag([1100, 735], [1100 + 150, 735 + 75]);
+  const hb = await page.evaluate(() => { const r = window.__up.view.host.getBoundingClientRect(); return { x: r.left, y: r.top }; });
+  await drag([hb.x + 660, hb.y + 690], [hb.x + 660 + 150, hb.y + 690 + 75]);
   t = await text();
   expect(/screen Frame1 w=100 h=50 x=\d+ y=\d+ fill=#FFFFFF/.test(t), `frame: ${line(t, /Frame1/)}`);
   await page.keyboard.press('l');
@@ -311,6 +315,56 @@ await test('creation tools: rectangle, ellipse, text, frame, line, pen', async (
   await page.keyboard.press('Enter');
   t = await text();
   expect(/path x=\d+ y=\d+ w=\d+ h=\d+ d="M[^"]*C[^"]*"/.test(t) || /path .*d=/.test(t), `pen: ${line(t, /path/)}`);
+});
+
+await test('dropping an image file inserts an image node', async () => {
+  const b = await nodeBox('board');
+  const at = { x: b.x + 300 * 1, y: b.y + 150 };
+  await page.evaluate(async ({ x, y }) => {
+    const c = document.createElement('canvas');
+    c.width = 120;
+    c.height = 80;
+    const g = c.getContext('2d');
+    g.fillStyle = '#22C55E';
+    g.fillRect(0, 0, 120, 80);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'Green Tile.png', { type: 'image/png' });
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    const host = window.__up.view.host;
+    host.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    host.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  }, at);
+  await page.waitForFunction(() => window.__up.store.text().includes('green-tile.png'), null, { timeout: 3000 }).catch(() => {});
+  const t = await text();
+  expect(/image "green-tile\.png" x=\d+ y=\d+ w=120 h=80/.test(t), `image: ${line(t, /green-tile/)}`);
+  await settle(page, 400);
+  const drawn = await page.evaluate(() => {
+    const n = window.__up.store.tree.value.nodes.find((x) => x.kind === 'image');
+    return n?.image ?? null;
+  });
+  expect(drawn && !drawn.error, `core has the image bytes: ${JSON.stringify(drawn)}`);
+  await page.screenshot({ path: join(outDir, 'image-drop.png') });
+});
+
+await test('alt shows distances to the hovered layer', async () => {
+  await selectNode('box1');
+  const p2 = await at('box2');
+  await page.keyboard.down('Alt');
+  await page.mouse.move(p2[0], p2[1]);
+  await settle(page, 80);
+  const shot = join(outDir, 'alt-distances.png');
+  await page.screenshot({ path: shot });
+  const red = await page.evaluate(() => {
+    const c = window.__up.view.overlay;
+    const g = c.getContext('2d');
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 2] < 80 && d[i + 3] > 200) n++;
+    return n;
+  });
+  await page.keyboard.up('Alt');
+  expect(red > 200, `red measurement pixels on the overlay: ${red}`);
 });
 
 await test('viewport: zoom keys, fit, wheel pan and pinch zoom', async () => {

@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import os from 'node:os';
 import { serve, launch, openEditor, settle, here } from './lib.mjs';
@@ -14,7 +14,44 @@ function pct(a, p) {
 
 const { srv, url } = await serve();
 const browser = await launch();
-const { page, errors } = await openEditor(browser, `${url}?fixture=${fixture}`, { w: 1440, h: 900, dpr: 2 });
+function repeatScreens(text, n) {
+  const lines = text.split('\n');
+  const out = [];
+  const blocks = [];
+  let cur = null;
+  for (const l of lines) {
+    if (/^screen\s/.test(l)) {
+      cur = [l];
+      blocks.push(cur);
+    } else if (cur && (l.startsWith(' ') || l.trim() === '')) cur.push(l);
+    else {
+      cur = null;
+      out.push(l);
+    }
+  }
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    for (const b of blocks) {
+      const w = Number(b[0].match(/\sw=(\d+)/)?.[1] ?? 400), h = Number(b[0].match(/\sh=(\d+)/)?.[1] ?? 800);
+      const x = (k % 4) * (w + 160), y = Math.floor(k / 4) * (h + 200);
+      k++;
+      out.push(b[0].replace(/\s(x|y)=\S+/g, '').replace(/^screen\s+(\S+)/, (_, name) => `screen ${name}${i + 1} x=${x} y=${y}`));
+      out.push(...b.slice(1));
+    }
+  }
+  return out.join('\n');
+}
+
+const docMode = fixture.startsWith('doc:');
+const { page, errors } = await openEditor(browser, docMode ? `${url}?blank=1` : `${url}?fixture=${fixture}`, { w: 1440, h: 900, dpr: 2, blank: docMode });
+if (docMode) {
+  const [, path, rep] = fixture.split(':');
+  const text = repeatScreens(readFileSync(path, 'utf8'), Number(rep ?? 12));
+  await page.evaluate((t) => {
+    window.__upOpenText(t);
+    window.__up.store.fitAll(false);
+  }, text);
+}
 await settle(page, 1500);
 const info = await page.evaluate(() => {
   const { store } = window.__up;
@@ -42,10 +79,14 @@ async function run(name, script) {
     view.stats = [];
     view.recording = true;
     const stamps = [];
+    let zmin = Infinity, zmax = 0;
     await new Promise((done) => {
       let i = 0;
       const tick = (t) => {
         stamps.push(t);
+        const z = store.viewport.value.zoom;
+        zmin = Math.min(zmin, z);
+        zmax = Math.max(zmax, z);
         if (i < steps.length) {
           const s = steps[i++];
           host.dispatchEvent(new WheelEvent('wheel', { deltaX: s.dx ?? 0, deltaY: s.dy ?? 0, ctrlKey: s.ctrl, clientX: r.left + r.width * s.x, clientY: r.top + r.height * s.y, bubbles: true, cancelable: true }));
@@ -57,7 +98,7 @@ async function run(name, script) {
     view.recording = false;
     const intervals = [];
     for (let i = 1; i < stamps.length; i++) intervals.push(stamps[i] - stamps[i - 1]);
-    return { intervals, draws: view.stats.map((s) => s.ms), modes: view.stats.map((s) => s.mode), zoom: store.viewport.value.zoom };
+    return { intervals, draws: view.stats.map((s) => s.ms), modes: view.stats.map((s) => s.mode), zoom: store.viewport.value.zoom, zmin, zmax };
   }, { script });
   const out = {
     name,
@@ -69,13 +110,14 @@ async function run(name, script) {
     draw_p95: +pct(res.draws, 95).toFixed(2),
     draw_max: +Math.max(...res.draws).toFixed(2),
     direct_frames: res.modes.filter((m) => m === 'direct').length,
+    zoom_range_pct: [+(res.zmin * 100).toFixed(1), +(res.zmax * 100).toFixed(1)],
   };
   return out;
 }
 
 const results = [];
 await page.evaluate(() => window.__up.store.fitAll(false));
-results.push(await run('zoom around cursor from fit-all (300 wheel steps, 2% .. 400%)', 'zoom'));
+results.push(await run('zoom around cursor from fit-all (300 wheel steps)', 'zoom'));
 await page.evaluate(() => window.__up.store.fitAll(false));
 results.push(await run('pan at fit-all (300 steps)', 'pan'));
 await page.evaluate(() => {
@@ -84,7 +126,6 @@ await page.evaluate(() => {
 });
 results.push(await run('pan at 100% (300 steps)', 'pan-zoomed'));
 await settle(page, 1200);
-const t0 = Date.now();
 const sharp = await page.evaluate(async () => {
   const { view, store } = window.__up;
   view.frames.clear();
@@ -97,8 +138,8 @@ const sharp = await page.evaluate(async () => {
   view.recording = false;
   return { total: view.stats.reduce((a, s) => a + s.ms, 0), frames: view.stats.length, first: view.stats[0]?.ms ?? 0, wall: performance.now() - t };
 });
-void t0;
-await page.screenshot({ path: join(outDir, `perf-${fixture}-fit.png`) });
+const tag = docMode ? `doc-${fixture.split(':')[1].split('/').pop().replace(/\.up$/, '')}` : fixture;
+await page.screenshot({ path: join(outDir, `perf-${tag}-fit.png`) });
 const report = {
   machine: `${os.cpus()[0].model}, ${os.cpus().length} cores, ${os.platform()} ${os.release()}`,
   browser: `Chromium ${browser.version()} headless, ${process.env.UP_VSYNC ? 'vsync on' : 'frame rate limit off'}`,
@@ -108,7 +149,7 @@ const report = {
   cold_fit_render: sharp,
   errors,
 };
-writeFileSync(join(outDir, `perf-${fixture}${process.env.UP_VSYNC ? '-vsync' : ''}.json`), JSON.stringify(report, null, 2));
+writeFileSync(join(outDir, `perf-${tag}${process.env.UP_VSYNC ? '-vsync' : ''}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 await browser.close();
 srv.close();

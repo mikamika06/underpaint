@@ -1,0 +1,101 @@
+// about: iOS Settings root screen with large title, search field, account card and inset grouped rows with coloured icon tiles
+tokens
+  bg #F2F2F7
+  surface #FFFFFF
+  ink #000000
+  ink.muted #6C6C70
+  ink.faint #0000004D
+  field #E6E6EB
+  field.ink #5E5E63
+  chev #8E8E93
+  switch.off #E3E3E8
+  tile.orange #EA580C
+  tile.blue #007AFF
+  tile.green #16A34A
+  tile.red #FF3B30
+  tile.pink #FF2D55
+  tile.indigo #5856D6
+  tile.gray #8E8E93
+  on.tile #FFFFFF
+  knob.shadow #00000026
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.8 32
+  radius.tile 6
+  radius.field 10
+  radius.card 12
+  large 34/40/700
+  name 20/24/600
+  body 17/24
+  small 13/16
+
+component StatusBar
+  row w=fill h=47 gap=162 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$body weight=600 color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component SettingRow label="Label" value="" glyph="settings" tint=$tile.gray sep=true
+  row w=fill h=44 pl=$space.4 gap=$space.4 align=center role=button
+    row tile w=28 h=28 radius=$radius.tile fill={tint} align=center justify=center
+      icon glyph "{glyph}" size=18 color=$on.tile
+    col main w=fill h=fill
+      row line w=fill h=fill pr=$space.4 gap=$space.2 align=center
+        text label "{label}" style=$body color=$ink w=fill
+        text value "{value}" style=$body color=$ink.muted
+        icon chev "chevron-right" size=16 sw=2.5 color=$chev
+      divider rule visible={sep}
+
+screen Settings w=390 h=844 fill=$bg
+  col page w=fill h=fill
+    StatusBar status
+    col header w=fill px=$space.4 pt=$space.1 pb=$space.3 gap=$space.1
+      row titlebar w=fill h=52 align=end
+        text title "Settings" style=$large color=$ink
+      row search w=fill h=44 align=center role=input label="Search settings"
+        row field w=fill h=36 px=$space.2 gap=$space.2 radius=$radius.field fill=$field align=center
+          icon "search" size=16 color=$field.ink
+          text "Search" style=$body color=$field.ink w=fill
+          icon "mic" size=16 color=$field.ink
+    col groups w=fill px=$space.4 gap=$space.8
+      row account w=fill px=$space.4 py=$space.3 gap=$space.4 radius=$radius.card fill=$surface align=center role=button
+        image avatar "img/avatar5.jpg" w=56 h=56 radius=full alt="Daria Kovalenko"
+        col who w=fill gap=$space.1
+          text "Daria Kovalenko" style=$name color=$ink
+          text "Account, iCloud+ and more" style=$small color=$ink.muted
+        icon "chevron-right" size=16 sw=2.5 color=$chev
+      col connectivity w=fill radius=$radius.card fill=$surface clip=true
+        row airplane w=fill h=44 pl=$space.4 gap=$space.4 align=center role=switch label="Airplane Mode"
+          row tile w=28 h=28 radius=$radius.tile fill=$tile.orange align=center justify=center
+            icon "plane" size=18 color=$on.tile
+          col main w=fill h=fill
+            row line w=fill h=fill pr=$space.4 gap=$space.2 align=center
+              text label "Airplane Mode" style=$body color=$ink w=fill
+              row toggle h=fill align=center
+                row track w=52 h=32 pad=2 radius=full fill=$switch.off align=center
+                  rect knob w=28 h=28 radius=full fill=$surface shadow=0,2,6,$knob.shadow
+            divider rule
+        SettingRow wifi label="Wi-Fi" value="Kovalenko 5G" glyph="wifi" tint=$tile.blue
+        SettingRow bluetooth label="Bluetooth" value="On" glyph="bluetooth" tint=$tile.blue
+        SettingRow cellular label="Mobile Service" glyph="smartphone" tint=$tile.green sep=false
+      col attention w=fill radius=$radius.card fill=$surface clip=true
+        SettingRow notifications label="Notifications" glyph="bell" tint=$tile.red
+        SettingRow sounds label="Sounds & Haptics" glyph="volume-2" tint=$tile.pink
+        SettingRow focus label="Focus" glyph="moon" tint=$tile.indigo
+        SettingRow screentime label="Screen Time" glyph="timer" tint=$tile.indigo sep=false
+      col system w=fill radius=$radius.card fill=$surface clip=true
+        SettingRow general label="General" glyph="settings" tint=$tile.gray
+        SettingRow display label="Display & Brightness" glyph="sun" tint=$tile.blue sep=false

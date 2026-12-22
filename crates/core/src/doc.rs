@@ -28,6 +28,10 @@ fn num_or_token(doc: &Doc, v: &str) -> Option<f32> {
 }
 
 pub fn frame_width(doc: &Doc, f: &Node) -> f32 {
+    frame_width_at(doc, f, 0)
+}
+
+fn frame_width_at(doc: &Doc, f: &Node, depth: usize) -> f32 {
     if let Some(w) = f.prop("w").or_else(|| f.prop("width")).and_then(|v| num_or_token(doc, v)) {
         return w;
     }
@@ -39,6 +43,11 @@ pub fn frame_width(doc: &Doc, f: &Node) -> f32 {
     }
     if let Some((w, _)) = f.prop("device").and_then(device_size) {
         return w;
+    }
+    if f.is_instance() && depth < 8 {
+        if let Some(c) = doc.components.iter().find(|c| c.name == f.kind) {
+            return frame_width_at(doc, &c.root, depth + 1);
+        }
     }
     DEFAULT_FRAME_W
 }
@@ -316,10 +325,14 @@ impl Doc {
     }
 
     pub fn replace_from(&mut self, text: &str) -> Result<ReplaceResult, ParseError> {
-        let mut new = ast::parse(text)?;
+        let new = ast::parse(text)?;
+        Ok(self.replace_doc(new))
+    }
+
+    pub fn replace_doc(&mut self, mut new: Doc) -> ReplaceResult {
         let res = adopt_ids(self, &mut new);
         *self = new;
-        Ok(res)
+        res
     }
 }
 
@@ -497,12 +510,17 @@ impl Session {
     }
 
     pub fn replace(&mut self, text: &str) -> Result<ReplaceResult, ParseError> {
+        let new = ast::parse(text)?;
+        Ok(self.replace_doc(new))
+    }
+
+    pub fn replace_doc(&mut self, new: Doc) -> ReplaceResult {
         let mut work = self.doc.clone();
         work.next_id = work.next_id.max(self.high);
-        let res = work.replace_from(text)?;
+        let res = work.replace_doc(new);
         self.commit(work, None);
         self.merge = None;
-        Ok(res)
+        res
     }
 
     pub fn undo(&mut self) -> bool {

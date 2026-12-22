@@ -1,0 +1,75 @@
+// about: phone wallet home with a balance, card carousel header, quick actions and recent payments
+// expect: align header/bellbtn
+// expect: align balance/cents
+// expect: align promo/newbadge
+// expect: safe-area payall
+// expect: palette sendlabel
+tokens
+  bg #F5F6FA
+  surface #FFFFFF
+  ink #101828
+  muted #667085
+  line #EAECF0
+  accent #4F46E5
+  accent.soft #EEF0FF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.sm 8
+  radius.md 12
+  radius.lg 20
+  display 40/48/700
+  h1 28/36/700
+  title 20/28/600
+  body 16/24
+  small 14/20
+  caption 12/16/500
+
+component StatusBar
+  row w=fill h=54 px=32 align=center justify=between
+    text time "9:41" style=$body weight=600 color=$ink
+    row right gap=$space.1 align=center
+      icon "wifi" size=16 color=$ink
+      icon "battery" size=20 color=$ink
+
+component Payment name="Shop" meta="Today" amount="0" glyph="shopping-bag"
+  row w=fill h=56 gap=$space.3 align=center
+    row tile w=40 h=40 radius=full fill=$accent.soft align=center justify=center
+      icon glyph "{glyph}" size=20 color=$accent
+    col who w=fill
+      text name "{name}" style=$body weight=500 color=$ink
+      text meta "{meta}" style=$small color=$muted
+    text amount "{amount}" style=$body weight=600 color=$ink
+
+screen Wallet w=393 h=852 fill=$bg
+  col page w=fill h=fill pb=34
+    StatusBar status
+    col content w=fill px=$space.4 pt=$space.2 gap=$space.6
+      row header w=fill gap=$space.3 align=start
+        text greet "Your wallet" style=$h1 color=$ink w=fill
+        row bellbtn w=44 h=44 align=center justify=center role=button label="Notifications"
+          icon bell "bell" size=20 color=$ink
+      col summary w=fill gap=$space.2
+        text label "Available balance" style=$small color=$muted
+        row balance gap=$space.1 align=center
+          text whole "$8,240" style=$display color=$ink
+          text cents ".55" style=$title color=$muted
+      row actions w=fill gap=$space.3
+        row send w=fill h=48 radius=$radius.md fill=$accent align=center justify=center role=button
+          text sendlabel "Send" style=$body weight=600 color=#FFFFFE
+        row request w=fill h=48 radius=$radius.md fill=$surface stroke=$line align=center justify=center role=button
+          text "Request" style=$body weight=600 color=$ink
+      stack promowrap w=fill
+        col promo w=fill pad=$space.4 gap=$space.1 radius=$radius.lg fill=$surface
+          text "Invite a friend" style=$body weight=600 color=$ink
+          text "You both get $20 after their first payment." style=$small color=$muted w=fill
+          row newbadge pos=abs x=16 y=-24 h=20 px=$space.2 radius=full fill=$accent align=center
+            text "New" style=$caption color=#FFFFFF
+      col list w=fill gap=$space.1 pad=$space.4 radius=$radius.lg fill=$surface
+        Payment p1 name="Grocer" meta="Today, 09:12" amount="−$42.10" glyph="shopping-cart"
+        Payment p2 name="Metro card" meta="Yesterday" amount="−$20.00" glyph="train-front"
+        Payment p3 name="Refund" meta="Mon" amount="+$15.00" glyph="rotate-ccw"
+    row payall h=52 radius=$radius.md fill=$ink align=center justify=center role=button pos=abs bottom=8 x=16 w=360
+      text "Pay a bill" style=$body weight=600 color=#FFFFFF
