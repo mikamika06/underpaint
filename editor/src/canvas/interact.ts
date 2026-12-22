@@ -191,14 +191,14 @@ export class Interaction {
       this.creator.down(p, sp, e);
       return;
     }
+    const titleHit = this.titleAt(sp);
     const h = this.handleAt(sp);
-    if (h) {
+    if (h && (h.kind === 'resize' || !titleHit)) {
       this.el.setPointerCapture(e.pointerId);
       if (h.kind === 'resize') this.startResize(h.index, p);
       else this.startRotate(p);
       return;
     }
-    const titleHit = this.titleAt(sp);
     let target: RNode | null = null;
     let frameBg = false;
     if (titleHit) target = titleHit;
@@ -420,7 +420,7 @@ export class Interaction {
     else {
       const h = this.handleAt(this.pointer);
       if (h?.kind === 'resize') c = RESIZE_CURSORS[(h.index + 8 + Math.round(this.selRotation() / 45)) % 8];
-      else if (h?.kind === 'rotate') c = ROTATE_CURSOR;
+      else if (h?.kind === 'rotate' && !this.titleAt(this.pointer)) c = ROTATE_CURSOR;
     }
     if (this.el.style.cursor !== c) this.el.style.cursor = c;
   }
@@ -437,11 +437,12 @@ export class Interaction {
       store.setHover(null);
       return;
     }
-    if (this.handleAt(sp)) {
+    const t = this.titleAt(sp);
+    const hd = this.handleAt(sp);
+    if (hd && (hd.kind === 'resize' || !t)) {
       store.setHover(null);
       return;
     }
-    const t = this.titleAt(sp);
     if (t) {
       store.setHover(t);
       return;

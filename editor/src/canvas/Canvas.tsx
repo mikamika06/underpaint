@@ -11,6 +11,19 @@ import { Interaction } from './interact';
 export let activeView: CanvasView | null = null;
 export let activeInteraction: Interaction | null = null;
 
+export function renderFrameUrl(view: CanvasView, id: number, scale: number): string | null {
+  const tree = store.tree.value;
+  const n = store.rnode({ id });
+  if (!tree || !n) return null;
+  const w = Math.ceil(n.w * scale), h = Math.ceil(n.h * scale);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  view.renderer.drawRoots(ctx, tree, [n], [scale, 0, 0, scale, -n.m[4] * scale, -n.m[5] * scale]);
+  return c.toDataURL('image/png');
+}
+
 export function makeRenderer(): Renderer {
   const glyphs = new GlyphCache((font, gid) => store.core.value?.glyphPath(font, gid) ?? '');
   const images = new ImageCache(resolveImage);
@@ -26,7 +39,7 @@ export function Canvas() {
     const ix = new Interaction(view);
     activeView = view;
     activeInteraction = ix;
-    (window as unknown as { __up: unknown }).__up = { store, view, ix };
+    (window as unknown as { __up: unknown }).__up = { store, view, ix, renderFrame: (id: number, scale: number) => renderFrameUrl(view, id, scale) };
     return () => {
       ix.dispose();
       view.dispose();
