@@ -592,6 +592,11 @@ differ by more than 10% (worst 0.853%, `06-fonts`, which loads all eleven famili
 difference 0.131%. Before the editor read stroke caps and used the CSS sigma for layer blur, the shapes
 screen differed on 0.28%; before art was drawn at the node's size, the kit screen differed on 8.8%.
 
+After export landed in main the same build is 5,356,376 B (2,623,543 B gzip -9). With free frames, grids,
+constraints and rotation (`tests/render-tree/layout.up`) and the round 1 atlas dashboard (a `free` chart frame,
+1440 x 1136, Geist loaded at run time) added to the comparison: 17 screens, mean 0.176%, worst 0.853%
+(`06-fonts`), layout fixture 0.058%, atlas 0.144%.
+
 ## 13. Core modules and how to add a prop
 
 - `ast.rs`: the Doc (AST v2), the parser (`parse_all` returns the Doc and every error, sorted by line; `parse`
