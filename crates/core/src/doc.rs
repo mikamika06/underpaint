@@ -28,6 +28,10 @@ fn num_or_token(doc: &Doc, v: &str) -> Option<f32> {
 }
 
 pub fn frame_width(doc: &Doc, f: &Node) -> f32 {
+    frame_width_at(doc, f, 0)
+}
+
+fn frame_width_at(doc: &Doc, f: &Node, depth: usize) -> f32 {
     if let Some(w) = f.prop("w").or_else(|| f.prop("width")).and_then(|v| num_or_token(doc, v)) {
         return w;
     }
@@ -39,6 +43,11 @@ pub fn frame_width(doc: &Doc, f: &Node) -> f32 {
     }
     if let Some((w, _)) = f.prop("device").and_then(device_size) {
         return w;
+    }
+    if f.is_instance() && depth < 8 {
+        if let Some(c) = doc.components.iter().find(|c| c.name == f.kind) {
+            return frame_width_at(doc, &c.root, depth + 1);
+        }
     }
     DEFAULT_FRAME_W
 }

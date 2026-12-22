@@ -81,7 +81,15 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
   `sub`, `set` and `text` write overrides on the instance (`sub` `body/title` gives `body.title.color=...`).
   New props are appended in the key order of the JSON object (alphabetical, serde_json default).
   `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
-  (`props: [keys]`), `remove` and `add` still work. `component.create` answers an error until milestone 2.
+  (`props: [keys]`), `remove` and `add` still work.
+- **`component.create`** (`id` or `path`, `name`, optional `params: {"name": "default"}`) moves the node into a
+  new component `name` (appended to `components`) and leaves an instance in its place. The instance keeps the
+  node's id, name and comments and the placement props `x y left top right bottom pos`; everything else stays
+  on the component root (a `screen` root becomes `frame`). The component's layers get fresh ids: the result
+  lists the instance in `changed`, the component's nodes in `created` and the node's old descendants in
+  `removed`. The page draws exactly as before. A top-level instance without `w` takes its width for
+  auto-placement from the component root. Errors: a page, a layer inside an instance (`sub`), a name that
+  does not start with a capital letter, or a name already in use.
 - **Undo and redo** are snapshot based: before each op batch the core keeps a copy of the Doc (ids included);
   batches with the same `merge` key in a row (one drag) make one step. 200 steps are kept. An external change
   (the agent rewrote the file) is one more step, so a human can undo an agent's edit. Ids are never reused:

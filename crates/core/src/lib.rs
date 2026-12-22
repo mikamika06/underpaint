@@ -2,6 +2,7 @@ pub mod ast;
 pub mod checks;
 pub mod diff;
 pub mod doc;
+pub mod hints;
 pub mod html;
 pub mod icons;
 pub mod image;

@@ -320,9 +320,9 @@ fn tokenize(text: &str, line: usize) -> Result<Vec<Tok>, ParseError> {
         let mut depth = 0i32;
         while i < chars.len() {
             let ch = chars[i];
-            if ch == '(' {
+            if ch == '(' || ch == '{' {
                 depth += 1;
-            } else if ch == ')' {
+            } else if ch == ')' || ch == '}' {
                 depth -= 1;
             } else if (ch == '=' && depth == 0) || (ch.is_whitespace() && depth <= 0) {
                 break;
@@ -341,9 +341,9 @@ fn tokenize(text: &str, line: usize) -> Result<Vec<Tok>, ParseError> {
                 let mut depth = 0i32;
                 while i < chars.len() {
                     let ch = chars[i];
-                    if ch == '(' {
+                    if ch == '(' || ch == '{' {
                         depth += 1;
-                    } else if ch == ')' {
+                    } else if ch == ')' || ch == '}' {
                         depth -= 1;
                     } else if ch.is_whitespace() && depth <= 0 {
                         break;
@@ -576,6 +576,10 @@ fn parse_when(lines: &[Raw], t: &LTree) -> Result<When, ParseError> {
                 } else {
                     w.conds.push((k, v));
                 }
+            }
+            Tok::Word(word) if is_ident(word.trim_start_matches('!')) => {
+                let neg = word.starts_with('!');
+                w.conds.push((word.trim_start_matches('!').to_string(), if neg { "false" } else { "true" }.to_string()));
             }
             _ => return err(r.line, "when takes conditions such as `when variant=ghost size=sm`"),
         }
@@ -1225,7 +1229,19 @@ pub fn quote(s: &str) -> String {
 }
 
 fn needs_quote(v: &str) -> bool {
-    v.is_empty() || v.starts_with('"') || v.contains(" //") || v.chars().any(|c| c.is_whitespace() || c == '"')
+    if v.is_empty() || v.starts_with('"') || v.contains(" //") || v.contains('"') {
+        return true;
+    }
+    let mut depth = 0i32;
+    for c in v.chars() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            c if c.is_whitespace() && depth <= 0 => return true,
+            _ => {}
+        }
+    }
+    depth != 0
 }
 
 fn is_plain_number(v: &str) -> bool {
