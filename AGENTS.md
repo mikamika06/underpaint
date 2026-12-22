@@ -83,11 +83,12 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 
 ## Accessibility and intent
 
-- `role=button|link|input|checkbox|switch|tab|...` marks a touch target; it must be at least 44x44 (`target=48` on the screen for Android).
+- `role=button|link|input|checkbox|switch|tab|...` marks a touch target; it must be at least 44x44 on phones and tablets and 24x24 on desktop screens (1280 wide or more). `target=48` on the screen for Android, `target=24|44` to choose.
 - Icon-only buttons need `label="Close"`. Images need `alt="..."` (`alt=""` when decorative).
 - `overlap=ok` on a node allows overlaps of that node and everything inside it (put it on the avatar pile's row).
   Prefer a `stack` for layering. `ignore=clipped,off-grid` silences checks on a subtree (for example a carousel that peeks).
-- Screen options: `grid=4` or `grid=8` (default 4), `target=44|48`.
+- Screen options: `grid=4` or `grid=8` (default 4), `target=24|44|48`, `responsive=320..430` (the checker relays the screen out at both ends and at 375).
+- Phone screens with a fixed height keep content out of the status bar (47 px on 390x844, 54 px on 393x852) and the 34 px home-indicator strip, unless you draw the status bar yourself (a row named `status` with "9:41").
 
 ## What `check` reports
 
@@ -103,6 +104,15 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 | `spacing` | one gap differs slightly from its siblings, or matching siblings use different padding (warning) |
 | `outside` | a node extends past the screen edge (for a node that also overflows its parent, this is part of the overflow message) |
 | `alt-text` | image without `alt`, or an interactive node with no text and no `label` |
+| `align` | an icon off the centre of its row's text, mixed text sizes not on one baseline, a button's label off centre, a badge floating outside its card, an edge that misses its column or its repeated cousins by 1 to 3 px (warning) |
+| `scale` | a gap, padding or radius off the spacing/radius tokens, a font size off the type tokens (warning) |
+| `rhythm` | mixed gaps in one parent, text touching a card or image, sibling cards with different radii or heights, buttons in a row with different heights (warning) |
+| `responsive` | something breaks only at another width of `responsive=` or at 375; `needed` is that width |
+| `hierarchy` | the main heading not clearly bigger than body text, more than 6 font sizes (warning) |
+| `palette` | a one-off colour almost equal to a token or a common colour (warning) |
+| `measure` | wrapped body text over 80 or under 20 characters per line (warning) |
+| `safe-area` | content under the phone status bar or in the home-indicator strip (warning) |
+| `balance` | over half of a fixed-height screen is one empty band (warning) |
 | `missing-image`, `syntax` | the image file failed to load; an unknown property, token, icon or component, or an emoji/character Inter cannot draw |
 
 ## Fixing

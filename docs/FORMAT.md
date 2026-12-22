@@ -223,7 +223,8 @@ An unknown family is a warning that names the bundled ones, and the text uses In
 ## 11. Accessibility and intent
 
 As in version 1: `role=button|link|input|checkbox|switch|tab|...`, `label="Close"` for icon-only controls,
-`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=44|48`.
+`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=24|44|48`
+(default 44, and 24 on desktop screens 1280 wide or more).
 New: `href="#"` and `name=` on a component parameter only affect code export.
 
 ## 12. Canonical printing

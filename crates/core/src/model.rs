@@ -1135,7 +1135,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
                     return Err("device must be iphone, iphone-se, iphone-max, android, ipad, laptop, desktop or web".into());
                 }
             }
-            "style" | "grid" | "target" => {}
+            "style" | "grid" | "target" | "responsive" => {}
             _ if key.contains('.') => {}
             _ => return Err(format!("unknown property `{}`", k)),
         }

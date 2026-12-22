@@ -1,0 +1,82 @@
+// about: phone checkout with an order summary, delivery options, promo code and pay buttons
+// expect: rhythm summary
+// expect: scale total
+// expect: spacing options/express
+// expect: align apply
+// expect: rhythm buttons
+// expect: palette total/amount
+tokens
+  bg #F6F7F9
+  surface #FFFFFF
+  ink #0B1220
+  muted #5E6675
+  line #E3E6EB
+  accent #0F766E
+  accent.soft #E6F4F2
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.5 20
+  space.6 24
+  radius.sm 8
+  radius.md 12
+  radius.lg 16
+  title 22/28/700
+  h3 17/24/600
+  body 16/24
+  small 14/20
+
+component StatusBar
+  row w=fill h=47 px=28 align=center justify=between
+    text time "9:41" size=16 weight=600 color=$ink
+    row right gap=$space.1 align=center
+      icon "wifi" size=16 color=$ink
+      icon "battery" size=20 color=$ink
+
+component Option name="Standard" eta="3–5 days" price="Free" glyph="truck"
+  row w=fill py=$space.3 px=$space.4 gap=$space.3 radius=$radius.md fill=$surface stroke=$line align=center role=radio
+    icon glyph "{glyph}" size=20 color=$accent
+    col info w=fill
+      text name "{name}" style=$body weight=600 color=$ink
+      text eta "{eta}" style=$small color=$muted
+    text price "{price}" style=$body weight=600 color=$ink
+
+screen Checkout w=390 h=844 fill=$bg
+  col page w=fill h=fill pb=34
+    StatusBar status
+    row nav w=fill h=48 px=$space.2 align=center
+      row back w=44 h=44 align=center justify=center role=button label="Back"
+        icon "chevron-left" size=24 color=$ink
+      text "Checkout" style=$h3 color=$ink
+    col content w=fill h=fill px=$space.4 pt=$space.2 gap=$space.5
+      col summary w=fill pad=$space.4 gap=0 radius=$radius.lg fill=$surface
+        row item1 w=fill gap=$space.3 align=center
+          image thumb "img/product.jpg" w=48 h=48 radius=$radius.sm fit=cover alt="Trail runner shoe"
+          text "Trail runner, size 42" style=$body color=$ink w=fill
+          text "$129.00" style=$body color=$ink
+        row sub w=fill pt=$space.3 justify=between
+          text "Subtotal" style=$small color=$muted
+          text "$129.00" style=$small color=$ink
+        row ship w=fill pt=$space.2 justify=between
+          text "Delivery" style=$small color=$muted
+          text "Free" style=$small color=$ink
+        row total w=fill pt=10 justify=between
+          text "Total" style=$body weight=600 color=$ink
+          text amount "$129.00" style=$body weight=700 color=#0C1221
+      col options w=fill gap=$space.2
+        Option std name="Standard" eta="Thu, Dec 24 – Mon, Dec 28" price="Free" glyph="truck"
+        Option express name="Express" eta="Tomorrow by 9 pm" price="$9.00" glyph="zap" py=$space.4
+        Option pickup name="Pick up in store" eta="Ready in 2 hours" price="Free" glyph="building"
+      row promo w=fill gap=$space.2 align=center
+        row field w=fill h=48 px=$space.4 radius=$radius.md fill=$surface stroke=$line align=center role=input
+          text "Promo code" style=$body color=$muted
+        row apply w=80 h=48 pl=$space.6 radius=$radius.md fill=$accent.soft align=center role=button
+          text "Apply" style=$body weight=600 color=$accent
+      spacer
+      row buttons w=fill gap=$space.2
+        row applepay w=fill h=44 radius=$radius.md fill=$ink align=center justify=center gap=$space.1 role=button
+          icon "wallet" size=18 color=#FFFFFF
+          text "Pay" style=$body weight=600 color=#FFFFFF
+        row card w=fill h=52 radius=$radius.md fill=$accent align=center justify=center role=button
+          text "Pay with card" style=$body weight=600 color=#FFFFFF

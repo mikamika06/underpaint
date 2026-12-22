@@ -1,0 +1,134 @@
+// about: own profile in the style of Instagram with handle bar, story-ring avatar, stats, bio with link, action buttons, highlights, content tabs, photo grid and tab bar
+tokens
+  bg #FFFFFF
+  ink #0C1014
+  ink.muted #5E6670
+  ink.faint #0C101459
+  line #DBDBDB
+  button #EFEFEF
+  link #00376B
+  ring linear(135,#F58529,#DD2A7B)
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.md 8
+  handle 20/28/700
+  stat 17/22/700
+  label 17/24/600
+  body 15/20
+  strong 15/20/600
+  caption 13/16
+
+component StatusBar
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color=$ink
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill=$ink
+        rect w=3 h=6 radius=1 fill=$ink
+        rect w=3 h=9 radius=1 fill=$ink
+        rect w=3 h=12 radius=1 fill=$ink
+      icon wifi "wifi" size=16 sw=2.5 color=$ink
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,$ink.faint pad=2
+          rect w=fill h=fill radius=2 fill=$ink
+        rect w=2 h=4 radius=1 fill=$ink.faint
+
+component Stat value="0" label="Posts"
+  col w=fill h=44 align=center justify=center role=button
+    text value "{value}" style=$stat color=$ink
+    text label "{label}" style=$caption color=$ink
+
+component Highlight label="Lviv" img="img/thumb1.jpg"
+  col w=64 gap=$space.1 align=center role=button
+    row ring w=64 h=64 radius=full stroke=$line align=center justify=center
+      image cover "{img}" w=56 h=56 radius=full fit=cover alt="{label} highlight"
+    text label "{label}" style=$caption color=$ink
+
+component Tab glyph="house" label="Home" ink=$ink
+  row w=fill h=48 align=center justify=center role=tab label="{label}"
+    icon glyph "{glyph}" size=26 color={ink}
+
+screen Profile w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    StatusBar status
+    row nav w=fill h=44 pl=$space.4 pr=$space.2 align=center
+      row account h=44 gap=$space.1 align=center role=button
+        icon "lock" size=16 color=$ink
+        text "daria.draws" style=$handle color=$ink
+        icon "chevron-down" size=16 color=$ink
+      spacer
+      row create w=44 h=44 align=center justify=center role=button label="Create"
+        icon "square-plus" size=24 color=$ink
+      row menu w=44 h=44 align=center justify=center role=button label="Menu"
+        icon "menu" size=24 color=$ink
+    col header w=fill px=$space.4 pt=$space.2 gap=$space.3
+      row top w=fill gap=$space.6 align=center
+        row ring w=88 h=88 radius=full fill=$ring pad=3 role=button label="Your story"
+          row w=fill h=fill radius=full fill=$bg pad=3
+            image avatar "img/avatar4.jpg" w=fill h=fill radius=full alt="Daria Kovalenko"
+        row stats w=fill
+          Stat posts value="248" label="posts"
+          Stat followers value="12.4K" label="followers"
+          Stat following value="318" label="following"
+      col bio w=fill
+        text "Daria Kovalenko" style=$strong color=$ink
+        text "Illustrator" style=$body color=$ink.muted
+        text "Drawing Lviv one tram at a time. Prints and commissions open for January." style=$body color=$ink w=fill
+        row site h=44 gap=$space.1 align=center role=link
+          icon "link" size=14 color=$link
+          text "daria.studio/prints" style=$strong color=$link
+      row buttons w=fill gap=$space.2
+        row edit w=fill h=44 align=center role=button
+          row w=fill h=36 radius=$radius.md fill=$button align=center justify=center
+            text "Edit profile" style=$strong color=$ink
+        row share w=fill h=44 align=center role=button
+          row w=fill h=36 radius=$radius.md fill=$button align=center justify=center
+            text "Share profile" style=$strong color=$ink
+        row invite w=44 h=44 align=center role=button label="Discover people"
+          row w=36 h=36 radius=$radius.md fill=$button align=center justify=center
+            icon "user-plus" size=16 color=$ink
+      row highlights w=fill justify=between pb=$space.2
+        Highlight lviv label="Lviv" img="img/thumb1.jpg"
+        Highlight prints label="Prints" img="img/thumb3.jpg"
+        Highlight process label="Process" img="img/thumb2.jpg"
+        Highlight studio label="Studio" img="img/result1.jpg"
+        col new w=64 gap=$space.1 align=center role=button
+          row w=64 h=64 radius=full stroke=$line align=center justify=center
+            icon "plus" size=24 color=$ink
+          text "New" style=$caption color=$ink
+    row tabs w=fill
+      col gridtab w=fill h=44 justify=end align=center role=tab label="Posts"
+        row h=fill align=center
+          icon "grid-3x3" size=22 color=$ink
+        rect w=fill h=1 fill=$ink
+      col reeltab w=fill h=44 justify=end align=center role=tab label="Reels"
+        row h=fill align=center
+          icon "video" size=22 color=$ink.muted
+        rect w=fill h=1 fill=$line
+      col tagtab w=fill h=44 justify=end align=center role=tab label="Tagged"
+        row h=fill align=center
+          icon "circle-user" size=22 color=$ink.muted
+        rect w=fill h=1 fill=$line
+    col grid w=fill h=fill gap=2 pt=2 clip=true
+      row w=fill gap=2
+        image p1 "img/attach.jpg" w=fill aspect=1:1 fit=cover alt="Sunset sketch over the Carpathians"
+        image p2 "img/thumb3.jpg" w=fill aspect=1:1 fit=cover alt="Pink tram at dusk on Doroshenka Street"
+        image p3 "img/result3.jpg" w=fill aspect=1:1 fit=cover alt="Lavender print of the Opera House"
+      row w=fill gap=2
+        image p4 "img/thumb1.jpg" w=fill aspect=1:1 fit=cover alt="Market square in warm yellow light"
+        image p5 "img/result1.jpg" w=fill aspect=1:1 fit=cover alt="Green courtyard study in gouache"
+        image p6 "img/thumb2.jpg" w=fill aspect=1:1 fit=cover alt="Blue hour over Vysokyi Zamok"
+    col tabbar w=fill pb=34 fill=$bg
+      divider
+      row nav2 w=fill h=48 px=$space.2
+        Tab home glyph="house" label="Home"
+        Tab search glyph="search" label="Search"
+        Tab create glyph="square-plus" label="Create"
+        Tab reels glyph="video" label="Reels"
+        row me w=fill h=48 align=center justify=center role=tab label="Profile"
+          row w=28 h=28 radius=full stroke=2,$ink pad=2
+            image w=fill h=fill radius=full src="img/avatar4.jpg" alt=""

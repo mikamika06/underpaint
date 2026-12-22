@@ -1,0 +1,112 @@
+// about: desktop pricing page in the style of Notion with a billing toggle and three plan cards, the middle plan highlighted as most popular
+tokens
+  bg #FAFAF9
+  surface #FFFFFF
+  ink #17181C
+  ink.muted #5C5F66
+  line #E7E5E4
+  accent #0F766E
+  accent.soft #E6F4F2
+  accent.glow #0F766E29
+  on.accent #FFFFFF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  space.10 40
+  space.12 48
+  space.16 64
+  space.20 80
+  radius.sm 8
+  radius.md 12
+  radius.lg 16
+  display 48/56/700
+  h3 20/28/600
+  wordmark 18/28/700
+  lead 18/28
+  body 16/24
+  small 14/20/500
+
+component NavLink label="Product"
+  row h=40 px=$space.3 align=center role=link
+    text label "{label}" style=$body weight=500 color=$ink.muted
+
+component Check label="Feature"
+  row w=fill gap=$space.3 align=start
+    row h=24 align=center
+      icon "check" size=16 sw=2.5 color=$accent
+    text label "{label}" style=$body color=$ink w=fill
+
+component Plan name="Plan" blurb="" price="$0" unit="" cta="Get started" intro="Includes:" border=$line popular=false
+  col w=fill pad=$space.8 gap=$space.6 radius=$radius.lg fill=$surface stroke={border}
+    col heading w=fill gap=$space.1
+      row titlerow w=fill h=28 align=center justify=between
+        text name "{name}" style=$h3 color=$ink
+        row badge h=24 px=$space.2 radius=full fill=$accent.soft align=center visible={popular}
+          text "Most popular" style=$small weight=600 color=$accent
+      text blurb "{blurb}" style=$body color=$ink.muted w=fill
+    row pricerow gap=$space.2 align=baseline
+      text price "{price}" style=$display color=$ink
+      text unit "{unit}" style=$small color=$ink.muted
+    row button w=fill h=48 radius=$radius.sm fill=$surface stroke=$line align=center justify=center role=button
+      text ctalabel "{cta}" style=$body weight=600 color=$ink
+    divider
+    col list w=fill gap=$space.3
+      text intro "{intro}" style=$small color=$ink
+      slot
+
+screen Pricing w=1440 h=1100 fill=$bg
+  col page w=fill h=fill
+    row nav w=fill h=72 px=$space.20 align=center justify=between
+      row brand w=220 gap=$space.2 align=center
+        row mark w=28 h=28 radius=$radius.sm fill=$ink align=center justify=center
+          icon "book-open" size=16 color=$on.accent
+        text "Folio" style=$wordmark color=$ink
+      row links gap=$space.2 align=center
+        NavLink "Product"
+        NavLink "Templates"
+        NavLink "Customers"
+        NavLink pricing label="Pricing" label.color=$ink
+        NavLink "Blog"
+      row auth w=220 gap=$space.2 align=center justify=end
+        NavLink login label="Log in"
+        row getfree h=40 px=$space.4 radius=$radius.sm fill=$ink align=center role=button
+          text "Try Folio free" style=$body weight=600 color=$on.accent
+    col body w=fill px=160 pt=$space.16 gap=$space.12 align=center
+      col intro w=fill gap=$space.4 align=center
+        text eyebrow "Pricing" style=$small weight=600 color=$accent
+        text title "One workspace, priced for every team" style=$display tracking=-1 color=$ink align=center
+        text lede "Start free and upgrade when your team needs more. Every plan includes unlimited pages and real-time editing." style=$lead color=$ink.muted align=center w=560
+        row billing h=44 pad=$space.1 gap=$space.1 radius=full fill=$surface stroke=$line align=center
+          row monthly h=36 px=$space.4 radius=full align=center role=tab
+            text "Monthly" style=$small color=$ink.muted
+          row yearly h=36 pl=$space.4 pr=$space.2 gap=$space.2 radius=full fill=$ink align=center role=tab
+            text "Yearly" style=$small color=$on.accent
+            row save h=24 px=$space.2 radius=full fill=$accent.soft align=center
+              text "Save 20%" style=$small weight=600 color=$accent
+      row plans w=fill gap=$space.6 align=stretch
+        Plan starter name="Starter" blurb="For personal notes and small side projects." price="$0" unit="free forever" cta="Get started" intro="Starter includes:"
+          Check "Unlimited pages and blocks"
+          Check "Share with up to 5 guests"
+          Check "7-day page history"
+          Check "Web, desktop and mobile apps"
+          Check "Basic integrations"
+        Plan team name="Team" blurb="For growing teams that plan and write together." price="$10" unit="per member / month" cta="Start 14-day trial" intro="Everything in Starter, plus:" border=2,$accent shadow=0,16,40,$accent.glow button.fill=$accent button.stroke=$accent ctalabel.color=$on.accent popular=true
+          Check "Unlimited guests and teamspaces"
+          Check "30-day page history"
+          Check "Shared databases and automations"
+          Check "Admin roles and permissions"
+          Check "Priority email support"
+        Plan business name="Business" blurb="For companies that need control and compliance." price="$18" unit="per member / month" cta="Start 14-day trial" intro="Everything in Team, plus:"
+          Check "SAML single sign-on"
+          Check "90-day page history and audit log"
+          Check "Private teamspaces"
+          Check "Bulk PDF export"
+          Check "Dedicated onboarding call"
+      row sales gap=$space.2 align=center
+        text "Need custom contracts or more than 200 seats?" style=$body color=$ink.muted
+        row contact h=40 gap=$space.1 align=center role=link
+          text "Talk to sales" style=$body weight=600 color=$accent
+          icon "arrow-right" size=16 color=$accent

@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 use std::time::Instant;
-use underpaint_core::{checks, diff, icons, layout_json, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
+use underpaint_core::{diff, icons, layout_json, pick_scene, svg, text::TextSpec, Engine, Loaded, Scene};
 
 const HELP: &str = "underpaint: Figma for AI agents. An agent writes screens in the .up format, underpaint draws them,
 lists every defect with a fix, and a human opens the same file in the editor.
@@ -151,7 +151,7 @@ fn cmd_render(a: &Args) {
         if list.is_empty() {
             die(&format!("page {} has no screen to draw", page.name), 2);
         }
-        let reports: Option<Vec<_>> = if a.has("--overlay") { Some(list.iter().map(|s| eng.check(s)).collect()) } else { None };
+        let reports: Option<Vec<_>> = if a.has("--overlay") { Some(list.iter().map(|s| eng.check_loaded(&loaded, s, None)).collect()) } else { None };
         let out = match a.get(&["-o", "--out"]) {
             Some(o) => PathBuf::from(o),
             None => {
@@ -186,7 +186,7 @@ fn cmd_render(a: &Args) {
     let list = doc::pick_screens(&all, a.get(&["--screen"])).unwrap_or_else(|e| die(&e, 2));
     let multi = list.len() > 1;
     for s in list {
-        let report = if a.has("--overlay") { Some(eng.check(s)) } else { None };
+        let report = if a.has("--overlay") { Some(eng.check_loaded(&loaded, s, None)) } else { None };
         let svg_out = a.get(&["-o", "--out"]).map(|o| o.ends_with(".svg")).unwrap_or(false);
         let out = out_path(&file, a, s, multi, if svg_out { "svg" } else { "png" });
         let t = Instant::now();
@@ -230,7 +230,7 @@ fn cmd_check(a: &Args) {
     let mut reports = Vec::new();
     let multi = list.len() > 1;
     for s in &list {
-        let r = checks::run(s, &eng.text, only.as_deref());
+        let r = eng.check_loaded(&loaded, s, only.as_deref());
         errors += r.errors();
         warnings += r.warnings();
         if let Some(png) = a.get(&["--png"]) {
@@ -285,8 +285,8 @@ fn cmd_diff(a: &Args) {
     let name = a.get(&["--screen"]);
     let s1 = pick_scene(&sa, name).unwrap_or_else(|e| die(&e, 2));
     let s2 = pick_scene(&sb, name.or(Some(s1.name.as_str())).filter(|n| sb.iter().any(|s| s.name == *n))).unwrap_or_else(|e| die(&e, 2));
-    let r1 = eng.check(s1);
-    let r2 = eng.check(s2);
+    let r1 = eng.check_loaded(&la, s1, None);
+    let r2 = eng.check_loaded(&lb, s2, None);
     let mut d = diff::diff_scenes(s1, s2, &r1, &r2);
     let scale = 2.0;
     let p1 = eng.render(s1, scale, None);

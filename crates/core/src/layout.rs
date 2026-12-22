@@ -667,3 +667,10 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
     };
     Scene { name: screen.name.clone(), w: screen.w, h, grid: screen.grid, target: screen.target, nodes, diags }
 }
+
+pub fn layout_at_width(screen: &Screen, ctx: &LayoutCtx, w: f32) -> Scene {
+    let mut s = screen.clone();
+    s.w = w;
+    s.root.w = SizeSpec::Fixed(w);
+    build_scene(&s, ctx)
+}

@@ -1,0 +1,108 @@
+// about: hotel search results in the style of Booking.com with a search summary, filter chips, a member deal banner, three result cards and a tab bar
+tokens
+  bg #F3F4F6
+  surface #FFFFFF
+  ink #1A1A1A
+  ink.muted #595959
+  ink.faint #1A1A1A59
+  line #E2E4E8
+  brand #003B95
+  brand.soft #EBF3FF
+  score #003B95
+  positive #0B7A3E
+  deal #FFB700
+  on.brand #FFFFFF
+  on.brand.faint #FFFFFF73
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  radius.sm 6
+  radius.md 8
+  radius.lg 12
+  price 18/24/700
+  body 16/24
+  label 16/24/600
+  small 14/20
+  caption 12/16/500
+
+component StatusBar ink=$ink faint=$ink.faint
+  row w=fill h=54 gap=128 align=center
+    row left w=fill justify=center
+      text time "9:41" style=$label color={ink}
+    row right w=fill gap=$space.2 justify=center align=center
+      row bars h=12 gap=2 align=end
+        rect w=3 h=4 radius=1 fill={ink}
+        rect w=3 h=6 radius=1 fill={ink}
+        rect w=3 h=9 radius=1 fill={ink}
+        rect w=3 h=12 radius=1 fill={ink}
+      icon wifi "wifi" size=16 sw=2.5 color={ink}
+      row battery gap=1 align=center
+        row w=25 h=12 radius=4 stroke=1,{faint} pad=2
+          rect w=fill h=fill radius=2 fill={ink}
+        rect w=2 h=4 radius=1 fill={faint}
+
+component Chip label="Sort" glyph="arrow-down-up"
+  row h=44 align=center role=button
+    row pill h=36 px=$space.3 gap=$space.2 radius=full fill=$surface stroke=$line align=center
+      icon glyph "{glyph}" size=16 color=$ink
+      text label "{label}" style=$small weight=500 color=$ink
+
+component Stay name="Hotel" img="img/result1.jpg" alt="" score="9.1" verdict="Superb" reviews="1,204 reviews" area="Alfama" price="€486" was="" note="4 nights, 2 adults"
+  row w=fill pad=$space.3 gap=$space.3 radius=$radius.lg fill=$surface role=button
+    image photo "{img}" w=112 h=128 radius=$radius.md fit=cover alt="{alt}"
+    col info w=fill h=128 gap=$space.1
+      text name "{name}" style=$label color=$ink w=fill
+      row rating gap=$space.2 align=center
+        row badge h=24 px=$space.2 radius=$radius.sm fill=$score align=center
+          text "{score}" style=$caption weight=700 color=$on.brand
+        text verdict "{verdict}" style=$small weight=600 color=$ink
+        text reviews "· {reviews}" style=$small color=$ink.muted
+      row place gap=$space.1 align=center
+        icon "map-pin" size=14 color=$ink.muted
+        text area "{area}" style=$small color=$ink.muted
+      spacer
+      col pricing w=fill align=end
+        text price "{price}" style=$price color=$ink
+        text note "{note}" style=$caption color=$ink.muted
+
+component Tab label="Search" glyph="search" ink=$ink.muted
+  col w=fill h=48 gap=2 align=center justify=center role=tab
+    icon glyph "{glyph}" size=24 color={ink}
+    text label "{label}" style=$caption color={ink}
+
+screen Results w=393 h=852 fill=$bg
+  col page w=fill h=fill
+    col top w=fill fill=$brand
+      StatusBar status ink=$on.brand faint=$on.brand.faint
+      row searchbar w=fill pl=$space.1 pr=$space.4 pt=$space.1 pb=$space.3 gap=$space.1 align=center
+        row back w=44 h=44 align=center justify=center role=button label="Back to search"
+          icon "arrow-left" size=24 color=$on.brand
+        row summary w=fill h=48 px=$space.3 gap=$space.2 radius=$radius.md fill=$surface stroke=2,$deal align=center role=button
+          col what w=fill
+            text "Lisbon" style=$small weight=600 color=$ink
+            text "12 – 16 Mar · 2 adults · 1 room" style=$caption color=$ink.muted
+          icon "pencil" size=16 color=$ink
+    col content w=fill h=fill px=$space.4 pt=$space.2 gap=$space.3
+      row chips w=fill gap=$space.2
+        Chip sort label="Sort" glyph="arrow-down-up"
+        Chip filter label="Filter" glyph="sliders-horizontal"
+        Chip map label="Map" glyph="map"
+      row count w=fill align=baseline justify=between
+        text "214 properties" style=$small weight=600 color=$ink
+        text "Prices include taxes and fees" style=$caption color=$ink.muted
+      row deal w=fill px=$space.3 py=$space.2 gap=$space.3 radius=$radius.lg fill=$brand.soft align=center
+        row tile w=32 h=32 radius=$radius.md fill=$brand align=center justify=center
+          icon "tag" size=16 color=$on.brand
+        text "You get 10% off at 38 properties here" style=$small weight=500 color=$brand w=fill
+      Stay s1 name="Casa do Miradouro" img="img/result3.jpg" alt="Rooftop terrace with river view at Casa do Miradouro" score="9.1" verdict="Superb" reviews="1,204 reviews" area="Alfama · 1.2 km from centre" price="€486"
+      Stay s2 name="Rossio Garden Hotel" img="img/result1.jpg" alt="Garden courtyard at Rossio Garden Hotel" score="8.7" verdict="Fabulous" reviews="3,918 reviews" area="Baixa · 0.4 km from centre" price="€612"
+      Stay s3 name="Tagus Riverside Lofts" img="img/thumb2.jpg" alt="Loft bedroom with tall windows at Tagus Riverside Lofts" score="8.9" verdict="Fabulous" reviews="642 reviews" area="Cais do Sodré · 1.6 km" price="€540"
+    col tabbar w=fill pb=34 fill=$surface
+      divider
+      row tabs w=fill h=48 px=$space.2
+        Tab search label="Search" glyph="search" ink=$brand
+        Tab saved label="Saved" glyph="heart"
+        Tab trips label="Bookings" glyph="briefcase"
+        Tab profile label="My account" glyph="circle-user"

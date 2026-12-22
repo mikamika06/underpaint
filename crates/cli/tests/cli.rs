@@ -37,7 +37,7 @@ fn check_reports_the_demo_defects_and_exits_1() {
     assert!((d[1]["px"].as_f64().unwrap() - 14.0).abs() < 0.5);
     let fixed = run(&["check", "demo/login-fixed.up"]);
     assert_eq!(fixed.status.code(), Some(0), "{}", String::from_utf8_lossy(&fixed.stdout));
-    assert!(String::from_utf8_lossy(&fixed.stdout).contains("all checks pass"));
+    assert!(String::from_utf8_lossy(&fixed.stdout).contains("0 defects found"));
 }
 
 #[test]
@@ -48,7 +48,7 @@ fn windows_line_endings_give_the_same_report() {
     std::fs::write(&file, src).unwrap();
     let v = report(&file);
     let lines: Vec<i64> = v["defects"].as_array().unwrap().iter().map(|d| d["line"].as_i64().unwrap()).collect();
-    assert_eq!(lines, vec![30, 35]);
+    assert_eq!(lines, vec![31, 36]);
     let _ = std::fs::remove_dir_all(&d);
 }
 

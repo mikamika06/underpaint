@@ -1,0 +1,92 @@
+// about: desktop revenue dashboard with a sidebar, four KPI cards, an insight note and a plans table
+// expect: align kpis/churn/kpihead
+// expect: scale toolbar
+// expect: spacing kpis/arpu
+// expect: measure insight/note
+// expect: hierarchy Revenue
+// expect: scale kpis
+// expect: scale brand
+tokens
+  bg #F7F8FA
+  surface #FFFFFF
+  ink #111827
+  muted #6B7280
+  line #E5E7EB
+  accent #2563EB
+  accent.soft #EFF4FF
+  good #047857
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  radius.sm 6
+  radius.md 10
+  radius.lg 14
+  h1 28/36/700
+  h2 18/26/600
+  body 15/22
+  small 13/18
+  caption 12/16/500
+
+component NavItem label="Home" glyph="house" ink=$muted bg=#00000000
+  row w=fill h=36 px=$space.3 gap=$space.3 radius=$radius.sm fill={bg} align=center role=link
+    icon glyph "{glyph}" size=16 color={ink}
+    text label "{label}" style=$body color={ink}
+
+component Kpi label="Label" value="0" delta="+0%"
+  col w=fill pad=$space.4 gap=$space.2 radius=$radius.lg fill=$surface stroke=$line
+    row kpihead w=fill
+      text kpilabel "{label}" style=$small color=$muted
+    text value "{value}" size=26 lh=32 weight=700 color=$ink
+    text delta "{delta}" style=$caption color=$good
+
+screen Revenue w=1440 h=900 fill=$bg
+  row app w=fill h=fill
+    col sidebar w=240 h=fill pad=$space.4 gap=$space.1 fill=$surface stroke=$line
+      row brand h=40 px=$space.3 gap=$space.2 align=center
+        row mark w=24 h=24 radius=$radius.sm fill=$accent align=center justify=center
+          icon "zap" size=14 color=#FFFFFF
+        text "Ledgerly" size=17 lh=24 weight=700 color=$ink
+      NavItem home label="Overview" glyph="layout-dashboard"
+      NavItem rev label="Revenue" glyph="chart-line" ink=$accent bg=$accent.soft
+      NavItem cust label="Customers" glyph="users"
+      NavItem inv label="Invoices" glyph="file-text"
+      NavItem set label="Settings" glyph="settings"
+    col main w=fill h=fill pad=$space.8 gap=$space.6
+      row toolbar w=fill align=center justify=between gap=18
+        col titles gap=$space.1
+          text title "Revenue" style=$h1 color=$ink
+          text sub "Last 30 days · all plans" style=$small color=$muted
+        row range h=36 px=$space.3 gap=$space.2 radius=$radius.sm fill=$surface stroke=$line align=center role=button
+          icon "calendar" size=16 color=$muted
+          text "Nov 22 – Dec 21" style=$small color=$ink
+      row kpis w=fill gap=$space.4
+        Kpi mrr label="Monthly revenue" value="$84,210" delta="+6.4% vs last month"
+        Kpi subs label="Subscribers" value="3,118" delta="+142 new"
+        Kpi churn label="Churn" value="1.9%" delta="−0.3 pts" kpihead.pl=2
+        Kpi arpu label="Revenue per user" value="$27.01" delta="+1.2%" radius=4
+      col insight w=fill pad=$space.6 gap=$space.2 radius=$radius.lg fill=$accent.soft
+        text "Why revenue grew" style=$h2 color=$ink
+        text note "Most of the growth this month came from customers who moved from the monthly Starter plan to the yearly Team plan after the in-app upgrade prompt went live on December 2, while new sign-ups stayed close to the November average and churn fell slightly." style=$body color=$ink w=fill
+      col table w=fill radius=$radius.lg fill=$surface stroke=$line
+        row thead w=fill h=40 px=$space.4 align=center
+          text "Plan" style=$caption color=$muted w=fill
+          text "Customers" style=$caption color=$muted w=160
+          text "MRR" style=$caption color=$muted w=120 align=right
+        divider
+        row r1 w=fill h=48 px=$space.4 align=center
+          text "Team · yearly" style=$body color=$ink w=fill
+          text "1,204" style=$body color=$ink w=160
+          text "$41,880" style=$body weight=600 color=$ink w=120 align=right
+        divider
+        row r2 w=fill h=48 px=$space.4 align=center
+          text "Starter · monthly" style=$body color=$ink w=fill
+          text "1,872" style=$body color=$ink w=160
+          text "$28,080" style=$body weight=600 color=$ink w=120 align=right
+        divider
+        row r3 w=fill h=48 px=$space.4 align=center
+          text "Business · yearly" style=$body color=$ink w=fill
+          text "42" style=$body color=$ink w=160
+          text "$14,250" style=$body weight=600 color=$ink w=120 align=right

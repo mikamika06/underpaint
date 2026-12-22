@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 use underpaint_core::image::{b64_encode, encode_png};
 use underpaint_core::tiny_skia;
-use underpaint_core::{checks, diff, icons, layout_json, Engine, Loaded, Rect, Report, Scene};
+use underpaint_core::{diff, icons, layout_json, Engine, Loaded, Rect, Report, Scene};
 
 pub const MODERN: &str = "2026-07-28";
 pub const LEGACY: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -351,7 +351,7 @@ fn tool_write(ctx: &Ctx, args: &Value) -> Out {
     if scenes.is_empty() {
         return Out::text(format!("Wrote {} ({} lines). It has no screen yet; add one: screen Home w=393 h=852", file, lines));
     }
-    let reports: Vec<Report> = scenes.iter().map(|s| eng.check(s)).collect();
+    let reports: Vec<Report> = scenes.iter().map(|s| eng.check_loaded(&loaded, s, None)).collect();
     let list: Vec<&Scene> = scenes.iter().collect();
     let mut t = format!("Wrote {} ({} lines, {} screen{}).\n", file, lines, scenes.len(), if scenes.len() == 1 { "" } else { "s" });
     for r in &reports {
@@ -412,7 +412,8 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
     };
     let eng = &ctx.eng;
     let base = doc::base_of(&file);
-    let before: Option<Vec<Scene>> = doc::parse_all(eng, &src, &base).ok().map(|l| doc::scenes(eng, &l, None));
+    let before_loaded = doc::parse_all(eng, &src, &base).ok();
+    let before: Option<Vec<Scene>> = before_loaded.as_ref().map(|l| doc::scenes(eng, l, None));
     let (out_text, log) = match doc::apply_ops(&src, &ops) {
         Ok(r) => r,
         Err(e) => return Out::fail(format!("Nothing was changed. {}", e)),
@@ -432,7 +433,7 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
         }
     };
     let after = doc::scenes(eng, &loaded, None);
-    let reports: Vec<Report> = after.iter().map(|s| eng.check(s)).collect();
+    let reports: Vec<Report> = after.iter().map(|s| eng.check_loaded(&loaded, s, None)).collect();
     let mut touched = screens_named_in(&ops, &after);
     if touched.is_empty() {
         touched = (0..after.len()).collect();
@@ -442,7 +443,10 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
         let rb = &reports[i];
         t.push_str(&report_block(rb));
         if let Some(prev) = before.as_ref().and_then(|b| b.iter().find(|p| p.name == s.name)) {
-            let ra = eng.check(prev);
+            let ra = match before_loaded.as_ref() {
+                Some(bl) => eng.check_loaded(bl, prev, None),
+                None => eng.check(prev),
+            };
             let d = diff::diff_scenes(prev, s, &ra, rb);
             if !d.fixed.is_empty() {
                 t.push_str(&format!("  fixed: {}\n", d.fixed.join("; ")));
@@ -496,7 +500,7 @@ fn tool_render(ctx: &Ctx, args: &Value) -> Out {
     };
     let overlay = arg_bool(args, "overlay", true);
     let want = arg_num(args, "scale").unwrap_or(2.0).clamp(0.1, 8.0);
-    let reports: Vec<Report> = list.iter().map(|s| eng.check(s)).collect();
+    let reports: Vec<Report> = list.iter().map(|s| eng.check_loaded(&loaded, s, None)).collect();
     let mut t = String::new();
     if !page_note.is_empty() {
         t.push_str(&page_note);
@@ -554,7 +558,7 @@ fn tool_check(ctx: &Ctx, args: &Value) -> Out {
     let only: Option<Vec<String>> = args.get("only").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect());
     let mut t = String::new();
     for s in list {
-        let r = checks::run(s, &eng.text, only.as_deref());
+        let r = eng.check_loaded(&loaded, s, only.as_deref());
         t.push_str(&report_block(&r));
     }
     Out::text(t)
@@ -578,7 +582,7 @@ fn tool_defect(ctx: &Ctx, args: &Value) -> Out {
     };
     let mut hits = Vec::new();
     for s in &list {
-        let r = eng.check(s);
+        let r = eng.check_loaded(&loaded, s, None);
         if let Some(d) = r.defects.iter().find(|d| d.id.eq_ignore_ascii_case(id)) {
             hits.push((*s, r.clone(), d.clone()));
         }
@@ -587,7 +591,7 @@ fn tool_defect(ctx: &Ctx, args: &Value) -> Out {
         return Out::fail(format!("{} exists on several screens ({}); give screen", id, hits.iter().map(|h| h.0.name.as_str()).collect::<Vec<_>>().join(", ")));
     }
     let Some((s, r, d)) = hits.pop() else {
-        return Out::fail(format!("no defect {}; the screens have {}", id, list.iter().map(|s| format!("{}: {}", s.name, eng.check(s).defects.len())).collect::<Vec<_>>().join(", ")));
+        return Out::fail(format!("no defect {}; the screens have {}", id, list.iter().map(|s| format!("{}: {}", s.name, eng.check_loaded(&loaded, s, None).defects.len())).collect::<Vec<_>>().join(", ")));
     };
     let one = Report { defects: vec![d.clone()], ..r };
     let scale = 2.0;
@@ -718,7 +722,7 @@ fn tool_import_figma(ctx: &Ctx, args: &Value) -> Out {
                 return Out::text(t);
             }
             let list: Vec<&Scene> = scenes.iter().collect();
-            let reports: Vec<Report> = list.iter().map(|s| eng.check(s)).collect();
+            let reports: Vec<Report> = list.iter().map(|s| eng.check_loaded(&l, s, None)).collect();
             let (png, note) = picture(eng, &list, &reports, false, 2.0);
             t.push_str(&note);
             Out { content: vec![text_content(t), image_content(&png)], error: false }

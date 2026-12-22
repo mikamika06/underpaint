@@ -478,7 +478,7 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
                 let (_, l) = load_for(eng, &sh, &rel)?;
                 let scenes = doc::scenes(eng, &l, None);
                 let (list, _) = doc::pick_view(&l, &scenes, req.q.get("page").map(|s| s.as_str()), req.q.get("screen").map(|s| s.as_str()))?;
-                let reports: Vec<_> = if overlay { list.iter().map(|s| eng.check(s)).collect() } else { Vec::new() };
+                let reports: Vec<_> = if overlay { list.iter().map(|s| eng.check_loaded(&l, s, None)).collect() } else { Vec::new() };
                 let pm = if list.len() == 1 && req.q.get("board").is_none() {
                     eng.render(list[0], scale, reports.first())
                 } else {
@@ -512,7 +512,7 @@ fn route(mut s: TcpStream, sh: Arc<Shared>) {
             let res = ENGINE.with(|eng| -> Result<Value, String> {
                 let (_, l) = load_for(eng, &sh, &rel)?;
                 let scenes = doc::scenes(eng, &l, None);
-                Ok(json!(scenes.iter().map(|s| eng.check(s).to_json()).collect::<Vec<_>>()))
+                Ok(json!(scenes.iter().map(|s| eng.check_loaded(&l, s, None).to_json()).collect::<Vec<_>>()))
             });
             match res {
                 Ok(v) => send_json(&mut s, 200, &json!({"ok": true, "screens": v})),
