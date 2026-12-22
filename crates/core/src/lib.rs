@@ -6,6 +6,7 @@ pub mod doc;
 pub mod html;
 pub mod icons;
 pub mod image;
+pub mod kit;
 pub mod layout;
 pub mod library;
 pub mod model;
@@ -56,6 +57,18 @@ impl Engine {
         let uses = std::mem::take(&mut doc.uses);
         for u in uses.iter().filter(|u| !u.font) {
             let u = &u.path;
+            if kit::is_kit(u) {
+                for (name, text) in kit::sources(u).map_err(|msg| ast::ParseError { line: 0, msg })? {
+                    let p = PathBuf::from(&name);
+                    if seen.contains(&p) {
+                        continue;
+                    }
+                    seen.push(p);
+                    let other = ast::parse(text).map_err(|e| ast::ParseError { line: e.line, msg: format!("in {}: {}", name, e.msg) })?;
+                    model::merge_docs(&mut doc, other);
+                }
+                continue;
+            }
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),

@@ -1,0 +1,50 @@
+use "underpaint:kit/onyx"
+
+page "Wallet"
+  screen Wallet w=393 h=852 mode=dark fill=$bg clip=true
+    image glow "art:blobs/7" w=393 h=460 pos=abs x=0 y=0 colors="#050506,#3A4A12,#1E3A2F,#C6F24E" opacity=0.9 alt=""
+    rect fade w=393 h=200 pos=abs x=0 y=260 fill=linear(180,#05050600,#050506)
+    col page w=fill h=fill
+      StatusBar
+      row top w=fill px=20 pt=4 gap=12 align=center
+        Avatar src="lib:portrait-04" size=sm
+        Search text="Search" variant=glass
+        IconButton icon="chart-no-axes-column" label="Analytics" variant=glass
+        IconButton icon="bell" label="Notifications" variant=glass
+      col balance w=fill pt=40 pb=32 gap=8 align=center
+        text account "Personal · EUR" style=label color=$muted
+        text amount "€12,480.32" style=numeral color=$ink
+        row accounts h=32 px=14 gap=6 radius=full fill=#FFFFFF14 align=center role=button
+          text accountsLabel "Accounts" style=label color=$ink
+          icon accountsChevron "chevron-down" size=14 color=$ink
+      row actions w=fill px=28 justify=between
+        col add gap=8 align=center
+          IconButton icon="plus" label="Add money" variant=solid size=lg
+          text addLabel "Add money" style=caption color=$ink
+        col move gap=8 align=center
+          IconButton icon="arrow-left-right" label="Move" variant=soft size=lg
+          text moveLabel "Move" style=caption color=$ink
+        col send gap=8 align=center
+          IconButton icon="arrow-up-right" label="Send" variant=soft size=lg
+          text sendLabel "Send" style=caption color=$ink
+        col more gap=8 align=center
+          IconButton icon="layout-grid" label="More" variant=soft size=lg
+          text moreLabel "More" style=caption color=$ink
+      col activity w=fill px=16 pt=28 gap=0
+        col panel w=fill px=16 pt=8 pb=4 radius=$radius.card fill=$surface
+          SectionHeader title="Today" action="See all"
+          ListRow title="Pellegrini Café" detail="Coffee · 08:41" value="−€4.80" trail=none divider=true
+            row cafe w=40 h=40 radius=full fill=#2B2112 align=center justify=center
+              icon cafeIcon "coffee" size=18 color=#F5C46B
+          ListRow title="Marta Silva" detail="Sent · Dinner split" value="+€36.50" trail=none divider=true value.color=$accent.ink
+            Avatar src="lib:portrait-09"
+          ListRow title="Lisbon Metro" detail="Transport · 07:58" value="−€1.65" trail=none
+            row metro w=40 h=40 radius=full fill=#12233A align=center justify=center
+              icon metroIcon "tram-front" size=18 color=#7CB4FF
+      spacer
+      TabBar fill=$bg stroke=1,$line
+        TabItem icon="house" label="Home" active=true
+        TabItem icon="chart-line" label="Invest"
+        TabItem icon="credit-card" label="Cards"
+        TabItem icon="arrow-left-right" label="Payments"
+        TabItem icon="circle-user" label="Profile"

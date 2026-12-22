@@ -705,7 +705,8 @@ mod tests {
             render_src(&format!("art:{}/4", k), 786, 1704, 2.0).unwrap();
             let ms = t.elapsed().as_millis();
             println!("art {} 786x1704: {} ms", k, ms);
-            assert!(ms < 1500, "{} took {} ms", k, ms);
+            let limit = if cfg!(debug_assertions) { 15_000 } else { 1_500 };
+            assert!(ms < limit, "{} took {} ms", k, ms);
         }
     }
 }
