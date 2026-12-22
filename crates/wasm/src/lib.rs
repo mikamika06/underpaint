@@ -432,24 +432,10 @@ pub extern "C" fn up_render_png(h: u32, node: u32, scale: f32) -> i32 {
             let side = scene.w.max(scene.h).max(1.0);
             let want = if scale.is_finite() && scale > 0.0 { scale } else { 1.0 };
             let sc = eng.fit_scale(scene, want.min(MAX_SIDE / side));
-            let pm = eng.render(scene, sc, None);
-            let rect = if node == fs.id || d.page_index(node).is_some() {
-                None
-            } else {
-                find_scene_node(fs, node, None).map(|k| scene.nodes[k].rect)
-            };
-            let pm = match rect {
-                Some(r) => {
-                    let x = (r.x * sc).floor().max(0.0) as u32;
-                    let y = (r.y * sc).floor().max(0.0) as u32;
-                    let w = ((r.w * sc).ceil() as u32).min(pm.width().saturating_sub(x)).max(1);
-                    let hh = ((r.h * sc).ceil() as u32).min(pm.height().saturating_sub(y)).max(1);
-                    match underpaint_core::tiny_skia::IntRect::from_xywh(x as i32, y as i32, w, hh).and_then(|ir| pm.clone_rect(ir)) {
-                        Some(c) => c,
-                        None => pm,
-                    }
-                }
-                None => pm,
+            let inner = if node == fs.id || d.page_index(node).is_some() { None } else { find_scene_node(fs, node, None) };
+            let pm = match inner.and_then(|k| eng.render_node(scene, k, sc)) {
+                Some(p) => p,
+                None => eng.render(scene, sc, None),
             };
             let png = underpaint_core::image::encode_png(&pm);
             out_json(&json!({"ok": true, "w": pm.width(), "h": pm.height(), "scale": sc, "bytes": png.len()}));

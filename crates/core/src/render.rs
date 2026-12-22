@@ -661,6 +661,23 @@ pub fn render(scene: &Scene, engine: &TextEngine, mut opts: RenderOpts) -> Pixma
     pm
 }
 
+pub fn render_subtree(scene: &Scene, engine: &TextEngine, k: usize, scale: f32) -> Option<Pixmap> {
+    let n = scene.nodes.get(k)?;
+    let base = Transform::from_scale(scale, scale);
+    let all = node_transforms(scene, base);
+    let mut pb = PathBuilder::new();
+    pb.push_rect(tiny_skia::Rect::from_ltrb(n.rect.x, n.rect.y, n.rect.right(), n.rect.bottom())?);
+    let (x0, y0, x1, y1) = effects::device_bounds(&pb.finish()?, all[k])?;
+    let (ox, oy) = ((x0 + 0.001).floor(), (y0 + 0.001).floor());
+    let pw = (x1 - ox - 0.001).ceil().max(1.0).min(MAX_PIXELS) as u32;
+    let ph = (y1 - oy - 0.001).ceil().max(1.0).min(MAX_PIXELS) as u32;
+    let mut pm = Pixmap::new(pw, ph)?;
+    let ts: Vec<Transform> = all.iter().map(|t| t.post_translate(-ox, -oy)).collect();
+    let p = Painter { scene, engine, opts: RenderOpts { scale, ..Default::default() }, pw, ph, ts };
+    p.paint(k, &mut pm, None);
+    Some(pm)
+}
+
 pub fn draw_label(pm: &mut Pixmap, engine: &TextEngine, text: &str, x: f32, y: f32, bg: Color, scale: f32) -> Rect {
     let spec = crate::text::TextSpec { text: text.to_string(), size: 11.0, weight: 600.0, tracking: 0.0, line_height: 16.0, upper: false };
     let tl = engine.layout(&spec, None, None);
