@@ -11,6 +11,7 @@ type ShadowFx = { t: 'drop' | 'inner'; x: number; y: number; blur: number; sprea
 export interface DrawOpts {
   hidden?: Set<string> | null;
   anim?: Map<string, { a: number; dy: number }> | null;
+  animKids?: Map<string, { a: number; dy: number }> | null;
   view?: R | null;
 }
 
@@ -141,13 +142,19 @@ export class Renderer {
     if (!n.visible) return;
     const k = keyOf(n);
     if (opts.hidden && opts.hidden.has(k)) return;
-    let alpha = n.opacity;
+    const alpha = n.opacity;
     let b = base;
     const an = opts.anim?.get(k);
     if (an) {
-      alpha *= an.a;
+      if (an.a <= 0.001) return;
       if (an.dy) b = mul(base, [1, 0, 0, 1, 0, an.dy]);
+      const ga = ctx.globalAlpha;
+      ctx.globalAlpha = ga * an.a;
+      this.drawNode(ctx, ix, n, b, { ...opts, anim: null, animKids: opts.anim }, depth);
+      ctx.globalAlpha = ga;
+      return;
     }
+    if (opts.animKids) opts = { ...opts, anim: opts.animKids, animKids: null };
     if (alpha <= 0.001) return;
     const vb = ix.vb.get(n);
     if (opts.view && vb) {

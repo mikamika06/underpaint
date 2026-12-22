@@ -7,6 +7,10 @@ import { ImageCache } from './images';
 import { resolveImage } from './assets';
 import { paintBase } from './overlay';
 import { Interaction } from './interact';
+import { LiveBadge } from './LiveBadge';
+import { indexTree } from './renderer';
+import { keyOf } from '../state/tree';
+import { boundsOf, intersects } from './geom';
 
 export let activeView: CanvasView | null = null;
 export let activeInteraction: Interaction | null = null;
@@ -37,15 +41,35 @@ export function Canvas() {
     const view = new CanvasView(el, makeRenderer());
     view.painters.push(paintBase);
     const ix = new Interaction(view);
+    const offReplace = store.on('replaced', (r) => {
+      if (r.by === 'editor' || !r.added.length) return;
+      const tree = store.tree.value;
+      if (!tree) return;
+      const added = new Set(r.added);
+      const keys = tree.nodes.filter((n) => added.has(n.id) && !n.sub).map((n) => keyOf(n));
+      view.animateIn(keys, 300);
+      if (store.interacting.value) return;
+      const roots = indexTree(tree).roots.filter((n) => added.has(n.id));
+      if (!roots.length) return;
+      const pv = view.pageViewRect();
+      const seen = roots.some((n) => intersects(boundsOf(n.m as [number, number, number, number, number, number], 0, 0, n.w, n.h), pv));
+      if (!seen) store.zoomTo({ x: roots[0].m[4], y: roots[0].m[5], w: roots[0].w, h: roots[0].h }, { padding: 80, maxZoom: 1 });
+    });
     activeView = view;
     activeInteraction = ix;
     (window as unknown as { __up: unknown }).__up = { store, view, ix, renderFrame: (id: number, scale: number) => renderFrameUrl(view, id, scale) };
     return () => {
+      offReplace();
       ix.dispose();
       view.dispose();
       activeView = null;
       activeInteraction = null;
     };
   }, []);
-  return <div class="canvas-host" ref={host} tabIndex={0} />;
+  return (
+    <>
+      <div class="canvas-host" ref={host} tabIndex={0} />
+      <LiveBadge />
+    </>
+  );
 }

@@ -334,7 +334,7 @@ export class CanvasView {
       const t = Math.min(1, Math.max(0, (now - st.t0 - (st.delay ?? 0)) / (st.dur ?? 300)));
       const e = 1 - Math.pow(1 - t, 3);
       a.a = e;
-      a.dy = (1 - e) * 10;
+      a.dy = (1 - e) * 8;
       if (t >= 1) this.anim.delete(k);
     }
     this.wantContent = true;
@@ -344,10 +344,10 @@ export class CanvasView {
     if (!keys.length) return;
     const now = performance.now();
     const n = keys.length;
-    const per = Math.min(220, total * 0.7);
-    const spread = Math.max(0, total - per);
+    const per = Math.round(total * 0.6);
+    const spread = Math.min(total - per, (n - 1) * 18);
     keys.forEach((k, i) => {
-      const st = { a: 0, dy: 10, t0: now, dur: per, delay: n > 1 ? (spread * i) / (n - 1) : 0 };
+      const st = { a: 0, dy: 8, t0: now, dur: per, delay: n > 1 ? (spread * i) / (n - 1) : 0 };
       this.anim.set(k, st);
     });
     this.request();

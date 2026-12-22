@@ -98,6 +98,8 @@ class Store {
   errors = signal<{ message: string; line?: number }[]>([]);
   live = signal<LiveState>({ mode: 'static', connected: false, agentEditing: false, lastBy: null, lastAt: 0, saving: false });
   actions = signal<Action[]>([]);
+  files = signal<string[]>([]);
+  demos = signal<{ name: string; title: string; path: string }[]>([]);
   interacting = signal<null | 'pan' | 'zoom' | 'move' | 'resize' | 'rotate' | 'marquee' | 'create'>(null);
 
   active = computed<DocEntry | null>(() => this.docs.value.find((d) => d.key === this.activeKey.value) ?? null);
