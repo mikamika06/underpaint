@@ -376,6 +376,7 @@ dependencies = [
 name = "underpaint-core"
 version = "0.1.0"
 dependencies = [
+ "fdeflate",
  "png",
  "rustybuzz",
  "serde_json",
@@ -393,6 +394,7 @@ name = "underpaint-wasm"
 version = "0.1.0"
 dependencies = [
  "serde_json",
+ "ttf-parser",
  "underpaint-core",
 ]
 

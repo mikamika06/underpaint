@@ -338,11 +338,11 @@ Core modules owned by the kit:
   box (24 or 256), stroke or fill, and opacity (Phosphor duotone).
 - `art.rs`: `parse(src)`, `with_colors(src, colors)`, `render_src(src, w, h, scale)`; seven kinds drawn on
   low-resolution OKLab fields upsampled with grain and dithering. Measured on the box at 786x1704 px (a phone
-  at 2x), release build: aura 81 ms, grain 72, blobs 89, waves 100, rings 220, grid 139, noise 129. The renderer
+  at 2x), release build, load average about 109: aura 81 ms, grain 72, blobs 89, waves 100, rings 220, grid 139, noise 129. The renderer
   draws art at the node's device size (capped at 4096 px a side); layout uses a 256 px placeholder.
 - `library.rs`: `assets/library/manifest.json` (name, size, alt, tags) plus 42 JPEGs embedded with
   `include_bytes!` under the default `embed-library` feature (2,510,397 bytes in total); `bytes(name)`,
-  `register(name, bytes)` for builds without the feature (the wasm editor can fetch and register),
+  `register(name, bytes)` for builds without the feature (a smaller wasm bundle can fetch the files and register them),
   `search(query)`, `listing(query)`, `hint(name)`. `tools/build_library.py` resizes and encodes the generated
   sources and rewrites the embed list.
 
