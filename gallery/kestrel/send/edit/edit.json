@@ -1,0 +1,13 @@
+{
+  "screen": "Send",
+  "type": "reorder",
+  "path": "Send/people/Person[3]",
+  "after": "Send/people/Person[4]",
+  "ms": 1830,
+  "removed": [
+    "    Person \"Ada\" photo=lib:portrait-07"
+  ],
+  "added": [
+    "    Person \"Ada\" photo=lib:portrait-07"
+  ]
+}

@@ -1,0 +1,128 @@
+[
+  {
+    "id": "toolu_01NS3RiYNxvnmLLP2sDGjwGu",
+    "name": "mcp__underpaint__guide",
+    "input": "{}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 12562,
+    "result_head": "# underpaint screen format (for agents)\n\nWrite a screen as an indented `.up` file, then run `underpaint check file.up --json` (or the MCP `check` tool).\nFix every `error`, re-check, repeat. Each defect has a node `path`, a source `line`, a `rect`, a `message` and a `fix`.\nRender it (`underpaint render file.up -o shot.png --scale 2`) and look at the picture before you call it done.\n\n## File shape\n\n```\ntokens                                  // optional: name value, used as $name\n  bg #F7F7F8\n  ink #0B0B0F\n  muted #5D5D66\n  accent #2457D6\n  title 28/34/700                       // type style: si"
+  },
+  {
+    "id": "toolu_01F4Ftju9RQyQeQrB6uDN7qJ",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"taste\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 5962,
+    "result_head": "# Taste: the rules the showcase was judged by\n\nA screen passes `check` when nothing overflows and every label can be read. That makes it correct, not good.\nThese rules are what separates the showcase screens (`kit/showcase/*.up`) from a bland first draft. Read them\nbefore you write, and walk the checklist at the end before you call a screen done.\n\n## Start from a reference, not from a blank file\n\nPick the product your screen should feel like and name it in your head: Revolut or Monzo for money, Apple Music\nor Spotify for players, Airbnb for listings, Linear or Vercel for developer tools, Strip"
+  },
+  {
+    "id": "toolu_01UP6mQekruLr68vcozQ9TKh",
+    "name": "mcp__underpaint__images",
+    "input": "{\"query\": \"music\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 1376,
+    "result_head": "lib:album-01  800x800  Swirling iridescent liquid in cobalt, violet and gold  (album, cover, music, electronic, ambient, blue, purple, liquid, abstract)\nlib:album-02  800x800  A lone figure walking through a wheat field at dusk  (album, cover, music, folk, indie, field, sunset, film, warm)\nlib:album-03  800x800  Mid-century collage of an ochre circle, a cobalt half-moon and black bars  (album, cover, music, jazz, collage, geometric, modernist)\nlib:album-04  800x800  Hooded figure from behind in red neon haze  (album, cover, music, hip-hop, rap, red, neon, dark, smoke)\nlib:album-05  800x800  Ma"
+  },
+  {
+    "id": "toolu_01TkzGotMda12cC974vxtf6z",
+    "name": "mcp__underpaint__guide",
+    "input": "{\"topic\": \"reference\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 18940,
+    "result_head": "# The `.up` format, version 2 (contract)\n\nThis is the reference every part of Underpaint builds against: the parser and printer, the editor, the\nexporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the\n`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by\n`underpaint guide`) is a shorter teaching version of this file.\n\nA document is a text file. Indentation is two spaces. `//` starts a comment. A line is\n\n```\nkind [name] [\"content\"] key=value key=\"value with spaces\" ...\n```\n\nValues never contain sp"
+  },
+  {
+    "id": "toolu_01UHCCEsA2xb48vLbAanewdx",
+    "name": "mcp__underpaint__render",
+    "input": "{\"text\": \"screen A w=1240 h=420 fill=#111111\\n  row r gap=8 pad=8\\n    image \\\"lib:album-08\\\" w=400 h=400 alt=\\\"a\\\"\\n    image \\\"lib:album-03\\\" w=400 h=400 alt=\\\"b\\\"\\n    image \\\"lib:album-02\\\" w=400 h=400 alt=\\\"c\\\"\\n\", \"overlay\": false}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 314,
+    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954644609-ku6e3o.png]"
+  },
+  {
+    "id": "toolu_01Tseau8VvdYrdTcgXQArzHa",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:queue\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 63,
+    "result_head": "ph:queue (music audio playlist)\nph:playlist (music audio queue)"
+  },
+  {
+    "id": "toolu_01NgUr8nF4dtnCFAmGaTR8jx",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:skip\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 289,
+    "result_head": "ph:skip-back (music audio seek)\nph:skip-forward (music audio seek)\nph:skip-back-circle (music audio seek)\nph:skip-forward-circle (music audio seek)\nph:rewind (music audio seek)\nph:fast-forward (audio music seek)\nph:rewind-circle (music audio seek)\nph:fast-forward-circle (audio music seek)"
+  },
+  {
+    "id": "toolu_01TN1gvAPe2iBgyPy98FM1Yi",
+    "name": "mcp__underpaint__icons",
+    "input": "{\"query\": \"ph:headphones\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 72,
+    "result_head": "ph:headphones (music audio listening)\nph:headset (music audio listening)"
+  },
+  {
+    "id": "toolu_01VA13QGLpkq5jvt5TMRtnYo",
+    "name": "mcp__underpaint__write",
+    "input": "{\"path\": \"hum.up\", \"text\": \"tokens\\n  // sampled from the cover print: night window, paper, lamp\\n  night #10303B\\n  paper #F6ECDD\\n  mist #A9C0C3\\n  rail #5F838B\\n  lamp #F58A72\\n\\ncomponent Control icon=\\\"ph:queue\\\" label=\\\"Control\\\" size=24 tint=$paper\\n  row root w=48 h=48 align=center justify=center role=button label=\\\"{label}\\\"\\n    icon glyph \\\"{icon}\\\" size={size} color={tint}\\n\\nscreen NowPlaying w=393 h=852 fill=$night\\n  col page w=fill h=fill\\n    row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between\\n      text time \\\"9:41\\\" font=\\\"DM Sans\\\" size=16 lh=20 weight=600 color=$paper\\n      row signals gap=4 align=center\\n        icon \\\"ph:cell-signal-full-fill\\\" size=18 color=$paper\\n        icon \\\"ph:wifi-high-fill\\\" size=18 color=$paper\\n        icon \\\"ph:battery-full-fill\\\" size=24 color=$paper\\n    row header w=fill h=48 px=8 align=center justify=between\\n      Control close icon=\\\"ph:caret-down\\\" label=\\\"Close player\\\"\\n      text album \\\"Rain Check\\\" font=\\\"DM Sans\\\" size=14 lh=20 weight=500 color=$mist\\n      Control more icon=\\\"ph:dots-three\\\" label=\\\"More options\\\"\\n    col body w=fill px=20 pt=8\\n      image cover \\\"lib:album-08\\\" w=fill aspect=1:1 radius=4 fit=cover alt=\\\"Rain Check album cover: a cat asleep on a rainy night windowsill beside a desk lamp\\\"\\n      row heading w=fill pt=24 gap=12 align=center\\n        col names grow=1 gap=4\\n          text title \\\"Windowsill\\\" font=\\\"DM Sans\\\" size=32 lh=36 weight=600 tracking=-0.8 color=$paper\\n          text artist \\\"Small Hours Club\\\" font=\\\"DM Sans\\\" size=16 lh=24 color=$mist\\n        row like w=48 h=48 align=center justify=end role=button label=\\\"Remove from liked songs\\\"\\n          icon glyph \\\"ph:heart-fill\\\" size=28 color=$lamp\\n      col progress w=fill pt=12\\n        row scrubber w=fill h=44 align=center role=slider label=\\\"Seek, 1 minute 33 of 3 minutes 48\\\"\\n          path hum d=\\\"M0 12 Q4 10 8 12 Q12 16 16 12 Q20 5 24 12 Q28 22 32 12 Q36 -1 40 12 Q44 27 48 12 Q52 -4 56 ... (3719 chars)",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 366,
+    "result_head": "Wrote hum.up (55 lines, 1 screen).\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954680316-kaugut.png]"
+  },
+  {
+    "id": "toolu_013ehrce2CcjD2e9QK6MYGhf",
+    "name": "mcp__underpaint__patch",
+    "input": "{\"path\": \"hum.up\", \"ops\": [{\"op\": \"set\", \"path\": \"NowPlaying/page/body/progress\", \"props\": {\"pt\": 16}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/transport\", \"props\": {\"pt\": 20}}, {\"op\": \"set\", \"path\": \"NowPlaying/page/extras\", \"props\": {\"pt\": 20}}]}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 471,
+    "result_head": "Patched hum.up:\n  set: changed NowPlaying/page/body/progress\n  set: changed NowPlaying/page/transport\n  set: changed NowPlaying/page/extras\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954684722-e5d0qc.png]"
+  },
+  {
+    "id": "toolu_01Ff1BbsEuYdCLiKfFrr2mbP",
+    "name": "mcp__underpaint__check",
+    "input": "{\"path\": \"hum.up\", \"width\": 375}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 53,
+    "result_head": "NowPlaying 375x852: 0 errors, 0 warnings, no defects\n"
+  },
+  {
+    "id": "toolu_01XmgeAxPBqEYcmNNi9eC2hM",
+    "name": "mcp__underpaint__check",
+    "input": "{\"path\": \"hum.up\", \"width\": 402}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 53,
+    "result_head": "NowPlaying 402x852: 0 errors, 0 warnings, no defects\n"
+  },
+  {
+    "id": "toolu_01NNmEaAoUSDcoYLd8MCt3d7",
+    "name": "mcp__underpaint__render",
+    "input": "{\"path\": \"hum.up\", \"out\": \"hum-now-playing.png\", \"node\": \"NowPlaying/page/body/progress\"}",
+    "is_error": false,
+    "images": 1,
+    "result_chars": 433,
+    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to hum-now-playing.png.\nImage: NowPlaying/page/body/progress at 2.00x, box x=20 y=551 w=353 h=80.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954686312-57ko3f.png]"
+  },
+  {
+    "id": "toolu_01EiKfzEhj5rM21CBD45V64m",
+    "name": "mcp__underpaint__canvas",
+    "input": "{\"path\": \"hum.up\"}",
+    "is_error": false,
+    "images": 0,
+    "result_chars": 199,
+    "result_head": "Started the editor: http://127.0.0.1:60727/?file=hum.up\nOpen this URL in a browser to see and edit the file live. The server runs in the background and stops by itself after 2 hours without visitors."
+  }
+]

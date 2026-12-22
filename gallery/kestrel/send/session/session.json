@@ -1,0 +1,399 @@
+{
+  "product": "kestrel",
+  "screen": "send",
+  "prompt": "Add the send-money screen.",
+  "prompt_sent": "Add the send-money screen.\n\nUse only the Underpaint tools (mcp__underpaint__*) for this. Work in the current folder.",
+  "started_utc": "2026-12-22T15:53:27.315474+00:00",
+  "wall_s": 40.5,
+  "exit_code": 0,
+  "timed_out": false,
+  "follow_up": true,
+  "resumed_session": "ed462ab4-4b03-462e-bcad-f160d1c12165",
+  "setup": {
+    "claude": "claude",
+    "claude_version": "2.1.355 (Claude Code)",
+    "argv": [
+      "claude",
+      "-p",
+      "<prompt_sent>",
+      "--output-format",
+      "stream-json",
+      "--verbose",
+      "--model",
+      "opus",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "/tmp/underpaint-sessions/kestrel/mcp.json",
+      "--tools",
+      "",
+      "--allowedTools",
+      "mcp__underpaint__*",
+      "--disallowedTools",
+      "Bash",
+      "Write",
+      "Edit",
+      "MultiEdit",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Task",
+      "Agent",
+      "--permission-prompts",
+      "none",
+      "--resume",
+      "ed462ab4-4b03-462e-bcad-f160d1c12165"
+    ],
+    "cwd": "the product's folder from the earlier screens, same conversation (--resume) /tmp/underpaint-sessions/kestrel/work",
+    "mcp_config": {
+      "mcpServers": {
+        "underpaint": {
+          "command": "underpaint",
+          "args": [
+            "mcp",
+            "--log",
+            "gallery/kestrel/send/session/mcp-log.jsonl"
+          ]
+        }
+      }
+    },
+    "notes": [
+      "--setting-sources '' and CLAUDE_CODE_DISABLE_CLAUDE_MDS=1: no user or project settings, CLAUDE.md, memory, plugin hooks or skills (checked with canary words from the user-level CLAUDE.md)",
+      "--strict-mcp-config with only the underpaint server",
+      "--tools '': built-in tools kept (none: no Bash, Read, Write, Edit, web or subagents)",
+      "--allowedTools mcp__underpaint__* and --disallowedTools Bash Write Edit MultiEdit NotebookEdit WebFetch WebSearch Task Agent",
+      "--permission-prompts none: anything else is denied, nobody answers prompts",
+      "the prompt suffix is in prompt_sent; nothing else is added",
+      "claude is the real binary, not the cmux shim on PATH (the shim adds --settings with cmux hooks)",
+      "session persistence is on so that follow-up screens resume the same conversation"
+    ]
+  },
+  "underpaint": {
+    "binary": "underpaint",
+    "version": "underpaint 0.1.0"
+  },
+  "stats": {
+    "init": {
+      "model": "claude-opus-5-6",
+      "claude_code_version": "2.1.355",
+      "tools": [
+        "mcp__underpaint__canvas",
+        "mcp__underpaint__check",
+        "mcp__underpaint__defect",
+        "mcp__underpaint__export",
+        "mcp__underpaint__guide",
+        "mcp__underpaint__icons",
+        "mcp__underpaint__images",
+        "mcp__underpaint__import_figma",
+        "mcp__underpaint__kit",
+        "mcp__underpaint__layout",
+        "mcp__underpaint__patch",
+        "mcp__underpaint__read",
+        "mcp__underpaint__render",
+        "mcp__underpaint__write"
+      ],
+      "mcp_servers": [
+        {
+          "name": "underpaint",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "permissionMode": "default",
+      "cwd": "/tmp/underpaint-sessions/kestrel/work",
+      "slash_commands": [
+        "compact",
+        "clear",
+        "goal",
+        "usage",
+        "code-review",
+        "advisor",
+        "context",
+        "loop",
+        "reload-skills",
+        "deep-research",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "schedule",
+        "eval-builder",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "color",
+        "config",
+        "output-style",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "rename",
+        "ultrareview",
+        "security-review",
+        "usage-credits",
+        "extra-usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "skills": [
+        "deep-research",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "schedule",
+        "eval-builder",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-flag-gate",
+          "path": "builtin",
+          "source": "cc-plugin-flag-gate@builtin"
+        },
+        {
+          "name": "cc-plugin-flag",
+          "path": "builtin",
+          "source": "cc-plugin-flag@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "apiKeySource": "none",
+      "output_style": "default"
+    },
+    "result": {
+      "subtype": "success",
+      "is_error": false,
+      "num_turns": 8,
+      "duration_ms": 40000,
+      "duration_api_ms": 182862,
+      "total_cost_usd": 1.0177518,
+      "result": "The send-money screen is done, and Home, Insights and Send now sit side by side in one file. The layout and accessibility check finds no defects on any of them at 393 or 375 wide.\n\n**Open all three live:** http://127.0.0.1:61010/?file=kestrel.up\n\nIt's the screen you'd reach by tapping Send on Home, shown partway through a payment:\n\n- **Who:** Recent people run along the top, with a copper ring around the selected one and \"New\" for anyone else. The full name and account ending sit right above the amount, so it's easy to check who is being paid.\n- **How much:** £240 is the largest thing on the screen, in the same size and position as the main figures on the other two. \"No fee, arrives in seconds\" sits underneath.\n- **From and note:** Everyday shows £6,180.18 left after this payment, which matches its £6,420.18 balance on Home. The note reads \"Dinner on Saturday\".\n- **Sending:** The keypad and button are at the bottom, within thumb reach. The button repeats the exact amount, \"Send £240.00\", in the same white as Send on Home.\n\nI left out the tab bar so that nothing competes with finishing the payment; the X closes the screen.\n\n**Before you build it:**\n- **Placeholder content:** The people, account ending and note are made up. \"No fee, arrives in seconds\" is too, so check it against your real terms.\n- **Not designed yet:** The Face ID or passcode step after tapping Send, the payment confirmation, and what happens when the amount is more than the balance. I'd do the Face ID step and confirmation next.\n\nFiles are in the current folder:\n- kestrel.up\n- kestrel-send.png",
+      "session_id": "ed462ab4-4b03-462e-bcad-f160d1c12165",
+      "permission_denials": [],
+      "modelUsage": {
+        "claude-opus-5-6": {
+          "inputTokens": 26,
+          "outputTokens": 21669,
+          "thinkingTokens": 8898,
+          "cacheReadInputTokens": 389739,
+          "cacheCreationInputTokens": 63290,
+          "cacheCreationEphemeral5mInputTokens": 0,
+          "cacheCreationEphemeral1hInputTokens": 63290,
+          "webSearchRequests": 0,
+          "costUSD": 1.0177518,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "canonicalModel": "claude-opus-5-6",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      }
+    },
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 10646,
+      "cache_read_input_tokens": 164385,
+      "output_tokens": 4886,
+      "output_tokens_details": {
+        "thinking_tokens": 1439
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 10646,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 544,
+          "cache_read_input_tokens": 58569,
+          "cache_creation_input_tokens": 4721,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 4721
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "assistant_messages": 11,
+    "tool_calls": 7,
+    "tool_counts": {
+      "mcp__underpaint__patch": 2,
+      "mcp__underpaint__render": 3,
+      "mcp__underpaint__check": 1,
+      "mcp__underpaint__canvas": 1
+    },
+    "tool_errors": 0,
+    "images_seen": 3,
+    "final_text": "The send-money screen is done, and Home, Insights and Send now sit side by side in one file. The layout and accessibility check finds no defects on any of them at 393 or 375 wide.\n\n**Open all three live:** http://127.0.0.1:61010/?file=kestrel.up\n\nIt's the screen you'd reach by tapping Send on Home, shown partway through a payment:\n\n- **Who:** Recent people run along the top, with a copper ring around the selected one and \"New\" for anyone else. The full name and account ending sit right above the amount, so it's easy to check who is being paid.\n- **How much:** £240 is the largest thing on the screen, in the same size and position as the main figures on the other two. \"No fee, arrives in seconds\" sits underneath.\n- **From and note:** Everyday shows £6,180.18 left after this payment, which matches its £6,420.18 balance on Home. The note reads \"Dinner on Saturday\".\n- **Sending:** The keypad and button are at the bottom, within thumb reach. The button repeats the exact amount, \"Send £240.00\", in the same white as Send on Home.\n\nI left out the tab bar so that nothing competes with finishing the payment; the X closes the screen.\n\n**Before you build it:**\n- **Placeholder content:** The people, account ending and note are made up. \"No fee, arrives in seconds\" is too, so check it against your real terms.\n- **Not designed yet:** The Face ID or passcode step after tapping Send, the payment confirmation, and what happens when the amount is more than the balance. I'd do the Face ID step and confirmation next.\n\nFiles are in the current folder:\n- kestrel.up\n- kestrel-send.png"
+  },
+  "mcp_server": {
+    "requests": 9,
+    "methods": {
+      "server/discover": 1,
+      "tools/list": 1,
+      "tools/call": 7
+    },
+    "protocol": "modern (no initialize)",
+    "tool_ms_total": 535.6,
+    "tool_ms_max": 356.6,
+    "tool_calls": [
+      {
+        "tool": "patch",
+        "ms": 356.6,
+        "is_error": false,
+        "images": 0,
+        "text_bytes": 289,
+        "image_b64_bytes": 0
+      },
+      {
+        "tool": "render",
+        "ms": 11.5,
+        "is_error": false,
+        "images": 1,
+        "text_bytes": 89,
+        "image_b64_bytes": 243848
+      },
+      {
+        "tool": "patch",
+        "ms": 36.7,
+        "is_error": false,
+        "images": 0,
+        "text_bytes": 290,
+        "image_b64_bytes": 0
+      },
+      {
+        "tool": "render",
+        "ms": 18.5,
+        "is_error": false,
+        "images": 1,
+        "text_bytes": 163,
+        "image_b64_bytes": 247148
+      },
+      {
+        "tool": "render",
+        "ms": 40.2,
+        "is_error": false,
+        "images": 1,
+        "text_bytes": 254,
+        "image_b64_bytes": 347256
+      },
+      {
+        "tool": "check",
+        "ms": 11.3,
+        "is_error": false,
+        "images": 0,
+        "text_bytes": 145,
+        "image_b64_bytes": 0
+      },
+      {
+        "tool": "canvas",
+        "ms": 60.8,
+        "is_error": false,
+        "images": 0,
+        "text_bytes": 203,
+        "image_b64_bytes": 0
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "doc": "kestrel.up",
+      "board": "Page 1 (3 screens) -> gallery/kestrel/send/session/renders/kestrel-board.png (2966x2044 px, 119.6 ms)",
+      "screens": "Home -> gallery/kestrel/send/session/renders/kestrel-Home.png (393x852, 16.8 ms)\nInsights -> gallery/kestrel/send/session/renders/kestrel-Insights.png (393x852, 6.5 ms)\nSend -> gallery/kestrel/send/session/renders/kestrel-Send.png (393x852, 7.0 ms)",
+      "check_exit": 0
+    }
+  ],
+  "editor_servers": [
+    {
+      "port": 61010,
+      "pid": 64899,
+      "probe": {
+        "/api/info": {
+          "status": 200,
+          "type": "application/json",
+          "bytes": 176
+        },
+        "/": {
+          "status": 200,
+          "type": "text/html; charset=utf-8",
+          "bytes": 466
+        },
+        "/api/render": {
+          "status": 200,
+          "type": "image/png",
+          "bytes": 296060
+        }
+      },
+      "stopped": true
+    }
+  ]
+}

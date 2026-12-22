@@ -8,12 +8,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 REPO = Path(__file__).resolve().parent.parent
 PRODUCTS = [
-    ("kestrel", "Kestrel", "Banking, iPhone, dark", ["home", "insights", "send"]),
-    ("hum", "Hum", "Music player, iPhone", ["now-playing", "home", "album"]),
-    ("tally", "Tally", "Subscription analytics, desktop 1440", ["overview", "customers", "billing"]),
-    ("slate", "Slate", "Landing page, web 1440", ["hero", "features", "pricing"]),
+    ("kestrel", "Kestrel", "Banking · iPhone, dark", ["home", "insights", "send"]),
+    ("hum", "Hum", "Music player · iPhone", ["now-playing", "home", "album"]),
+    ("tally", "Tally", "Subscription analytics · desktop 1440", ["overview", "customers", "billing"]),
+    ("slate", "Slate", "Landing page · web 1440", ["hero", "features", "pricing"]),
 ]
 
 
@@ -29,18 +31,13 @@ def screens_of(binary, doc):
         return []
 
 
-def attempts(screen_dir):
-    return sorted(p for p in screen_dir.glob("session*") if (p / "session.json").exists())
-
-
-def final_session(screen_dir):
-    s = screen_dir / "session"
-    return s if (s / "session.json").exists() else None
-
-
 def doc_of(session):
     docs = sorted((session / "doc").rglob("*.up")) if (session / "doc").exists() else []
     return docs[0] if docs else None
+
+
+def attempts_of(screen_dir):
+    return 1 + len([p for p in screen_dir.glob("attempt-*") if (p / "session.json").exists()])
 
 
 def collect(binary, gallery):
@@ -50,8 +47,8 @@ def collect(binary, gallery):
         items = []
         for s in screens:
             d = gallery / key / s
-            sess = final_session(d)
-            if not sess:
+            sess = d / "session"
+            if not (sess / "session.json").exists():
                 continue
             meta = json.loads((sess / "session.json").read_text())
             doc = doc_of(sess)
@@ -65,7 +62,7 @@ def collect(binary, gallery):
                 "dir": d,
                 "session": sess,
                 "doc": doc,
-                "screens": new,
+                "frame": new[0] if new else None,
                 "prompt": meta.get("prompt", ""),
                 "follow_up": meta.get("follow_up", False),
                 "wall_s": meta.get("wall_s"),
@@ -75,26 +72,107 @@ def collect(binary, gallery):
                 "tool_errors": st.get("tool_errors"),
                 "cost": res.get("total_cost_usd"),
                 "model": st.get("init", {}).get("model"),
-                "attempts": len(attempts(d)),
+                "attempts": attempts_of(d),
             })
         if items:
             out.append({"key": key, "title": title, "kind": kind, "items": items})
     return out
 
 
-def render_screens(binary, gallery, data):
+def webp(src, dst, width=None):
+    im = Image.open(src).convert("RGB")
+    if width and im.width > width:
+        im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dst, "WEBP", quality=88, method=6)
+    return dst
+
+
+def session_render(it):
+    r = it["session"] / "renders"
+    stem = it["doc"].stem if it["doc"] else ""
+    for c in (r / f"{stem}-{it['frame']}.png", r / f"{stem}.png"):
+        if c.exists():
+            return c
+    return None
+
+
+def images(it):
+    src = session_render(it)
+    if src:
+        it["image"] = webp(src, it["dir"] / "screen.webp", 786)
+    edit = it["dir"] / "edit"
+    for name in ("before", "after", "editor"):
+        p = edit / f"{name}.png"
+        if p.exists():
+            webp(p, edit / f"{name}.webp", 786 if name != "editor" else 1440)
+    if (edit / "edit.json").exists():
+        it["edit"] = json.loads((edit / "edit.json").read_text())
+
+
+def relative_dist(dist):
+    for f in dist.rglob("*"):
+        if f.suffix == ".html":
+            t = f.read_text()
+            t = re.sub(r'(src|href)="/(assets|fonts|images)/', r'\1="./\2/', t)
+            f.write_text(t)
+        elif f.suffix == ".css":
+            t = f.read_text()
+            t = re.sub(r"url\((['\"]?)/(fonts|images)/", r"url(\1../\2/", t)
+            f.write_text(t)
+        elif f.suffix == ".js":
+            t = f.read_text()
+            t = re.sub(r"([\"'`])/(fonts|images)/", r"\1./\2/", t)
+            f.write_text(t)
+
+
+def exports(gallery, data, pixeldiff):
+    rows = json.loads((pixeldiff / "pixeldiff.json").read_text())["rows"]
     for p in data:
         for it in p["items"]:
-            img = it["dir"] / "screen.png"
-            names = ",".join(it["screens"])
-            if it["doc"] and names:
-                tmp = it["dir"] / ".render.up"
-                shutil.copy2(it["doc"], tmp)
-                r = sh([str(binary), "render", str(tmp), "--screen", names, "--scale", "2", "-o", str(img)] if len(it["screens"]) == 1 else [str(binary), "render", str(tmp), "--page", "--screen", names, "--scale", "2", "-o", str(img)])
-                tmp.unlink()
-                if r.returncode != 0:
-                    print(f"render {p['key']}/{it['key']}: {r.stderr.strip()}", file=sys.stderr)
-            it["image"] = img if img.exists() else None
+            case = f"{p['key']}-{it['frame']}"
+            work = pixeldiff / "work" / case
+            if not work.exists():
+                continue
+            out = it["dir"] / "export"
+            if out.exists():
+                shutil.rmtree(out)
+            out.mkdir(parents=True)
+            h = work / "html"
+            hsrc = h if (h / "index.html").exists() else next((d for d in h.iterdir() if (d / "index.html").exists()), None)
+            if hsrc:
+                shutil.copytree(hsrc, out / "html")
+            dist = work / "react" / "dist"
+            if dist.exists():
+                shutil.copytree(dist, out / "react")
+                relative_dist(out / "react")
+            diff = {}
+            for r in rows:
+                if r.get("case") == case and r.get("scale") == 1 and "differ" in r:
+                    diff[r["target"]] = round(r["differ"], 2)
+                    if r.get("errors"):
+                        diff[f"{r['target']}_errors"] = r["errors"]
+            (out / "diff.json").write_text(json.dumps(diff, indent=2))
+            for t in ("html", "react"):
+                sbs = pixeldiff / f"{case}@1x-{t}-sbs.png"
+                if sbs.exists():
+                    webp(sbs, out / f"{t}-sbs.webp")
+
+
+def editor_copy(gallery, dist):
+    dst = gallery / "editor"
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(dist, dst, ignore=shutil.ignore_patterns("demo"))
+    demo = dst / "demo"
+    demo.mkdir()
+    listing = []
+    for key, title, _, _ in PRODUCTS:
+        doc = gallery / "docs" / f"{key}.up"
+        if doc.exists():
+            shutil.copy2(doc, demo / f"{key}.up")
+            listing.append({"name": key, "title": title, "path": f"demo/{key}.up"})
+    (demo / "index.json").write_text(json.dumps(listing, indent=2))
 
 
 def rel(path, base):
@@ -108,7 +186,21 @@ def fmt_s(s):
     return f"{s:.0f} s" if s < 90 else f"{s / 60:.1f} min"
 
 
-def page(gallery, data):
+def edit_line(e):
+    if not e:
+        return ""
+    kind = {"text": "text change", "color": "colour change", "reorder": "drag to reorder"}.get(e["type"], e["type"])
+    what = e["path"].split("/", 1)[-1]
+    if e["type"] == "text":
+        detail = f"to “{e['value']}”"
+    elif e["type"] == "color":
+        detail = f"to {e['value']}"
+    else:
+        detail = f"after {e['after'].split('/')[-1]}"
+    return f"{kind} on {what} {detail}"
+
+
+def page(gallery, data, notes):
     esc = html.escape
     cards = []
     for p in data:
@@ -116,30 +208,35 @@ def page(gallery, data):
         for it in p["items"]:
             img = rel(it["image"], gallery) if it.get("image") else ""
             sess = rel(it["session"], gallery)
-            extra = []
-            edit = it["dir"] / "edit"
-            if (edit / "after.png").exists():
-                extra.append(f'<a href="{esc(rel(edit / "before.png", gallery))}">before</a> / <a href="{esc(rel(edit / "after.png", gallery))}">after</a> hand edit')
-            for target in ("html", "react"):
-                run = it["dir"] / "export" / target / "index.html"
-                if run.exists():
-                    extra.append(f'<a href="{esc(rel(run, gallery))}">run the {target}</a>')
-            diff = it["dir"] / "export" / "diff.json"
+            d = it["dir"]
+            links = [f'<a href="editor/index.html?doc={esc(p["key"])}">open in editor</a>', f'<a href="{esc(sess)}/transcript.md">transcript</a>']
+            if (d / "export" / "react" / "index.html").exists():
+                links.append(f'<a href="{esc(rel(d / "export" / "react" / "index.html", gallery))}">run the code (React)</a>')
+            if (d / "export" / "html" / "index.html").exists():
+                links.append(f'<a href="{esc(rel(d / "export" / "html" / "index.html", gallery))}">HTML</a>')
+            facts = []
+            e = it.get("edit")
+            if e and (d / "edit" / "after.webp").exists():
+                facts.append(f'Hand edit in the editor: {esc(edit_line(e))} (<a href="{esc(rel(d / "edit" / "before.webp", gallery))}">before</a>, <a href="{esc(rel(d / "edit" / "after.webp", gallery))}">after</a>, <a href="{esc(rel(d / "edit" / "editor.webp", gallery))}">editor</a>)')
+            diff = d / "export" / "diff.json"
             if diff.exists():
-                try:
-                    dd = json.loads(diff.read_text())
-                    extra.append(" · ".join(f"{k} {v:.1f}% pixels differ" for k, v in dd.items() if isinstance(v, (int, float))))
-                except json.JSONDecodeError:
-                    pass
-            tools = ", ".join(f"{k.split('__')[-1]} {v}" for k, v in sorted(it["tool_counts"].items()))
+                dd = json.loads(diff.read_text())
+                parts = [f"{t} {dd[t]:.1f}%" for t in ("react", "html") if t in dd]
+                if parts:
+                    facts.append("Export vs canvas, pixels that differ: " + ", ".join(parts))
+            note = notes.get(f"{p['key']}/{it['key']}")
+            if note:
+                facts.append(esc(note))
+            tools = ", ".join(f"{k.split('__')[-1]} {v}" for k, v in sorted(it["tool_counts"].items(), key=lambda kv: -kv[1]))
             rows.append(f"""
       <figure class="shot">
-        <a href="{esc(img)}"><img src="{esc(img)}" alt="{esc(p['title'])} {esc(', '.join(it['screens']))}" loading="lazy"></a>
+        <a class="pic" href="{esc(img)}"><img src="{esc(img)}" alt="{esc(p['title'])}: {esc(it['frame'] or it['key'])}" loading="lazy"></a>
         <figcaption>
-          <p class="prompt">{"↳ " if it["follow_up"] else ""}“{esc(it['prompt'])}”</p>
+          <p class="prompt">{'<span class="cont">same chat</span> ' if it['follow_up'] else ''}“{esc(it['prompt'])}”</p>
           <p class="nums">{fmt_s(it['wall_s'])} · {it['turns']} turns · {it['tool_calls']} tool calls · {it['attempts']} attempt{'s' if it['attempts'] != 1 else ''}{f" · ${it['cost']:.2f}" if it['cost'] else ''}</p>
           <p class="tools">{esc(tools)}</p>
-          <p class="links"><a href="editor/index.html?doc={esc(p['key'])}">open in editor</a> · <a href="{esc(sess)}/transcript.md">transcript</a>{' · ' + ' · '.join(extra) if extra else ''}</p>
+          {''.join(f'<p class="fact">{f}</p>' for f in facts)}
+          <p class="links">{' · '.join(links)}</p>
         </figcaption>
       </figure>""")
         cards.append(f"""
@@ -148,6 +245,7 @@ def page(gallery, data):
     <div class="row">{''.join(rows)}
     </div>
   </section>""")
+    model = next((it["model"] for p in data for it in p["items"] if it.get("model")), "opus")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -160,19 +258,21 @@ def page(gallery, data):
 body{{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}}
 main{{max-width:1440px;margin:0 auto;padding:48px 32px 96px}}
 h1{{font-size:40px;letter-spacing:-1px;margin:0 0 8px}}
-.lede{{color:var(--muted);max-width:720px;margin:0 0 40px}}
+.lede{{color:var(--muted);max-width:760px;margin:0 0 40px}}
 .product{{margin:0 0 56px}}
 .product header{{display:flex;align-items:baseline;gap:12px;margin:0 0 16px}}
 .product h2{{font-size:24px;margin:0;letter-spacing:-.4px}}
 .product header span{{color:var(--muted)}}
-.row{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px}}
+.row{{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}}
 .shot{{margin:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}}
-.shot img{{display:block;width:100%;height:440px;object-fit:contain;background:#E9E9EC}}
+.pic{{display:block;background:#E9E9EC}}
+.shot img{{display:block;width:100%;height:520px;object-fit:contain}}
 figcaption{{padding:14px 16px 16px;font-size:13px}}
 figcaption p{{margin:0 0 6px}}
 .prompt{{font-size:14px}}
-.nums{{color:var(--ink);font-variant-numeric:tabular-nums}}
-.tools,.links{{color:var(--muted)}}
+.cont{{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;margin-right:2px}}
+.nums{{font-variant-numeric:tabular-nums}}
+.tools,.fact{{color:var(--muted)}}
 a{{color:#3A3AD9;text-decoration:none}}
 a:hover{{text-decoration:underline}}
 </style>
@@ -180,7 +280,7 @@ a:hover{{text-decoration:underline}}
 <body>
 <main>
   <h1>Underpaint gallery</h1>
-  <p class="lede">Every screen here was designed by Claude Code in a real headless session that had only the Underpaint MCP tools and the prompt shown. Times, turns and tool calls are from that session's transcript; attempts counts every run of that prompt, kept beside it.</p>{''.join(cards)}
+  <p class="lede">Every screen here was designed by Claude Code ({esc(model)}) in a real headless session that had only the Underpaint MCP tools and the prompt shown; the second and third screen of each product are follow-up prompts in the same chat and the same document. Times, turns and tool calls come from each session's transcript, and attempts counts every run of that prompt. Each screen then got one edit by hand in the editor, and was exported to React and HTML and compared with the canvas pixel by pixel.</p>{''.join(cards)}
 </main>
 </body>
 </html>
@@ -188,33 +288,31 @@ a:hover{{text-decoration:underline}}
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Render the gallery screens and write gallery/index.html")
+    ap = argparse.ArgumentParser(description="Collect the gallery sessions and write gallery/index.html")
     ap.add_argument("--bin", default=str(Path.home() / "underpaint-bin/underpaint"))
     ap.add_argument("--gallery", default=str(REPO / "gallery"))
-    ap.add_argument("--no-render", action="store_true")
+    ap.add_argument("--pixeldiff", help="output folder of oracle/pixeldiff.mjs run on gallery/docs/*.up")
+    ap.add_argument("--editor-dist", default=str(REPO / "editor" / "dist"))
     a = ap.parse_args()
     gallery = Path(a.gallery).resolve()
     data = collect(Path(a.bin), gallery)
-    if not a.no_render:
-        render_screens(Path(a.bin), gallery, data)
-    else:
-        for p in data:
-            for it in p["items"]:
-                img = it["dir"] / "screen.png"
-                it["image"] = img if img.exists() else None
-    docs = gallery / "docs"
-    docs.mkdir(exist_ok=True)
     for p in data:
-        last = p["items"][-1]
-        if last["doc"]:
-            text = last["doc"].read_text()
-            if not text.startswith("// about:"):
-                text = f"// about: {p['title']}, {p['kind']}\n" + text
-            (docs / f"{p['key']}.up").write_text(text)
-    (gallery / "index.html").write_text(page(gallery, data))
-    summary = [{"product": p["key"], "screen": it["key"], "screens": it["screens"], "wall_s": it["wall_s"], "turns": it["turns"], "tool_calls": it["tool_calls"], "attempts": it["attempts"], "cost": it["cost"]} for p in data for it in p["items"]]
-    (gallery / "summary.json").write_text(json.dumps(summary, indent=2))
-    print(json.dumps(summary, indent=2))
+        for it in p["items"]:
+            images(it)
+    if a.pixeldiff:
+        exports(gallery, data, Path(a.pixeldiff))
+    if Path(a.editor_dist).joinpath("index.html").exists():
+        editor_copy(gallery, Path(a.editor_dist))
+    notes_file = gallery / "notes.json"
+    notes = json.loads(notes_file.read_text()) if notes_file.exists() else {}
+    (gallery / "index.html").write_text(page(gallery, data, notes))
+    summary = []
+    for p in data:
+        for it in p["items"]:
+            diff = it["dir"] / "export" / "diff.json"
+            summary.append({"product": p["key"], "screen": it["key"], "frame": it["frame"], "wall_s": it["wall_s"], "turns": it["turns"], "tool_calls": it["tool_calls"], "tool_errors": it["tool_errors"], "attempts": it["attempts"], "cost_usd": round(it["cost"], 2) if it["cost"] else None, "edit": edit_line(it.get("edit")), "export_diff": json.loads(diff.read_text()) if diff.exists() else None})
+    (gallery / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False))
+    print(json.dumps(summary, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":

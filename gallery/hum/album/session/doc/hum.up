@@ -1,0 +1,177 @@
+tokens
+  // sampled from the cover print: night window, paper, lamp
+  night #10303B
+  paper #F6ECDD
+  mist #A9C0C3
+  rail #5F838B
+  lamp #F58A72
+
+component Control icon=ph:queue label=Control size=24 tint=$paper
+  row root w=48 h=48 align=center justify=center role=button label={label}
+    icon glyph "{icon}" size={size} color={tint}
+
+component Sleeve title=Title artist=Artist art=lib:album-03 about=""
+  col root w=208 gap=12 role=button label="{title} by {artist}"
+    image cover "{art}" w=208 h=208 radius=4 fit=cover alt={about}
+    col names w=fill
+      text title "{title}" font="DM Sans" size=16 lh=24 weight=600 color=$paper
+      text artist "{artist}" font="DM Sans" size=14 lh=20 color=$mist
+
+component Release title=Title detail=Artist art=lib:album-10 about=""
+  row root w=fill h=64 gap=12 align=center
+    row open grow=1 h=64 gap=12 align=center role=button label="{title}, {detail}"
+      image cover "{art}" w=52 h=52 radius=4 fit=cover alt={about}
+      col names grow=1
+        text title "{title}" font="DM Sans" size=16 lh=24 weight=600 color=$paper
+        text detail "{detail}" font="DM Sans" size=14 lh=20 color=$mist
+    row add w=48 h=48 align=center justify=end role=button label="Add {title} to library"
+      icon glyph "ph:plus" size=24 color=$mist
+
+component Tab label=Home icon=ph:house tint=$mist
+  col root grow=1 h=56 gap=4 align=center justify=center role=tab
+    icon glyph "{icon}" size=24 color={tint}
+    text label "{label}" font="DM Sans" size=12 lh=16 weight=500 color={tint}
+
+component Player
+  col root w=fill
+    row string w=fill h=24 align=center
+      path hum d="M0 12 Q4 10 8 12 Q12 16 16 12 Q20 5 24 12 Q28 22 32 12 Q36 -1 40 12 Q44 27 48 12 Q52 -4 56 12 Q60 26 64 12 Q68 1 72 12 Q76 20 80 12 Q84 5 88 12 Q92 21 96 12 Q100 0 104 12 Q108 27 112 12 Q116 -5 120 12 Q124 26 128 12 Q132 3 136 12 Q140 19 144 12 Q148 6 152 12 Q156 15 160 12" vw=160 vh=24 w=160 h=24 stroke=2.5,$lamp,center cap=round join=round
+      rect still h=2 grow=1 fill=$rail
+    row now w=fill h=56 pl=20 pr=8 align=center
+      row open grow=1 h=56 gap=12 align=center role=button label="Now playing: Windowsill by Small Hours Club. Open player"
+        image cover "lib:album-08" w=44 h=44 radius=4 fit=cover alt=""
+        col names grow=1
+          text title "Windowsill" font="DM Sans" size=16 lh=24 weight=600 color=$paper
+          text artist "Small Hours Club" font="DM Sans" size=14 lh=20 color=$mist
+      Control pause icon=ph:pause-fill label=Pause size=28
+      Control next icon=ph:skip-forward-fill label="Next song"
+
+component TabBar current=home|search|library
+  row root w=fill h=100 px=20 pt=12 pb=32 align=center
+    Tab home "Home" icon=ph:house
+    Tab search "Search" icon=ph:magnifying-glass
+    Tab library "Library" icon=ph:vinyl-record
+  when current=home
+    home.icon=ph:house-fill home.tint=$paper
+  when current=search
+    search.icon=ph:magnifying-glass-fill search.tint=$paper
+  when current=library
+    library.icon=ph:vinyl-record-fill library.tint=$paper
+
+component Track n=1 title=Title time=0:00 feat="" playing=false|true
+  row root w=fill h=44 gap=8 align=center role=button label="{n}, {title}, {time}"
+    row lead w=28 h=20 align=center
+      text number "{n}" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist visible={!playing}
+      path hum d="M0 10 Q2.5 4 5 10 Q7.5 21 10 10 Q12.5 -1 15 10 Q17.5 16 20 10" vw=20 vh=20 w=20 h=20 stroke=2.5,$lamp,center cap=round join=round visible={playing}
+    text title "{title}" grow=1 font="DM Sans" size=16 lh=24 weight=500 color=$paper
+      span "{feat}" weight=400 color=$mist
+    text time "{time}" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist
+  when playing=true
+    title.weight=600
+
+screen Home w=393 h=852 fill=$night x=0 y=0
+  col page w=fill h=fill
+    row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between
+      text time "9:41" font="DM Sans" size=16 lh=20 weight=600 color=$paper
+      row signals gap=4 align=center
+        icon "ph:cell-signal-full-fill" size=18 color=$paper
+        icon "ph:wifi-high-fill" size=18 color=$paper
+        icon "ph:battery-full-fill" size=24 color=$paper
+    row header w=fill h=60 px=20 align=center justify=between
+      text title "Tuesday night" font="DM Sans" size=32 lh=36 weight=600 tracking=-0.8 color=$paper
+      row account w=48 h=48 align=center justify=end role=button label="Your account"
+        image avatar "lib:portrait-10" w=36 h=36 radius=full fit=cover alt=""
+    row shelf w=fill px=20 pt=8 gap=16 ignore=overflow,outside
+      Sleeve "Half Moon, Full Band" artist="The Ochre Trio" art=lib:album-03 about="Half Moon, Full Band cover: a paper collage of an ochre circle, a blue half-moon and black bars"
+      Sleeve "Long Way Back" artist="Wren Halloran" art=lib:album-02 about="Long Way Back cover: a lone figure walking through a wheat field at dusk"
+    col releases w=fill px=20 pt=28
+      text heading "New this week" font="DM Sans" size=20 lh=28 weight=600 tracking=-0.2 color=$paper
+      col list w=fill pt=4
+        Release "Slow Gold" detail="Odette Marlowe · Album" art=lib:album-10 about="Slow Gold cover: a profile in warm golden light"
+        Release "Load-Bearing" detail="Plattenbau · EP" art=lib:album-07 about="Load-Bearing cover: a concrete building in black and white"
+        Release "Sugar Physics" detail="Pom Pom Club · Single" art=lib:album-06 about="Sugar Physics cover: glossy candy-coloured shapes"
+    spacer
+    Player player w=fill
+    TabBar tabs current=home w=fill
+  rect homebar pos=abs x=129 y=839 w=135 h=5 radius=full fill=$paper ignore=safe-area,off-grid
+
+screen Album w=393 h=852 fill=$night x=473 y=0
+  col page w=fill h=fill
+    row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between
+      text time "9:41" font="DM Sans" size=16 lh=20 weight=600 color=$paper
+      row signals gap=4 align=center
+        icon "ph:cell-signal-full-fill" size=18 color=$paper
+        icon "ph:wifi-high-fill" size=18 color=$paper
+        icon "ph:battery-full-fill" size=24 color=$paper
+    row header w=fill h=48 px=8 align=center justify=between
+      Control back icon=ph:caret-left label=Back
+      Control more icon=ph:dots-three label="More options"
+    row sleeve w=fill px=20 pt=0 gap=20 align=end
+      image cover "lib:album-08" w=176 h=176 radius=4 fit=cover alt="Rain Check album cover: a cat asleep on a rainy night windowsill beside a desk lamp"
+      col notes grow=1
+        text title "Rain\nCheck" font="DM Sans" size=32 lh=36 weight=600 tracking=-0.8 color=$paper
+        text artist "Small Hours Club" font="DM Sans" size=16 lh=24 color=$paper
+        text facts "2026 · 27 min" font="DM Sans" size=14 lh=20 color=$mist
+    row actions w=fill pl=8 pr=20 pt=16 align=center justify=between
+      row secondary align=center
+        Control saved icon=ph:check label="In your library, remove" tint=$paper
+        Control download icon=ph:download-simple label="Download album" tint=$mist
+        Control shuffle icon=ph:shuffle label="Shuffle, off" tint=$mist
+      row pause w=56 h=56 radius=full fill=$lamp align=center justify=center role=button label=Pause
+        icon glyph "ph:pause-fill" size=28 color=$night
+    col tracks w=fill px=20 pt=4
+      Track n=1 title=Drizzle time=2:12
+      Track n=2 title="Kettle Song" time=3:34
+      Track n=3 title=Windowsill time=3:48 playing=true
+      Track n=4 title=Anglepoise time=4:06
+      Track n=5 title="Nine Lives" feat="  with Wren Halloran" time=3:21
+      Track n=6 title="Side B, Upside Down" time=4:40
+      Track n=7 title="Leave the Lamp On" time=5:02
+    spacer
+    Player player w=fill
+    TabBar tabs current=library w=fill
+  rect homebar pos=abs x=129 y=839 w=135 h=5 radius=full fill=$paper ignore=safe-area,off-grid
+
+screen NowPlaying w=393 h=852 fill=$night x=946 y=0
+  col page w=fill h=fill
+    row status w=fill h=54 pl=32 pr=28 pt=12 align=center justify=between
+      text time "9:41" font="DM Sans" size=16 lh=20 weight=600 color=$paper
+      row signals gap=4 align=center
+        icon "ph:cell-signal-full-fill" size=18 color=$paper
+        icon "ph:wifi-high-fill" size=18 color=$paper
+        icon "ph:battery-full-fill" size=24 color=$paper
+    row header w=fill h=48 px=8 align=center justify=between
+      Control close icon=ph:caret-down label="Close player"
+      text album "Rain Check" font="DM Sans" size=14 lh=20 weight=500 color=$mist
+      Control more icon=ph:dots-three label="More options"
+    col body w=fill px=20 pt=8
+      image cover "lib:album-08" w=fill aspect=1:1 radius=4 fit=cover alt="Rain Check album cover: a cat asleep on a rainy night windowsill beside a desk lamp"
+      row heading w=fill pt=24 gap=12 align=center
+        col names grow=1 gap=4
+          text title "Windowsill" font="DM Sans" size=32 lh=36 weight=600 tracking=-0.8 color=$paper
+          text artist "Small Hours Club" font="DM Sans" size=16 lh=24 color=$mist
+        row like w=48 h=48 align=center justify=end role=button label="Remove from liked songs"
+          icon glyph "ph:heart-fill" size=28 color=$lamp
+      col progress w=fill pt=16
+        row scrubber w=fill h=44 align=center role=slider label="Seek, 1 minute 33 of 3 minutes 48"
+          path hum d="M0 12 Q4 10 8 12 Q12 16 16 12 Q20 5 24 12 Q28 22 32 12 Q36 -1 40 12 Q44 27 48 12 Q52 -4 56 12 Q60 26 64 12 Q68 1 72 12 Q76 20 80 12 Q84 5 88 12 Q92 21 96 12 Q100 0 104 12 Q108 27 112 12 Q116 -5 120 12 Q124 26 128 12 Q132 3 136 12 Q140 16 144 12" vw=144 vh=24 w=144 h=24 stroke=2.5,$lamp,center cap=round join=round
+          rect playhead w=4 h=24 radius=full fill=$paper
+          rect still h=2 grow=1 radius=full fill=$rail
+        row times w=fill justify=between
+          text elapsed "1:33" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist
+          text remaining "−2:15" font="DM Sans" size=14 lh=20 weight=500 tabular=true color=$mist
+    row transport w=fill px=8 pt=20 align=center justify=between
+      Control shuffle icon=ph:shuffle label="Shuffle, off" tint=$mist
+      Control previous icon=ph:skip-back-fill label="Previous song" size=32
+      row pause w=76 h=76 radius=full fill=$lamp align=center justify=center role=button label=Pause
+        icon glyph "ph:pause-fill" size=36 color=$night
+      Control next icon=ph:skip-forward-fill label="Next song" size=32
+      Control repeat icon=ph:repeat label="Repeat, off" tint=$mist
+    row extras w=fill px=8 pt=20 align=center justify=between
+      row output h=48 px=12 gap=8 align=center role=button label="Playing on Kitchen speaker, change output"
+        icon glyph "ph:speaker-hifi" size=24 color=$mist
+        text device "Kitchen" font="DM Sans" size=14 lh=20 weight=500 color=$mist
+      row links align=center
+        Control lyrics icon=ph:quotes label=Lyrics tint=$mist
+        Control queue icon=ph:queue label="Up next" tint=$mist
+  rect homebar pos=abs x=129 y=839 w=135 h=5 radius=full fill=$paper ignore=safe-area,off-grid

@@ -198,6 +198,12 @@ def strip_images(path, events, names):
                                 if p.get("type") == "image" and p.get("source", {}).get("data"):
                                     n += 1
                                     p["source"] = {"type": "file", "saved_as": "seen/" + (names[n - 1] if n <= len(names) else "?"), "b64_chars": len(p["source"]["data"])}
+                extra = e.get("tool_use_result")
+                parts = extra.get("content") if isinstance(extra, dict) else extra
+                if isinstance(parts, list):
+                    for p in parts:
+                        if isinstance(p, dict) and p.get("type") == "image" and isinstance(p.get("source"), dict) and p["source"].get("data"):
+                            p["source"] = {"type": "file", "b64_chars": len(p["source"]["data"]), "note": "same image as in message.content"}
             f.write(json.dumps(e, ensure_ascii=False) + "\n")
 
 

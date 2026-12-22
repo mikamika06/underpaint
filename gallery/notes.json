@@ -1,0 +1,4 @@
+{
+  "kestrel/home": "The card row carries ignore=overflow,outside on purpose: it scrolls sideways, and the second card is cut at the screen edge to show that.",
+  "hum/album": "This follow-up also turned the mini player and tab bar from the Home screen into components, so Home and Album share them."
+}

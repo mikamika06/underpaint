@@ -1,0 +1,13 @@
+{
+  "screen": "Insights",
+  "type": "color",
+  "path": "Insights/spent/delta",
+  "value": "$accent",
+  "ms": 2263,
+  "removed": [
+    "    text delta \"£312.40 less\" size=13 lh=20 weight=500 color=$positive tabular=true"
+  ],
+  "added": [
+    "    text delta \"£312.40 less\" size=13 lh=20 weight=500 color=$accent tabular=true"
+  ]
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "product": "kestrel",
+    "screen": "home",
+    "frame": null,
+    "wall_s": 81.3,
+    "turns": 13,
+    "tool_calls": 12,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.53,
+    "edit": "text change on recent/head/title to “This week”",
+    "export_diff": null
+  },
+  {
+    "product": "kestrel",
+    "screen": "insights",
+    "frame": "Home",
+    "wall_s": 63.8,
+    "turns": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.8,
+    "edit": "colour change on spent/delta to $accent",
+    "export_diff": {
+      "html": 1.3,
+      "react": 1.3,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "kestrel",
+    "screen": "send",
+    "frame": "Send",
+    "wall_s": 40.5,
+    "turns": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 1.02,
+    "edit": "drag to reorder on people/Person[3] after Person[4]",
+    "export_diff": {
+      "html": 1.11,
+      "react": 1.11,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "hum",
+    "screen": "now-playing",
+    "frame": null,
+    "wall_s": 53.6,
+    "turns": 15,
+    "tool_calls": 14,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.42,
+    "edit": "text change on page/header/album to “Playing from Rain Check”",
+    "export_diff": null
+  },
+  {
+    "product": "hum",
+    "screen": "home",
+    "frame": "Home",
+    "wall_s": 49.0,
+    "turns": 11,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.68,
+    "edit": "drag to reorder on page/releases/list/Release[1] after Release[2]",
+    "export_diff": {
+      "html": 1.16,
+      "react": 1.96,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 0.81
+    }
+  },
+  {
+    "product": "hum",
+    "screen": "album",
+    "frame": "Album",
+    "wall_s": 61.3,
+    "turns": 13,
+    "tool_calls": 12,
+    "tool_errors": 2,
+    "attempts": 1,
+    "cost_usd": 1.07,
+    "edit": "colour change on page/actions/pause to #9AD0C2",
+    "export_diff": {
+      "html": 1.2,
+      "react": 2.22,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 1.05
+    }
+  }
+]

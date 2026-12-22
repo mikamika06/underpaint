@@ -1,0 +1,8 @@
+*.png
+!*/*/export/**/*.png
+*/*/session/seen/
+*/*/session/agent-files/
+*/*/session/renders/
+*/*/session/mcp-log.jsonl
+*/*/session/stderr.txt
+/editor/
