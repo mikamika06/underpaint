@@ -382,3 +382,12 @@ fn free_frames_skip_spacing_rules() {
     let r = report("screen A w=390 h=300 ignore=safe-area\n  free f w=390 h=300\n    rect a x=13 y=17 w=51 h=33 fill=#93C5FD\n    rect b x=83 y=21 w=47 h=33 fill=#93C5FD\n    rect c x=141 y=29 w=63 h=33 fill=#93C5FD\n    text t \"Loose\" x=15 y=59\n");
     assert!(!r.defects.iter().any(|d| matches!(d.check, "off-grid" | "spacing" | "rhythm")), "{:?}", checks(&r));
 }
+
+#[test]
+fn negative_gaps_used_for_overlap_are_not_defects() {
+    let src = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/corpus-clean/c17-overlap-avatar.up")).unwrap();
+    let r = report(&src);
+    assert!(r.defects.is_empty(), "{:?}", checks(&r));
+    let r = report("screen A w=390 h=300 ignore=safe-area\n  col c w=fill pad=16 gap=-20\n    text a \"First line of text\"\n    rect b w=200 h=60 fill=#93C5FD\n");
+    assert!(has(&r, "overlap", "c/a") || has(&r, "overlap", "c/b"), "{:?}", checks(&r));
+}

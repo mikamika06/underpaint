@@ -20,7 +20,7 @@ pub(crate) fn check_grid(c: &mut Ctx) {
         let mut bad: Vec<(String, f32)> = Vec::new();
         for (k, v) in &n.el.authored {
             let a = v.abs();
-            if a <= 2.0 {
+            if a <= 2.0 || (*v < 0.0 && k.ends_with("gap")) {
                 continue;
             }
             let size_key = matches!(k.as_str(), "w" | "h" | "minw" | "maxw" | "minh" | "maxh");

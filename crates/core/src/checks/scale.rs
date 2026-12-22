@@ -42,7 +42,7 @@ fn spacing_tokens(c: &mut Ctx) {
         let at_bottom = (n.rect.bottom() - s.h).abs() <= 0.5;
         let mut bad: Vec<(String, f32, String, f32)> = Vec::new();
         for (k, v) in &n.el.authored {
-            if !SPACING_KEYS.contains(&k.as_str()) || v.abs() < 0.5 {
+            if !SPACING_KEYS.contains(&k.as_str()) || *v < 0.5 {
                 continue;
             }
             let mut val = v.abs();
