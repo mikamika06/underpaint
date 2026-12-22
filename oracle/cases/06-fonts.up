@@ -1,0 +1,90 @@
+screen Fonts w=900 h=hug fill=#FFFFFF
+  col page w=fill pad=20 gap=12
+    row inter w=fill gap=12 align=start
+      col intera w=280 gap=6
+        text inter1 "Inter regular 16" font="Inter" size=16
+        text inter2 "Inter semibold 24" font="Inter" size=24 weight=600
+        text inter3 "Inter italic light 13" font="Inter" size=13 weight=300 italic=true
+        text inter4 "INTER TRACKED" font="Inter" size=11 weight=700 tracking=1.2
+      text interp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Inter" w=fill size=15 lh=22
+      text interh "Display 0" font="Inter" size=44 weight=800 lh=48
+    row geist w=fill gap=12 align=start
+      col geista w=280 gap=6
+        text geist1 "Geist regular 16" font="Geist" size=16
+        text geist2 "Geist semibold 24" font="Geist" size=24 weight=600
+        text geist3 "Geist italic light 13" font="Geist" size=13 weight=300 italic=true
+        text geist4 "GEIST TRACKED" font="Geist" size=11 weight=700 tracking=1.2
+      text geistp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Geist" w=fill size=15 lh=22
+      text geisth "Display 1" font="Geist" size=44 weight=800 lh=48
+    row manrope w=fill gap=12 align=start
+      col manropea w=280 gap=6
+        text manrope1 "Manrope regular 16" font="Manrope" size=16
+        text manrope2 "Manrope semibold 24" font="Manrope" size=24 weight=600
+        text manrope3 "Manrope italic light 13" font="Manrope" size=13 weight=300 italic=true
+        text manrope4 "MANROPE TRACKED" font="Manrope" size=11 weight=700 tracking=1.2
+      text manropep "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Manrope" w=fill size=15 lh=22
+      text manropeh "Display 2" font="Manrope" size=44 weight=800 lh=48
+    row plusjakartasans w=fill gap=12 align=start
+      col plusjakartasansa w=280 gap=6
+        text plusjakartasans1 "Plus Jakarta Sans regular 16" font="Plus Jakarta Sans" size=16
+        text plusjakartasans2 "Plus Jakarta Sans semibold 24" font="Plus Jakarta Sans" size=24 weight=600
+        text plusjakartasans3 "Plus Jakarta Sans italic light 13" font="Plus Jakarta Sans" size=13 weight=300 italic=true
+        text plusjakartasans4 "PLUS JAKARTA SANS TRACKED" font="Plus Jakarta Sans" size=11 weight=700 tracking=1.2
+      text plusjakartasansp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Plus Jakarta Sans" w=fill size=15 lh=22
+      text plusjakartasansh "Display 3" font="Plus Jakarta Sans" size=44 weight=800 lh=48
+    row dmsans w=fill gap=12 align=start
+      col dmsansa w=280 gap=6
+        text dmsans1 "DM Sans regular 16" font="DM Sans" size=16
+        text dmsans2 "DM Sans semibold 24" font="DM Sans" size=24 weight=600
+        text dmsans3 "DM Sans italic light 13" font="DM Sans" size=13 weight=300 italic=true
+        text dmsans4 "DM SANS TRACKED" font="DM Sans" size=11 weight=700 tracking=1.2
+      text dmsansp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="DM Sans" w=fill size=15 lh=22
+      text dmsansh "Display 4" font="DM Sans" size=44 weight=800 lh=48
+    row spacegrotesk w=fill gap=12 align=start
+      col spacegroteska w=280 gap=6
+        text spacegrotesk1 "Space Grotesk regular 16" font="Space Grotesk" size=16
+        text spacegrotesk2 "Space Grotesk semibold 24" font="Space Grotesk" size=24 weight=600
+        text spacegrotesk3 "Space Grotesk italic light 13" font="Space Grotesk" size=13 weight=300 italic=true
+        text spacegrotesk4 "SPACE GROTESK TRACKED" font="Space Grotesk" size=11 weight=700 tracking=1.2
+      text spacegroteskp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Space Grotesk" w=fill size=15 lh=22
+      text spacegroteskh "Display 5" font="Space Grotesk" size=44 weight=800 lh=48
+    row instrumentserif w=fill gap=12 align=start
+      col instrumentserifa w=280 gap=6
+        text instrumentserif1 "Instrument Serif regular 16" font="Instrument Serif" size=16
+        text instrumentserif2 "Instrument Serif semibold 24" font="Instrument Serif" size=24 weight=600
+        text instrumentserif3 "Instrument Serif italic light 13" font="Instrument Serif" size=13 weight=300 italic=true
+        text instrumentserif4 "INSTRUMENT SERIF TRACKED" font="Instrument Serif" size=11 weight=700 tracking=1.2
+      text instrumentserifp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Instrument Serif" w=fill size=15 lh=22
+      text instrumentserifh "Display 6" font="Instrument Serif" size=44 weight=800 lh=48
+    row fraunces w=fill gap=12 align=start
+      col frauncesa w=280 gap=6
+        text fraunces1 "Fraunces regular 16" font="Fraunces" size=16
+        text fraunces2 "Fraunces semibold 24" font="Fraunces" size=24 weight=600
+        text fraunces3 "Fraunces italic light 13" font="Fraunces" size=13 weight=300 italic=true
+        text fraunces4 "FRAUNCES TRACKED" font="Fraunces" size=11 weight=700 tracking=1.2
+      text frauncesp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Fraunces" w=fill size=15 lh=22
+      text frauncesh "Display 7" font="Fraunces" size=44 weight=800 lh=48
+    row newsreader w=fill gap=12 align=start
+      col newsreadera w=280 gap=6
+        text newsreader1 "Newsreader regular 16" font="Newsreader" size=16
+        text newsreader2 "Newsreader semibold 24" font="Newsreader" size=24 weight=600
+        text newsreader3 "Newsreader italic light 13" font="Newsreader" size=13 weight=300 italic=true
+        text newsreader4 "NEWSREADER TRACKED" font="Newsreader" size=11 weight=700 tracking=1.2
+      text newsreaderp "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Newsreader" w=fill size=15 lh=22
+      text newsreaderh "Display 8" font="Newsreader" size=44 weight=800 lh=48
+    row jetbrainsmono w=fill gap=12 align=start
+      col jetbrainsmonoa w=280 gap=6
+        text jetbrainsmono1 "JetBrains Mono regular 16" font="JetBrains Mono" size=16
+        text jetbrainsmono2 "JetBrains Mono semibold 24" font="JetBrains Mono" size=24 weight=600
+        text jetbrainsmono3 "JetBrains Mono italic light 13" font="JetBrains Mono" size=13 weight=300 italic=true
+        text jetbrainsmono4 "JETBRAINS MONO TRACKED" font="JetBrains Mono" size=11 weight=700 tracking=1.2
+      text jetbrainsmonop "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="JetBrains Mono" w=fill size=15 lh=22
+      text jetbrainsmonoh "Display 9" font="JetBrains Mono" size=44 weight=800 lh=48
+    row geistmono w=fill gap=12 align=start
+      col geistmonoa w=280 gap=6
+        text geistmono1 "Geist Mono regular 16" font="Geist Mono" size=16
+        text geistmono2 "Geist Mono semibold 24" font="Geist Mono" size=24 weight=600
+        text geistmono3 "Geist Mono italic light 13" font="Geist Mono" size=13 weight=300 italic=true
+        text geistmono4 "GEIST MONO TRACKED" font="Geist Mono" size=11 weight=700 tracking=1.2
+      text geistmonop "Quick brown foxes jump over the lazy dog; sphinx of black quartz, judge my vow. 0123456789 — fi fl ffi." font="Geist Mono" w=fill size=15 lh=22
+      text geistmonoh "Display 10" font="Geist Mono" size=44 weight=800 lh=48

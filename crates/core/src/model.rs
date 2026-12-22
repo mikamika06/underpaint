@@ -1,6 +1,6 @@
 use crate::ast::{Component, Doc, Node};
 use crate::value::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Kind {
@@ -67,6 +67,8 @@ pub enum Fit {
 
 #[derive(Clone, Debug)]
 pub struct El {
+    pub id: u32,
+    pub inner: bool,
     pub kind: Kind,
     pub src_kind: String,
     pub name: Option<String>,
@@ -123,11 +125,34 @@ pub struct El {
     pub ignore: Vec<String>,
     pub authored: Vec<(String, f32)>,
     pub children: Vec<El>,
+    pub font_family: Option<String>,
+    pub italic: bool,
+    pub text_case: crate::text::Case,
+    pub features: Vec<crate::text::Feature>,
+    pub text_justify: bool,
+    pub valign: crate::text::VAlign,
+    pub spans: Vec<crate::text::Span>,
+    pub fills: Vec<Paint>,
+    pub stroke_align: crate::paint::StrokeAlign,
+    pub stroke_align_set: bool,
+    pub dash: Vec<f32>,
+    pub stroke_sides: [bool; 4],
+    pub cap: tiny_skia::LineCap,
+    pub join: tiny_skia::LineJoin,
+    pub inner_shadows: Vec<Shadow>,
+    pub blur: f32,
+    pub bgblur: f32,
+    pub blend: crate::paint::Blend,
+    pub rotate: f32,
+    pub shape: Option<crate::shapes::Shape>,
+    pub chart: Option<crate::chart::Chart>,
 }
 
 impl El {
     pub fn new(kind: Kind) -> El {
         El {
+            id: 0,
+            inner: false,
             kind,
             src_kind: kind.as_str().to_string(),
             name: None,
@@ -184,7 +209,44 @@ impl El {
             ignore: Vec::new(),
             authored: Vec::new(),
             children: Vec::new(),
+            font_family: None,
+            italic: false,
+            text_case: crate::text::Case::None,
+            features: Vec::new(),
+            text_justify: false,
+            valign: crate::text::VAlign::Top,
+            spans: Vec::new(),
+            fills: Vec::new(),
+            stroke_align: crate::paint::StrokeAlign::Inside,
+            stroke_align_set: false,
+            dash: Vec::new(),
+            stroke_sides: [true; 4],
+            cap: tiny_skia::LineCap::Butt,
+            join: tiny_skia::LineJoin::Miter,
+            inner_shadows: Vec::new(),
+            blur: 0.0,
+            bgblur: 0.0,
+            blend: crate::paint::Blend::Normal,
+            rotate: 0.0,
+            shape: None,
+            chart: None,
         }
+    }
+
+    pub fn paint_list(&self) -> Vec<Paint> {
+        if !self.fills.is_empty() {
+            self.fills.clone()
+        } else {
+            self.fill.clone().into_iter().collect()
+        }
+    }
+
+    pub fn has_text(&self) -> bool {
+        !self.text.as_deref().unwrap_or("").is_empty() || self.spans.iter().any(|s| !s.text.is_empty())
+    }
+
+    pub fn needs_layer(&self) -> bool {
+        self.opacity < 0.999 || self.blend != crate::paint::Blend::Normal || self.blur > 0.0
     }
 
     pub fn text_wraps(&self) -> bool {
@@ -235,6 +297,7 @@ pub struct Diag {
 
 #[derive(Clone, Debug)]
 pub struct Screen {
+    pub id: u32,
     pub name: String,
     pub w: f32,
     pub h: SizeSpec,
@@ -395,7 +458,31 @@ impl<'a> Resolver<'a> {
         root.name = Some(node.name.clone().unwrap_or_else(|| comp.name.clone()));
         root.set_prop("__component", &comp.name);
         root.line = node.line;
-        self.expand(&root, depth + 1)
+        root.id = node.id;
+        let mut out = self.expand(&root, depth + 1);
+        let mut own: HashSet<u32> = HashSet::new();
+        for c in &node.children {
+            c.walk(&mut |x| {
+                own.insert(x.id);
+            });
+        }
+        let inst = (node.id & !INNER) | INNER;
+        for c in out.children.iter_mut() {
+            mark_inner(c, inst, &own);
+        }
+        out
+    }
+}
+
+pub const INNER: u32 = 0x8000_0000;
+
+fn mark_inner(n: &mut Node, inst: u32, own: &HashSet<u32>) {
+    if own.contains(&n.id) {
+        return;
+    }
+    n.id = inst;
+    for c in n.children.iter_mut() {
+        mark_inner(c, inst, own);
     }
 }
 
@@ -511,7 +598,8 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
         "rect" | "rectangle" | "shape" => (Kind::Rect, None),
         "spacer" => (Kind::Frame, None),
         "slot" => (Kind::Frame, Some(Dir::Col)),
-        "divider" | "line" | "hr" => (Kind::Rect, None),
+        "divider" | "hr" => (Kind::Rect, None),
+        "line" | "ellipse" | "circle" | "oval" | "polygon" | "star" | "path" | "vector" | "chart" => (Kind::Rect, None),
         "text" | "label" | "p" | "h1" | "h2" | "h3" => (Kind::Text, None),
         "image" | "img" | "photo" | "avatar" => (Kind::Image, None),
         "icon" => (Kind::Icon, None),
@@ -519,17 +607,6 @@ fn kind_of(src: &str) -> Option<(Kind, Option<Dir>)> {
     })
 }
 
-const KNOWN: &[&str] = &[
-    "w", "h", "width", "height", "size", "minw", "maxw", "minh", "maxh", "min-w", "max-w", "min-h", "max-h", "dir",
-    "direction", "gap", "spacing", "rowgap", "row-gap", "pad", "padding", "p", "px", "py", "pt", "pr", "pb", "pl",
-    "padx", "pady", "align", "items", "justify", "wrap", "pos", "position", "x", "y", "left", "top", "right",
-    "bottom", "self", "grow", "flex", "aspect", "ratio", "clip", "overflow", "fill", "bg", "background", "stroke",
-    "border", "sw", "stroke-width", "radius", "rounded", "corner", "shadow", "opacity", "visible", "hidden", "font-size",
-    "weight", "font-weight", "lh", "line-height", "leading", "color", "fg", "text-align", "maxlines", "lines",
-    "clamp", "tracking", "letter-spacing", "ls", "underline", "strike", "case", "src", "fit", "alt", "icon", "role",
-    "label", "aria-label", "overlap", "ignore", "style", "font", "__component", "grid", "target", "tap", "text",
-    "name", "responsive",
-];
 
 fn to_align(v: &str) -> Result<Align, String> {
     Ok(match v.trim().to_ascii_lowercase().as_str() {
@@ -575,6 +652,8 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
         };
         let mut e = El::new(kind);
+        e.id = n.id & !INNER;
+        e.inner = n.id & INNER != 0;
         e.src_kind = n.kind.clone();
         e.name = n.name.clone();
         e.line = n.line;
@@ -585,7 +664,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "spacer" => {
                 e.grow = Some(1.0);
             }
-            "divider" | "line" | "hr" => {
+            "divider" | "hr" => {
                 e.fill = Some(Paint::Solid(Color::rgba8(0xE5, 0xE7, 0xEB, 255)));
                 let has_w = n.prop("w").is_some() || n.prop("width").is_some();
                 let has_h = n.prop("h").is_some() || n.prop("height").is_some();
@@ -633,7 +712,7 @@ impl<'r, 'a> Ctx<'r, 'a> {
         }
         let mut style_applied = false;
         for (k, v) in &n.props {
-            if k == "style" || k == "font" {
+            if k == "style" || (k == "font" && v.trim().starts_with(|c: char| c.is_ascii_digit())) {
                 match parse_type_style(v) {
                     Ok(ts) => {
                         if let Some(s) = ts.size {
@@ -659,8 +738,19 @@ impl<'r, 'a> Ctx<'r, 'a> {
         }
         let child_color = if e.color_set && matches!(e.kind, Kind::Frame | Kind::Screen) { Some(e.color) } else { inherited_color };
         for c in &n.children {
+            if e.kind == Kind::Text && c.kind == "span" {
+                let mut sp = crate::text::Span { text: c.content.clone().unwrap_or_default(), line: c.line, ..Default::default() };
+                for (k, v) in &c.props {
+                    if let Err(m) = sp.apply(k, v) {
+                        self.warn(c.line, format!("{}={}: {}", k, v, m));
+                    }
+                }
+                e.spans.push(sp);
+                continue;
+            }
             e.children.push(self.convert(c, e.dir, child_color));
         }
+        self.finish_visual(&mut e, n, parent_dir);
         if e.kind == Kind::Text && e.pad.iter().any(|&p| p != 0.0) {
             self.warn(n.line, "text has no padding; put it in a row with pad (or px/py) instead".into());
             e.pad = [0.0; 4];
@@ -677,11 +767,67 @@ impl<'r, 'a> Ctx<'r, 'a> {
         e
     }
 
+    fn finish_visual(&mut self, e: &mut El, n: &Node, parent_dir: Dir) {
+        if crate::shapes::shape_kind(&n.kind) {
+            match crate::shapes::parse_shape(&n.kind, &n.props) {
+                Ok(s) => {
+                    if let Some((w, h)) = crate::shapes::path_natural_size(&s) {
+                        if e.w == SizeSpec::Hug {
+                            e.w = SizeSpec::Fixed(w);
+                        }
+                        if e.h == SizeSpec::Hug {
+                            e.h = SizeSpec::Fixed(h);
+                        }
+                    }
+                    if s == crate::shapes::Shape::Line {
+                        if e.stroke.is_none() {
+                            e.stroke = Some((1.0, Color::rgba8(0xE5, 0xE7, 0xEB, 255)));
+                        }
+                        if e.w == SizeSpec::Hug && e.h == SizeSpec::Hug {
+                            if parent_dir == Dir::Row {
+                                e.h = SizeSpec::Fill;
+                                e.w = SizeSpec::Fixed(0.0);
+                            } else {
+                                e.w = SizeSpec::Fill;
+                                e.h = SizeSpec::Fixed(0.0);
+                            }
+                        } else if e.h == SizeSpec::Hug {
+                            e.h = SizeSpec::Fixed(0.0);
+                        } else if e.w == SizeSpec::Hug {
+                            e.w = SizeSpec::Fixed(0.0);
+                        }
+                    }
+                    if e.w == SizeSpec::Hug && e.h == SizeSpec::Hug && matches!(s, crate::shapes::Shape::Ellipse | crate::shapes::Shape::Polygon { .. } | crate::shapes::Shape::Star { .. }) {
+                        e.w = SizeSpec::Fixed(24.0);
+                        e.h = SizeSpec::Fixed(24.0);
+                    }
+                    e.shape = Some(s);
+                }
+                Err(m) => self.warn(n.line, m),
+            }
+        }
+        if n.kind == "chart" {
+            match crate::chart::parse(&n.props, &e.paint_list()) {
+                Ok(c) => {
+                    let donut = c.kind == crate::chart::ChartKind::Donut;
+                    e.chart = Some(c);
+                    e.fill = None;
+                    e.fills.clear();
+                    e.radius = [0.0; 4];
+                    if e.w == SizeSpec::Hug {
+                        e.w = if donut { SizeSpec::Fixed(160.0) } else { SizeSpec::Fill };
+                    }
+                    if e.h == SizeSpec::Hug {
+                        e.h = SizeSpec::Fixed(if donut { 160.0 } else { 120.0 });
+                    }
+                }
+                Err(m) => self.warn(n.line, format!("chart: {}", m)),
+            }
+        }
+    }
+
     fn apply(&mut self, e: &mut El, k: &str, v: &str, n: &Node) -> Result<(), String> {
         let key = k.to_ascii_lowercase();
-        if !KNOWN.contains(&key.as_str()) && !key.contains('.') {
-            return Err(format!("unknown property `{}`", k));
-        }
         let num = |s: &str| parse_num(s);
         match key.as_str() {
             "w" | "width" => {
@@ -777,22 +923,32 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "align" | "items" => {
                 if e.kind == Kind::Text {
+                    e.text_justify = false;
                     e.text_align = match v.to_ascii_lowercase().as_str() {
                         "left" | "start" => TextAlign::Left,
                         "center" | "middle" => TextAlign::Center,
                         "right" | "end" => TextAlign::Right,
-                        _ => return Err("text align must be left, center or right".into()),
+                        "justify" => {
+                            e.text_justify = true;
+                            TextAlign::Left
+                        }
+                        _ => return Err("text align must be left, center, right or justify".into()),
                     };
                 } else {
                     e.align = to_align(v)?;
                 }
             }
             "text-align" => {
+                e.text_justify = false;
                 e.text_align = match v.to_ascii_lowercase().as_str() {
                     "left" | "start" => TextAlign::Left,
                     "center" | "middle" => TextAlign::Center,
                     "right" | "end" => TextAlign::Right,
-                    _ => return Err("text-align must be left, center or right".into()),
+                    "justify" => {
+                        e.text_justify = true;
+                        TextAlign::Left
+                    }
+                    _ => return Err("text-align must be left, center, right or justify".into()),
                 };
             }
             "justify" => e.justify = to_justify(v)?,
@@ -833,8 +989,13 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "clip" => e.clip = parse_bool(v)?,
             "overflow" => e.clip = matches!(v, "hidden" | "clip"),
             "fill" | "bg" | "background" => {
-                let p = parse_paint(v)?;
-                e.fill = if p.is_visible() { Some(p) } else { None };
+                let list: Vec<Paint> = crate::paint::parse_fills(v)?.into_iter().filter(|p| p.is_visible()).collect();
+                e.fill = match list.len() {
+                    0 => None,
+                    1 => Some(list[0].clone()),
+                    _ => Some(Paint::Solid(crate::paint::composite(&list))),
+                };
+                e.fills = list;
             }
             "stroke" | "border" => {
                 let args = split_args(v);
@@ -843,6 +1004,9 @@ impl<'r, 'a> Ctx<'r, 'a> {
                 for a in args {
                     if let Ok(x) = num(&a) {
                         width = x;
+                    } else if let Some(al) = crate::paint::StrokeAlign::parse(&a) {
+                        e.stroke_align = al;
+                        e.stroke_align_set = true;
                     } else {
                         col = Some(parse_color(&a)?);
                     }
@@ -888,7 +1052,10 @@ impl<'r, 'a> Ctx<'r, 'a> {
             "tracking" | "letter-spacing" | "ls" => e.tracking = num(v)?,
             "underline" => e.underline = parse_bool(v)?,
             "strike" => e.strike = parse_bool(v)?,
-            "case" => e.upper = matches!(v.to_ascii_lowercase().as_str(), "upper" | "uppercase"),
+            "case" => {
+                e.text_case = crate::text::Case::parse(v)?;
+                e.upper = e.text_case == crate::text::Case::Upper;
+            }
             "src" => e.src = Some(v.to_string()),
             "fit" => {
                 e.fit = match v.to_ascii_lowercase().as_str() {
@@ -916,10 +1083,61 @@ impl<'r, 'a> Ctx<'r, 'a> {
             }
             "name" => e.name = Some(v.to_string()),
             "__component" => e.component = Some(v.to_string()),
-            "style" | "font" | "grid" | "target" | "responsive" => {}
-            _ => {
-                let _ = n;
+            "font" | "family" | "font-family" => {
+                if !v.trim().starts_with(|c: char| c.is_ascii_digit()) {
+                    let name = v.trim().trim_matches('"').to_string();
+                    if !crate::fonts::is_known_family(&name) {
+                        let msg = format!("font `{}` is not bundled; using Inter{}. Bundled: {}. Add your own with use font \"File.ttf\"", name, crate::fonts::suggest_family(&name), crate::fonts::bundled_families().join(", "));
+                        self.r.diags.push(Diag { line: n.line, path: String::new(), msg, error: false });
+                    }
+                    e.font_family = Some(name);
+                }
             }
+            "italic" => e.italic = parse_bool(v)?,
+            "valign" => e.valign = crate::text::VAlign::parse(v)?,
+            "features" => e.features = crate::text::merge_features(std::mem::take(&mut e.features), crate::text::parse_features(v)?),
+            "tabular" => {
+                let f = crate::text::Feature { tag: *b"tnum", value: parse_bool(v)? as u32 };
+                e.features = crate::text::merge_features(std::mem::take(&mut e.features), vec![f]);
+            }
+            "dash" => {
+                e.dash = if v.trim() == "none" { Vec::new() } else { split_args(v).iter().map(|a| num(a)).collect::<Result<Vec<_>, _>>()? };
+            }
+            "sides" => {
+                if n.kind != "polygon" {
+                    e.stroke_sides = crate::paint::parse_sides(v)?;
+                }
+            }
+            "cap" => e.cap = crate::shapes::parse_cap(v)?,
+            "join" => e.join = crate::shapes::parse_join(v)?,
+            "inner" => {
+                if n.kind != "star" {
+                    e.inner_shadows = parse_shadows(v)?;
+                }
+            }
+            "blur" => e.blur = num(v)?.max(0.0),
+            "bgblur" | "backdrop-blur" => e.bgblur = num(v)?.max(0.0),
+            "blend" | "mix-blend-mode" => e.blend = crate::paint::Blend::parse(v)?,
+            "rotate" | "rotation" => e.rotate = num(v)?,
+            "points" | "d" | "vw" | "vh" | "kind" | "type" | "data" | "values" | "min" | "max" | "colors" | "smooth" | "barwidth" | "highlight" | "thickness" | "dots" | "gridcolor" => {}
+            "device" => {
+                if let Some((w, h)) = crate::doc::device_size(&v.to_ascii_lowercase()) {
+                    if n.prop("w").is_none() && n.prop("width").is_none() {
+                        e.w = SizeSpec::Fixed(w);
+                    }
+                    if n.prop("h").is_none() && n.prop("height").is_none() {
+                        e.h = match h {
+                            Some(h) => SizeSpec::Fixed(h),
+                            None => SizeSpec::Hug,
+                        };
+                    }
+                } else {
+                    return Err("device must be iphone, iphone-se, iphone-max, android, ipad, laptop, desktop or web".into());
+                }
+            }
+            "style" | "grid" | "target" | "responsive" => {}
+            _ if key.contains('.') => {}
+            _ => return Err(format!("unknown property `{}`", k)),
         }
         Ok(())
     }
@@ -927,25 +1145,45 @@ impl<'r, 'a> Ctx<'r, 'a> {
 
 pub const MAX_SIDE: f32 = 16384.0;
 
-pub fn resolve(doc: &Doc) -> Vec<Screen> {
-    let mut r = Resolver { tokens: HashMap::new(), comps: HashMap::new(), diags: Vec::new() };
-    for (k, v) in &doc.tokens {
-        r.tokens.insert(k.clone(), v.clone());
+pub fn token_map(doc: &Doc, mode: Option<&str>) -> HashMap<String, String> {
+    let mi = doc.tokens.mode_index(mode);
+    let mut m = HashMap::new();
+    for t in &doc.tokens.items {
+        if let Some(v) = t.values.get(mi).or(t.values.first()) {
+            m.insert(t.name.clone(), v.clone());
+        }
     }
+    m
+}
+
+pub fn subst_tokens(tokens: &HashMap<String, String>, v: &str) -> String {
+    let mut r = Resolver { tokens: tokens.clone(), comps: HashMap::new(), diags: Vec::new() };
+    r.subst_tokens(v, 0, 0)
+}
+
+pub fn resolve(doc: &Doc) -> Vec<Screen> {
+    let frames: Vec<&Node> = doc.screens().collect();
+    resolve_frames(doc, &frames, None)
+}
+
+pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Screen> {
+    let mut r = Resolver { tokens: token_map(doc, mode), comps: HashMap::new(), diags: Vec::new() };
     for c in &doc.components {
         r.comps.insert(c.name.clone(), c);
     }
-    let token_list: Vec<(String, String)> = doc.tokens.clone();
-    for (k, v) in token_list {
+    let names: Vec<String> = r.tokens.keys().cloned().collect();
+    for k in names {
+        let v = r.tokens[&k].clone();
         if v.contains('$') {
             let nv = r.subst_tokens(&v, 0, 0);
             r.tokens.insert(k, nv);
         }
     }
     let mut out = Vec::new();
-    for s in &doc.screens {
+    for s in frames.iter().copied() {
         r.diags.clear();
         let mut expanded = r.expand(s, 0);
+        expanded.props.retain(|(k, _)| !matches!(k.as_str(), "x" | "y" | "left" | "top"));
         subst_all_tokens(&mut r, &mut expanded);
         let mut ctx = Ctx { r: &mut r };
         let mut root = ctx.convert(&expanded, Dir::Col, None);
@@ -960,7 +1198,7 @@ pub fn resolve(doc: &Doc) -> Vec<Screen> {
         let h = match root.h {
             SizeSpec::Fixed(v) => SizeSpec::Fixed(v),
             SizeSpec::Hug => {
-                if expanded.prop("h").is_some() || expanded.prop("height").is_some() || expanded.prop("size").is_some() {
+                if expanded.prop("h").is_some() || expanded.prop("height").is_some() || expanded.prop("size").is_some() || expanded.prop("device").is_some() {
                     SizeSpec::Hug
                 } else {
                     ctx.warn(s.line, "screen has no height; using h=844 (write h=hug for a scrolling page)".into());
@@ -990,7 +1228,7 @@ pub fn resolve(doc: &Doc) -> Vec<Screen> {
         let grid = expanded.prop("grid").and_then(|g| parse_num(g).ok()).unwrap_or(4.0);
         let target = expanded.prop("target").and_then(|g| parse_num(g).ok()).unwrap_or(44.0);
         let diags = std::mem::take(&mut ctx.r.diags);
-        out.push(Screen { name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
+        out.push(Screen { id: s.id, name: s.name.clone().unwrap_or_else(|| "screen".into()), w, h, grid, target, root, diags });
     }
     out
 }
@@ -1008,14 +1246,23 @@ fn subst_all_tokens(r: &mut Resolver, n: &mut Node) {
 }
 
 pub fn merge_docs(base: &mut Doc, other: Doc) {
-    let mut tokens = other.tokens;
-    for t in base.tokens.drain(..) {
-        tokens.retain(|(k, _)| k != &t.0);
-        tokens.push(t);
+    let mut items = other.tokens.items;
+    for t in base.tokens.items.drain(..) {
+        items.retain(|x| x.name != t.name);
+        items.push(t);
     }
-    base.tokens = tokens;
-    for c in other.components {
+    base.tokens.items = items;
+    if base.tokens.modes.is_empty() {
+        base.tokens.modes = other.tokens.modes;
+    }
+    for st in other.styles.items {
+        if !base.styles.items.iter().any(|b| b.name == st.name) {
+            base.styles.items.push(st);
+        }
+    }
+    for mut c in other.components {
         if !base.components.iter().any(|b| b.name == c.name) {
+            base.assign_ids(&mut c.root);
             base.components.push(c);
         }
     }

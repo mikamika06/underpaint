@@ -1,13 +1,22 @@
 pub mod ast;
+pub mod chart;
 pub mod checks;
 pub mod diff;
+pub mod doc;
+pub mod effects;
+pub mod fonts;
 pub mod html;
 pub mod icons;
 pub mod image;
+pub mod import;
 pub mod layout;
 pub mod model;
+pub mod ops;
+pub mod paint;
 pub mod patch;
 pub mod render;
+pub mod rtree;
+pub mod shapes;
 pub mod svg;
 pub mod text;
 pub mod value;
@@ -49,7 +58,8 @@ impl Engine {
         let mut doc = ast::parse(src)?;
         let mut seen: Vec<PathBuf> = Vec::new();
         let uses = std::mem::take(&mut doc.uses);
-        for u in &uses {
+        for u in uses.iter().filter(|u| !u.font) {
+            let u = &u.path;
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),
@@ -90,7 +100,8 @@ impl Engine {
     pub fn check_loaded(&self, loaded: &Loaded, scene: &Scene, only: Option<&[String]>) -> Report {
         let screens = model::resolve(&loaded.doc);
         let screen = screens.iter().find(|s| s.name == scene.name);
-        let props: Vec<(String, String)> = loaded.doc.screens.iter().find(|n| n.name.as_deref().unwrap_or("screen") == scene.name).map(|n| n.props.clone()).unwrap_or_default();
+        let props: Vec<(String, String)> = loaded.doc.screens().find(|n| n.name.as_deref() == Some(scene.name.as_str())).map(|n| n.props.clone()).unwrap_or_default();
+        let tokens: Vec<(String, String)> = loaded.doc.tokens.items.iter().filter_map(|t| t.values.first().map(|v| (t.name.clone(), v.clone()))).collect();
         let base = loaded.base.clone();
         let loader = move |src: &str| -> Result<Vec<u8>, String> {
             let p = match &base {
@@ -101,7 +112,7 @@ impl Engine {
         };
         let ctx = layout::LayoutCtx { text: &self.text, loader: &loader };
         let relayout = |w: f32| screen.map(|s| layout::layout_at_width(s, &ctx, w));
-        let cx = checks::Context::new(&loaded.doc.tokens, &props).with_relayout(&relayout);
+        let cx = checks::Context::new(&tokens, &props).with_relayout(&relayout);
         checks::run_with(scene, &self.text, only, &cx)
     }
 

@@ -48,8 +48,12 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 
 - Every AST node carries an `id: u32`, unique within a Doc and assigned when parsed or inserted. Ids are not
   printed. Pages carry ids too.
-- **Paths** are the agent-facing address: `Screen/layer/layer` by names (version 1). Nodes without a name are
-  addressed by `kind#index` among their siblings (`Home/list/row#2`).
+- **Paths** are the agent-facing address: `Screen/layer/layer` by names (version 1). A node without a name is
+  addressed by its kind (`Home/list/text`); when several siblings share a segment, each gets `[k]`, counted
+  from 1 among the siblings with that same segment (`Home/list/row[2]`, `Home/list/item[1]`). `row#2` is
+  accepted as another spelling of `row[2]`. These are exactly the paths in check reports and in the render
+  tree. A path that continues past a component instance (`Home/form/email/label`) addresses that instance with
+  `sub = "label"`.
 - **Ops** (JSON) change a Doc. Each op addresses a node by `id` or by `path`:
 
 ```json
@@ -67,12 +71,26 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 {"op":"replace","find":"#2563EB","with":"$accent"}       // text-level replace, version 1
 ```
 
+- **Op semantics.** A batch is atomic: the first failing op rejects the whole batch, the document is unchanged
+  and the result carries `{"index", "op", "msg"}` for it. Success returns `changed` (ids whose own props or
+  children changed), `created` (new nodes and pages) and `removed` (every id that left the document).
+  `index` is the final position among the parent's children (`-1` or past the end appends; for `move` it is
+  counted after the node left its old place). `parent` may be a node id, a page id or name (a top-level
+  frame), or a path. `set` values are strings, numbers (printed with at most 2 decimals), booleans or `null`
+  (removes the prop); the key `content` sets the quoted text; on a page id `set` edits page props. With
+  `sub`, `set` and `text` write overrides on the instance (`sub` `body/title` gives `body.title.color=...`).
+  New props are appended in the key order of the JSON object (alphabetical, serde_json default).
+  `delete` on a page id is `page.delete`; the last page cannot be deleted. The version 1 names `unset`
+  (`props: [keys]`), `remove` and `add` still work. `component.create` answers an error until milestone 2.
 - **Undo and redo** are snapshot based: before each op batch the core keeps a copy of the Doc (ids included);
   batches with the same `merge` key in a row (one drag) make one step. 200 steps are kept. An external change
-  (the agent rewrote the file) is one more step, so a human can undo an agent's edit.
+  (the agent rewrote the file) is one more step, so a human can undo an agent's edit. Ids are never reused:
+  the session keeps a high-water mark, so an id freed by undo is not handed to a later node.
 - **Reload with stable ids.** `Doc::replace_from(text)` parses the new text and gives each new node the id of
   the old node with the same path and kind, so the editor keeps its selection and knows which nodes are new
-  (it animates them in).
+  (it animates them in). A second pass matches what is left by parent, kind and name in sibling order, so a
+  node keeps its id when an unnamed sibling is added before it (`text` becoming `text[1]`). Pages match by
+  name, then by position. Component layers match inside their component.
 
 ## 4. Render tree (core to editor)
 
@@ -81,11 +99,11 @@ values resolved:
 
 ```json
 {
-  "page": 1, "bg": "#E9E9EC",
+  "page": 1, "bg": "#E9E9ECFF",
   "frames": [3, 40],
   "nodes": [
     {
-      "id": 3, "sub": null, "parent": null, "path": "Home", "kind": "screen", "name": "Home",
+      "id": 3, "sub": null, "parent": null, "end": 24, "path": "Home", "kind": "screen", "name": "Home",
       "m": [1,0,0,1,0,0], "w": 393, "h": 852,
       "bbox": [0,0,393,852],
       "visible": true, "opacity": 1, "blend": "normal", "clip": true,
@@ -97,9 +115,27 @@ values resolved:
       "component": null, "instance": null, "layout": {"dir":"col","gap":16,"pad":[24,24,24,24]}
     }
   ],
-  "fonts": ["inter@wght=600,opsz=20"]
+  "fonts": ["inter@wght=600,opsz=20"],
+  "diags": [{"frame": 3, "line": 12, "error": true, "path": "Home/list/x", "msg": "unknown property `foo`"}]
 }
 ```
+
+- `parent` is the index of the parent in `nodes` (not an id: layers inside an instance share the instance's
+  id); `end` is the index just past the node's last descendant, so `nodes[i+1..end]` is its subtree. `bbox` is
+  `[x, y, w, h]` in page coordinates. Every colour, `bg` included, is `#RRGGBBAA`. `diags` are the syntax
+  problems found while resolving the page (unknown props, tokens, icons, components).
+- `layout.dir` is `row`, `col`, `stack` or `none`; a `free` frame (or `layout=none`) reports `none`, so the
+  editor knows its children are placed by `x`, `y`. Until the core does this the editor reads the node kind
+  and props with `node()` (`Store.flow`, `Store.placedFree`).
+- Top-level frames are placed at their `x`, `y` (or auto-placed, `docs/FORMAT.md` section 1) and always have
+  `clip: true`. `radius` is already clamped to half the shorter side. Opacity is the node's own; the canvas
+  composes it as a group (the PNG renderer draws a node with opacity below 1 into a layer).
+- A node's strokes are painted after its descendants (on top of them), as the PNG renderer does; fills,
+  shadows, image, text and shape are painted before the descendants.
+- `image.error` is set when the bytes were not available (`up_image_add` them in the editor); `iw`, `ih` are
+  then 0. An unknown icon gives its box outline as the shape with `"missing": true`.
+- `instance.props` holds only the declared parameters the instance sets (its quoted text counts as the first
+  parameter).
 
 - `m` is the absolute affine transform `[a,b,c,d,e,f]` from the node's local box `(0..w, 0..h)` to page
   coordinates; `bbox` is the axis-aligned bounds of the transformed box.
@@ -144,6 +180,45 @@ document handle per open file.
 | `up_kit_list()`, `up_icons(query)` | | lists for the assets panel |
 | `up_import_figma(json)` | Figma REST file JSON | `{"text": "..."}` |
 
+
+Calling convention (M1, `crates/wasm/src/lib.rs`): a string or byte argument is a `(ptr, len)` pair the caller
+allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Every call returns an `i32` (1 ok,
+0 failed) except `up_doc_open`, which returns the handle (0 on failure). The JSON result of the last call is at
+`up_out_ptr`/`up_out_len`; read (copy) it before the next call. Failures are JSON too:
+`{"ok": false, "errors": [{"msg": ..., "line"?: ..., "index"?: ..., "op"?: ...}]}`.
+
+- `up_doc_open(ptr, len)`: `.up` text or JSON (version 1 `{"screens": ...}` or the Doc JSON form). Returns
+  `{"ok", "handle", "pages": [{"id","name","frames":[ids]}], "errors"}`.
+- `up_doc_apply(h, ptr, len)`: a JSON array of ops, or `{"ops": [...], "merge": "drag-12"}`. Returns
+  `{"ok", "changed", "created", "removed", "errors", "pages", "undo": {"can_undo","can_redo"}}`.
+- `up_doc_undo(h)`, `up_doc_redo(h)`: `{"ok", "can_undo", "can_redo", "pages"}`; `ok` is false when there was
+  nothing to undo.
+- `up_doc_replace(h, ptr, len)`: `{"ok", "new", "removed", "errors", "pages", "undo"}`; on a parse error the
+  document is unchanged.
+- `up_doc_text(h)`: the canonical text (raw UTF-8, not JSON). `up_doc_json(h)`: the Doc JSON form
+  (`ast::doc_to_json`, lossless: ids, comments and lines included). `up_doc_close(h)` frees a handle.
+- `up_doc_node(h, id, sub_ptr, sub_len)`: the AST node (`id, kind, name, content, props, line, comments`),
+  `children` (ids), `parent`, `path`, `page`, `resolved` (props after token substitution), `box`
+  (`[x, y, w, h]` on the page, or null for component layers) and `scene_path`. For a page id: `kind: "page"`,
+  `name`, `props`, `children`.
+- `up_render_tree(h, page, mode_ptr, mode_len)`: section 4; an empty mode is the default (first) mode; page 0
+  means the first page. The output is the JSON text itself.
+- `up_glyph_path(font_ptr, font_len, gid)`: the SVG path text (empty when the glyph has no outline).
+- `up_render_png(h, node, scale)`: renders the top-level frame that holds `node` (a page id renders its first
+  frame); for a node inside a frame the PNG is cropped to the node's box. JSON `{"w","h","scale","bytes"}` and
+  the PNG in `up_bin_ptr`/`up_bin_len`.
+- `up_check(h, node)`: the version 1 report for the frame that holds `node`, with `rect`s moved to page
+  coordinates, `origin` (the frame's page position), `frame` (its id) and `node: {"id","sub"}` on every defect.
+- `up_font_add(ptr, len)`: reads the family and its axes or style; the bytes are kept for the text engine
+  (milestone 1 shapes with the bundled Inter only). `up_image_add(src_ptr, src_len, ptr, len)` decodes the
+  image once to validate it and keeps the bytes for `src`; layout decodes it once more and caches the result by
+  content hash. `up_version()`: `{"version", "format": 2}`.
+
+TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes)`, `Core`, `Doc`). Build:
+`tools/build-wasm.sh` (writes `editor/public/underpaint.wasm`, not committed). Proof and timings:
+`node tools/wasm-smoke/run.mjs [--wasm path] [--browser chromium] [--out dir]` (needs `npm install` in
+`editor/` and `oracle/`).
+
 ## 6. Editor
 
 TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no runtime CDN).
@@ -170,6 +245,48 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
   editor calls `up_doc_replace` and animates new nodes in, so an agent's work appears as it is written.
   Saves are debounced `PUT /api/file` calls with the canonical text.
 
+### 6.1 Editor canvas internals (editor-canvas)
+
+- **Store** (`editor/src/state/store.ts`) is one `Store` instance with Preact signals: `docs`, `activeKey`,
+  `page`, `mode`, `tree`, `version` (bumped on every document change), `selection` (`{id, sub}` list), `hover`,
+  `tool`, `viewport` (`x`, `y` = page point at the canvas top-left, `zoom`), `canvasSize`, `canUndo`, `canRedo`,
+  `editingText`, `defects`, `activeDefect`, `live`, `actions` (the command registry for menus and Cmd+K), `files`,
+  `demos`, `interacting`. Computed: `active`, `pages`, `index` (key `id` or `id:sub` to node), `children`,
+  `selectedNodes`, `selectionBounds`, `dirty`. All edits go through `apply(ops, {merge, select})`; `undo()`,
+  `redo()`, `replace(text, by)`; events with `on(name, fn)`: `applied`, `undo`, `redo`, `replaced`, `tree`,
+  `opened`, `saved`, `error`, `zoom-to`, `edit-text`. The store talks to the core only through `CoreDoc`
+  (`state/backend.ts`); `state/coreadapter.ts` adapts the wasm wrapper, `state/fixture.ts` serves render-tree
+  fixtures for tests.
+- **Render tree parent.** The core emits `parent` as the index of the parent node in `nodes` and `end` as the
+  index after the subtree. `state/tree.ts` normalizes once per tree: `parent` becomes the parent's id and `pk` the
+  parent's key (`id` or `id:sub`), so instance layers resolve to the right parent.
+- **Renderer** (`canvas/renderer.ts`) draws nodes in paint order: drop shadows (canvas shadows drawn from an
+  off-canvas copy, offset and blur scaled by the transform), background blur (blurred copy of what is behind,
+  clipped to the shape), fills last to first, image, inner shadows, shape paths, glyph runs (one cached `Path2D`
+  per run built from per-glyph paths), children (clipped to the rounded box when `clip`), then strokes on top (as
+  the core does). Group opacity, blend modes and layer blur use an offscreen layer; a leaf with one fill uses
+  `globalAlpha`. Blur radius `r` is drawn as a Gaussian with sigma `r / 2`, the same as shadows.
+- **Frame bitmaps** (`canvas/frames.ts`, `canvas/view.ts`). Each top-level frame is cached as a bitmap at the
+  device scale `zoom * dpr`, keyed by a signature of its subtree. While the view moves the cached bitmaps are
+  scaled; when it rests for 140 ms the viewport snaps to whole device pixels and the visible frames re-render
+  sharp, nearest first, 10 ms per animation frame. A frame whose bitmap would exceed 4096 x 4096 px is drawn
+  directly with culling. Frames outside the view are skipped; the cache keeps at most 96 M px (LRU).
+- **Overlay** is a second canvas above the content: frame titles, hover, selection with handles and the size
+  pill, smart guides and red spacing readouts, the auto-layout insertion line, marquee, creation previews, the
+  defect rectangle. Redrawing it never touches the content canvas.
+- **Hit testing** (`canvas/hit.ts`) walks nodes in reverse paint order through the inverse transforms and the
+  clip chain. A click picks the child of a top-level frame (or the sibling level of the current selection);
+  Cmd/Ctrl-click picks the deepest node, double-click goes one level deeper and edits text.
+- **Gestures** are one undo step each: every drag applies its ops with one `merge` key. Moving in auto layout
+  applies `move` ops (index among the new parent's children without the dragged node) as the insertion point
+  changes, so the core reflows live while a ghost follows the cursor.
+- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
+  `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
+  (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
+  served editor are written with `PUT /api/asset?path=images/NAME` (the live server needs this route).
+- **Static build**: `editor/dist` holds the bundle, `underpaint.wasm`, the demo documents (`demo/index.json`) and
+  the fonts; documents save to `localStorage` and download as `.up`.
+
 ## 7. Live server and native window
 
 `underpaint open FILE|DIR` (and the MCP `canvas` tool) start one local server per directory on 127.0.0.1:
@@ -181,6 +298,7 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 | `GET /api/file?path=` / `PUT /api/file?path=` | read / write a document (writes are atomic) |
 | `GET /api/events` | server-sent events: `{"type":"changed","path":..,"text":..,"by":"agent"|"editor"}` |
 | `GET /api/asset?src=` | images, fonts and library files |
+| `PUT /api/asset?path=` | write an image dropped into the editor next to the document (`images/NAME`) |
 | `POST /api/export?path=&node=&target=` | write an export to `export/<screen>/` and return the file list |
 
 The server polls file modification times every 150 ms, so any writer (the MCP server, an editor, `vim`) shows up
@@ -277,3 +395,69 @@ gallery was judged by.
 
 Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
 records each method and result as they are made.
+
+### Core milestone 1 (2026-12-22)
+
+Machine: the Linux build box (x86_64, 128 cores), headless Chromium 161.0.8219.4 (Playwright headless shell),
+release wasm built with `cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm` (Rust
+1.100.0, `lto = "fat"`, `opt-level = 3`). Script: `node tools/wasm-smoke/run.mjs`; three runs, results in
+`.box-out/smoke{1,2,3}/result.json`.
+
+| measure | run 1 | run 2 | run 3 |
+|---|---|---|---|
+| wasm size | 3,650,604 B (1,424,025 B gzip -9) | | |
+| load and instantiate | 96.6 ms | 51.4 ms | 92.5 ms |
+| `open` demo/login.up | 5.1 ms | 3.6 ms | 4.3 ms |
+| login render tree, 24 nodes, median of 30 | 1.0 ms | 1.0 ms | 0.9 ms |
+| 12 corpus screens in one page, 689 nodes, 370 KB JSON: render tree median of 20 | 14.0 ms | 12.2 ms | 16.4 ms |
+| same, first call (cold caches, 13 images decoded) | 188.8 ms | 200.0 ms | 304.2 ms |
+| `JSON.parse` of that tree, median | 1.3 ms | 1.4 ms | 1.7 ms |
+| drag step on that page: `apply` with a merge key + render tree + parse, median of 30 | 15.2 ms | 13.0 ms | 16.8 ms |
+| `png` of the login frame at 2x | 99.0 ms | 85.3 ms | 108.4 ms |
+
+Native, same box, release (`cargo test --release -p underpaint-core --test roundtrip -- --ignored`): the 12
+screen page takes 10.1 ms median (resolve 2.2 ms, layout 4.5 ms, the rest JSON output). Before decoded images
+were cached it took 93.6 ms, 88 ms of it decoding the same JPEGs on every call.
+
+**Editor frame time** (`editor/test/perf.mjs doc:tests/corpus-tuning/05-dashboard.up:23`, 22.12.2026, Apple
+M4 Max, Chromium 161 headless, 1440 x 900 at DPR 2). The page is 23 dashboard screens on a 4-column grid,
+2,967 render nodes, opened in the real wasm core. Each script dispatches one wheel event per animation frame
+for 300 frames; the interval is measured between `requestAnimationFrame` callbacks, the draw time is the
+canvas work inside one frame.
+
+| script | vsync on: interval p50 / p95 | frame-rate limit off: interval p50 / p95 | JS draw p95 |
+|---|---|---|---|
+| zoom around the cursor, 2% to 25,600% and back | 16.7 / 16.7 ms | 1.6 / 6.5 ms | 0.3 ms |
+| pan at fit-all (12.6%) | 16.7 / 16.7 ms | 1.3 / 2.5 ms | 0.2 ms |
+| pan at 100% | 16.7 / 16.7 ms | 5.5 / 6.6 ms | 0.1 ms |
+
+With vsync on no frame was dropped (max interval 16.8 ms). Re-rendering all 23 frames sharp after the cache is
+cleared took 12 ms of canvas work.
+
+**Editor against the core** (`oracle/editor_vs_core.mjs --scale 2 tests/corpus-tuning/*.up
+tests/corpus-holdout/*.up`, same machine). Each top-level frame is drawn by the editor's Canvas 2D renderer
+and by `up_render_png` at scale 2 with the same images loaded, and compared pixel by pixel: 32 screens, on
+average 0.082% of pixels differ by more than 10% of the channel range (worst 0.198%, `07-profile`), mean
+absolute difference 0.059%. The differences are anti-aliasing at glyph and image edges.
+
+## 13. Core modules and how to add a prop
+
+- `ast.rs`: the Doc (AST v2), the parser (`parse`, `parse_nodes`), the canonical printer (`print_doc`,
+  `relines` re-numbers `line` after edits), and the JSON form (`doc_to_json`, `doc_from_json`, `node_to_json`).
+  Comments: whole-line comments are kept in `comments` of the next node, token, style, `when` line, block or
+  page; comments after the last line are `Doc.tail`; a comment at the end of a line is `trailing`.
+- `doc.rs`: ids (`locate`, `node`, `parent_id`, `frame_of`), paths (`path_of`, `resolve_path`), frame placement
+  (`frame_positions`, `device_size`), `replace_from`, and `Session` (undo, redo, merge, the id high-water mark).
+- `ops.rs`: `apply(doc, ops)`; `Session::apply` runs it on a copy and commits only on success.
+- `model.rs`: resolve. `resolve_frames(doc, frames, mode)` expands instances and substitutes tokens for the
+  mode, then `Ctx::apply` turns each prop into typed `El` fields. `El.id` is the AST id; layers that came from
+  a component have `El.inner = true` and the outer instance's id (layout derives `SNode.sub` from that).
+- `layout.rs`: taffy layout to a `Scene`; decoded images are cached by content hash (`load_image_cached`).
+- `rtree.rs`: `frame_scenes` (resolve and lay out the frames of a page), `render_tree`, `glyph_path`,
+  font keys (`inter@wght=600,opsz=20`).
+
+Adding a prop (render, kit, checks agents): add the field to `El` in `model.rs` with its default in `El::new`,
+then one arm in `Ctx::apply` (`"myprop" => e.myprop = parse_x(v)?`); an `Err(String)` becomes a `syntax`
+defect on that line. A key without an arm is reported as an unknown property, so there is no separate list of
+known keys. Then read the field where it is drawn (`render.rs`) and emit it in `rtree.rs` (`emit_scene`). New
+node kinds go in `kind_of`.
