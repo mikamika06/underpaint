@@ -1,0 +1,36 @@
+.up-tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.up-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  color: var(--ink-3);
+  font-weight: var(--w-strong);
+  white-space: nowrap;
+}
+
+.up-tab:hover {
+  color: var(--ink);
+}
+
+.up-tab.is-on {
+  color: var(--ink);
+  background: var(--fill-1);
+}
+
+.up-tabs-trailing {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}

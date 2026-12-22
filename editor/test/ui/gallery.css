@@ -1,0 +1,136 @@
+.g-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--canvas);
+  overflow: auto;
+}
+
+.g-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px 0 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.g-title {
+  font-size: var(--fs-title);
+  font-weight: var(--w-strong);
+}
+
+.g-sub {
+  color: var(--ink-3);
+}
+
+.g-head-right {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+
+.g-grid {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+}
+
+.g-panel {
+  width: 272px;
+  flex: none;
+  background: var(--bg);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+
+.g-layers {
+  width: 248px;
+  height: 640px;
+  display: flex;
+  flex-direction: column;
+}
+
+.g-layers .up-tree {
+  flex: 1;
+  padding-top: 6px;
+}
+
+.g-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: none;
+}
+
+.g-pop {
+  position: relative;
+  background: var(--bg-raised);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+}
+
+.g-menu {
+  width: 248px;
+  padding: 4px;
+}
+
+.g-static {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.g-sel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.g-sel-name {
+  color: var(--ink);
+  font-weight: var(--w-strong);
+}
+
+.g-sel-kind {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: var(--fs-caption);
+}
+
+.g-al {
+  display: flex;
+  gap: 8px;
+}
+
+.g-al-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+}
+
+.g-al-left .up-seg {
+  width: 100%;
+}
+
+.g-al-left .up-seg-item {
+  flex: 1;
+}
+
+.g-size-mode {
+  padding-right: 6px;
+  color: var(--ink-3);
+  font-size: var(--fs-caption);
+}

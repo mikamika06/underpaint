@@ -14,7 +14,8 @@ const opts = {
   format: 'esm',
   target: 'es2022',
   outdir: 'dist',
-  loader: { '.css': 'css' },
+  loader: { '.css': 'css', '.ttf': 'file', '.woff2': 'file' },
+  assetNames: 'assets/[name]-[hash]',
   jsx: 'automatic',
   jsxImportSource: 'preact',
 };

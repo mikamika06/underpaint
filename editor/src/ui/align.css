@@ -1,0 +1,96 @@
+.up-align {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 72px;
+  height: 72px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--fill-1);
+  flex: none;
+}
+
+.up-align-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.up-align-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+
+.up-align-bars {
+  position: absolute;
+  inset: 3px;
+  display: none;
+  gap: 2px;
+}
+
+.up-align.dir-row .up-align-bars {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.up-align.dir-col .up-align-bars {
+  flex-direction: column;
+  justify-content: center;
+}
+
+.up-align-bars i {
+  display: block;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.up-align.dir-row .up-align-bars i { width: 3px; }
+.up-align.dir-row .up-align-bars i:nth-child(1) { height: 9px; }
+.up-align.dir-row .up-align-bars i:nth-child(2) { height: 14px; }
+.up-align.dir-row .up-align-bars i:nth-child(3) { height: 6px; }
+.up-align.dir-row .a-start { align-items: flex-start; }
+.up-align.dir-row .a-center { align-items: center; }
+.up-align.dir-row .a-end { align-items: flex-end; }
+
+.up-align.dir-col .up-align-bars i { height: 3px; }
+.up-align.dir-col .up-align-bars i:nth-child(1) { width: 9px; }
+.up-align.dir-col .up-align-bars i:nth-child(2) { width: 14px; }
+.up-align.dir-col .up-align-bars i:nth-child(3) { width: 6px; }
+.up-align.dir-col .a-start { align-items: flex-start; }
+.up-align.dir-col .a-center { align-items: center; }
+.up-align.dir-col .a-end { align-items: flex-end; }
+
+.up-align-cell:hover .up-align-dot {
+  display: none;
+}
+
+.up-align-cell:hover .up-align-bars {
+  display: flex;
+  opacity: 0.45;
+}
+
+.up-align-cell:hover .up-align-bars i {
+  background: var(--ink-2);
+}
+
+.up-align-cell.is-on .up-align-dot {
+  display: none;
+}
+
+.up-align-cell.is-on .up-align-bars {
+  display: flex;
+  opacity: 1;
+}
+
+.up-align-cell.is-on .up-align-bars i {
+  background: var(--accent);
+}
+
+.up-align-cell.is-line .up-align-dot {
+  background: var(--accent);
+  opacity: 0.6;
+}
