@@ -23,7 +23,7 @@ serde_json = "1"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
 wry = { version = "0.58", optional = true, default-features = false, features = ["os-webview"] }
-tao = { version = "0.38", optional = true, default-features = false }
+tao = { version = "0.38", optional = true, default-features = false, features = ["rwh_06"] }
 
 [target.'cfg(all(target_os = "linux", underpaint_gtk))'.dependencies]
 wry = { version = "0.58", optional = true }
