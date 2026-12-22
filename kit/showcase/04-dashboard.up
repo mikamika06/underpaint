@@ -36,7 +36,7 @@ page "Dashboard"
           Search text="Search payments, customers" shortcut="⌘K" variant=outline root.w=320 root.h=36
           IconButton icon="bell" label="Notifications" variant=outline size=sm root.radius=8 root.w=36 root.h=36
           Button "New payment" size=sm icon="plus"
-        col content w=fill px=32 py=28 gap=24
+        col content w=fill px=32 pt=24 pb=20 gap=20
           row titlebar w=fill align=end justify=between
             col titles gap=4
               text greeting "Good morning, Lucía" style=title2 color=$ink
@@ -49,16 +49,16 @@ page "Dashboard"
           grid kpis w=fill cols=4 gap=16
             Card root.p=20 root.gap=16
               Stat label="Gross volume" value="$1.28M" delta="+18.2%"
-              chart volume kind=area data="42,48,45,53,51,58,62,59,66,71,69,78" w=fill h=48 color=$chart.1 fill=linear(180,#3E63DD33,#3E63DD00) smooth=true
+              chart volume kind=area data="42,48,45,53,51,58,62,59,66,71,69,78" w=fill h=40 color=$chart.1 fill=linear(180,#3E63DD33,#3E63DD00) smooth=true
             Card root.p=20 root.gap=16
               Stat label="Net revenue" value="$412,904" delta="+9.6%"
-              chart net kind=area data="30,31,35,33,36,38,37,41,40,43,45,47" w=fill h=48 color=$chart.2 fill=linear(180,#12A59433,#12A59400) smooth=true
+              chart net kind=area data="30,31,35,33,36,38,37,41,40,43,45,47" w=fill h=40 color=$chart.2 fill=linear(180,#12A59433,#12A59400) smooth=true
             Card root.p=20 root.gap=16
               Stat label="New customers" value="2,341" delta="+4.1%"
-              chart customers kind=bar data="12,15,11,18,16,20,22,19,24,21,26,28" w=fill h=48 color=$chart.1 radius=2 barwidth=0.55 highlight=11
+              chart customers kind=bar data="12,15,11,18,16,20,22,19,24,21,26,28" w=fill h=40 color=$chart.1 radius=2 barwidth=0.55 highlight=11
             Card root.p=20 root.gap=16
               Stat label="Churn rate" value="1.9%" delta="+0.3%" trend=down
-              chart churn kind=spark data="1.4,1.5,1.5,1.6,1.5,1.7,1.6,1.8,1.7,1.8,1.9,1.9" w=fill h=48 color=$danger
+              chart churn kind=spark data="1.4,1.5,1.5,1.6,1.5,1.7,1.6,1.8,1.7,1.8,1.9,1.9" w=fill h=40 color=$danger
           row middle w=fill gap=16 align=stretch
             Card root.grow=1 root.p=24 root.gap=20
               row chartHead w=fill align=start justify=between
@@ -74,9 +74,9 @@ page "Dashboard"
                   row l2 gap=8 align=center
                     rect l2Dot w=8 h=8 radius=full fill=$line2
                     text l2Text "Last month" style=caption color=$muted
-              stack plot w=fill h=188
-                chart last kind=line data="18,22,21,26,25,29,31,28,33,35,34,38,36,40,42" w=fill h=188 color=$line2 sw=1.5 smooth=true min=0 max=60
-                chart this kind=area data="20,24,27,26,31,34,33,39,41,40,46,49,48,53,57" w=fill h=188 color=$chart.1 fill=linear(180,#3E63DD29,#3E63DD00) smooth=true grid=4 gridcolor=$line min=0 max=60
+              stack plot w=fill grow=1
+                chart last kind=line data="18,22,21,26,25,29,31,28,33,35,34,38,36,40,42" w=fill h=fill color=$line2 sw=1.5 smooth=true min=0 max=60
+                chart this kind=area data="20,24,27,26,31,34,33,39,41,40,46,49,48,53,57" w=fill h=fill color=$chart.1 fill=linear(180,#3E63DD29,#3E63DD00) smooth=true grid=4 gridcolor=$line min=0 max=60
               row axis w=fill justify=between
                 text a1 "Dec 1" style=caption color=$subtle
                 text a2 "Dec 5" style=caption color=$subtle

@@ -1,0 +1,55 @@
+use "underpaint:kit"
+
+page "Profile"
+  screen Profile w=393 h=852 fill=$bg clip=true
+    col page w=fill h=fill
+      col upper w=fill gap=-44 overlap=ok
+        stack cover w=fill h=176
+          image banner "art:noise/8" w=393 h=176 colors="#0E1020,#24307A,#5B3FA8,#B8744E" alt=""
+          rect bannerShade w=393 h=176 fill=linear(180,#0E102099,#0E102000 60%)
+          col chrome w=393 h=176 pos=abs x=0 y=0
+            StatusBar tone=light
+            row tools w=fill px=12 align=center justify=between
+              IconButton icon="chevron-left" label="Back" variant=glass size=sm
+              IconButton icon="ellipsis" label="More" variant=glass size=sm
+        col head w=fill px=20 gap=16
+          row avatarRow w=fill align=end justify=between
+            col avatarWrap
+              Avatar src="lib:portrait-07" size=xl ring=true root.stroke=4,$bg
+            row headActions gap=8 pb=4
+              IconButton icon="mail" label="Message" variant=outline
+              Button "Follow" size=sm icon="plus" root.h=44 root.px=20
+          col who w=fill gap=4
+            row nameRow gap=6 align=center
+              text name "Amara Okafor" style=title2 color=$ink
+              icon verified "ph:seal-check-fill" size=20 color=#3E63DD
+            text handle "@amara.makes · Ceramicist in Lisbon" style=footnote color=$muted
+          text bio "Wheel-thrown stoneware for slow kitchens. Studio visits on Saturdays, glaze tests every day." style=body color=$ink w=fill
+          row stats w=fill gap=24
+            row s1 gap=4 align=baseline
+              text s1v "248" style=bodyStrong color=$ink tabular=true
+              text s1l "posts" style=footnote color=$muted
+            row s2 gap=4 align=baseline
+              text s2v "18.4K" style=bodyStrong color=$ink tabular=true
+              text s2l "followers" style=footnote color=$muted
+            row s3 gap=4 align=baseline
+              text s3v "312" style=bodyStrong color=$ink tabular=true
+              text s3l "following" style=footnote color=$muted
+          row friends gap=12 align=center
+            AvatarGroup
+              Avatar src="lib:portrait-01" size=xs ring=true
+              Avatar src="lib:portrait-06" size=xs ring=true
+              Avatar src="lib:portrait-11" size=xs ring=true
+            text friendsText "Followed by Inês, Tomás and 12 others" style=footnote color=$muted
+      col tabsWrap w=fill px=20 pt=16
+        Tabs
+          Tab label="Work" active=true
+          Tab label="Shop" count=12
+          Tab label="Saved"
+      grid gallery w=fill cols=3 gap=2 pt=2
+        image g1 "lib:product-04" w=fill aspect=1 fit=cover alt="Ceramic pour-over dripper"
+        image g2 "lib:texture-01" w=fill aspect=1 fit=cover alt="Off-white paper"
+        image g3 "lib:place-03" w=fill aspect=1 fit=cover alt="Coffee shop counter"
+        image g4 "lib:product-03" w=fill aspect=1 fit=cover alt="Amber dropper bottle on travertine"
+        image g5 "lib:place-01" w=fill aspect=1 fit=cover alt="Bright living room"
+        image g6 "lib:texture-04" w=fill aspect=1 fit=cover alt="Linen fabric"

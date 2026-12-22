@@ -6,7 +6,7 @@ page "Stay"
       col upper w=fill gap=-24 overlap=ok
         stack hero w=393 h=300 clip=true
           image photo "lib:place-02" w=393 h=300 fit=cover alt="Whitewashed houses above a turquoise bay"
-          rect topfade w=393 h=150 pos=abs x=0 y=0 fill=linear(180,#00000099,#00000000)
+          rect topfade w=393 h=150 pos=abs x=0 y=0 fill=linear(180,#000000A6,#00000000)
           col chrome w=393 h=300 pos=abs x=0 y=0
             StatusBar tone=light
             row tools w=fill px=16 pt=4 align=center justify=between

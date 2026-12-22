@@ -1,0 +1,64 @@
+use "underpaint:kit"
+
+page "Landing"
+  screen Landing w=1440 h=1024 mode=dark fill=#08080A clip=true target=32
+    image field "art:grid/13" w=1440 h=760 pos=abs x=0 y=0 colors="#08080A,#2F3AA8,#7C3AED" alt=""
+    rect veil w=1440 h=360 pos=abs x=0 y=420 fill=linear(180,#08080A00,#08080A)
+    col page w=fill h=fill align=center
+      row nav w=fill h=72 px=40 gap=32 align=center
+        row brand gap=10 align=center
+          row mark w=28 h=28 radius=8 fill=#FFFFFF align=center justify=center
+            icon markGlyph "ph:triangle-fill" size=14 color=#08080A
+          text brandName "Meridian" style=headline color=#FFFFFF
+        row links gap=28 align=center
+          text l1 "Product" style=label color=#A1A1AA
+          text l2 "Customers" style=label color=#A1A1AA
+          text l3 "Pricing" style=label color=#A1A1AA
+          text l4 "Changelog" style=label color=#A1A1AA
+          text l5 "Docs" style=label color=#A1A1AA
+        spacer
+        Button "Log in" variant=ghost size=sm label.color=#E4E4E7
+        Button "Start building" size=sm root.fill=#FFFFFF label.color=#08080A
+      col hero w=fill pt=96 gap=24 align=center
+        row announce h=32 pl=4 pr=12 gap=10 radius=full fill=#FFFFFF0F stroke=1,#FFFFFF1F align=center role=link
+          row tag h=24 px=8 radius=full fill=#4F5BEB align=center
+            text tagText "New" style=caption weight=600 color=#FFFFFF
+          text announceText "Agents can now review pull requests" style=footnote color=#D4D4D8
+          icon announceArrow "arrow-right" size=14 color=#A1A1AA
+        text headline "Ship the product,\nnot the plumbing" size=72 lh=76 weight=650 tracking=-2.4 color=#FAFAFA align=center
+        text sub "Meridian runs your builds, previews and rollouts on one fast edge network,\nso every commit reaches users in seconds." size=19 lh=30 color=#A1A1AA align=center
+        row ctas gap=12 pt=8
+          Button "Start deploying" size=lg trail="arrow-right" root.fill=#FFFFFF label.color=#08080A tail.color=#08080A
+          Button "Talk to sales" variant=outline size=lg root.fill=#FFFFFF0A root.stroke=1,#FFFFFF26 label.color=#FAFAFA
+      col shot w=1120 pt=72
+        col frame w=fill p=8 radius=20 fill=#FFFFFF0A stroke=1,#FFFFFF1A shadow=0,40,120,#5B6CFF33
+          col app w=fill h=340 radius=14 fill=#0E0E12 stroke=1,#FFFFFF14 clip=true
+            row appbar w=fill h=48 px=20 gap=8 align=center stroke=1,#FFFFFF14 sides=bottom
+              rect d1 w=10 h=10 radius=full fill=#3F3F46
+              rect d2 w=10 h=10 radius=full fill=#3F3F46
+              rect d3 w=10 h=10 radius=full fill=#3F3F46
+              spacer
+              text appUrl "meridian.dev/acme/storefront" style=caption color=#8E8E99
+              spacer
+            row appbody w=fill grow=1 p=24 gap=20
+              col deploys grow=1 gap=12
+                text deploysTitle "Deployments" style=label weight=600 color=#FAFAFA
+                row dep1 w=fill h=52 px=16 gap=12 radius=10 fill=#FFFFFF08 stroke=1,#FFFFFF10 align=center
+                  icon dep1Icon "ph:circle-fill" size=8 color=#34D399
+                  text dep1Name "storefront-git-main" style=footnote weight=500 color=#E4E4E7 w=fill
+                  text dep1Meta "Ready · 41s" style=caption color=#8E8E99 tabular=true
+                row dep2 w=fill h=52 px=16 gap=12 radius=10 fill=#FFFFFF08 stroke=1,#FFFFFF10 align=center
+                  icon dep2Icon "ph:circle-fill" size=8 color=#FBBF24
+                  text dep2Name "checkout-v2-preview" style=footnote weight=500 color=#E4E4E7 w=fill
+                  text dep2Meta "Building · 12s" style=caption color=#8E8E99 tabular=true
+                row dep3 w=fill h=52 px=16 gap=12 radius=10 fill=#FFFFFF08 stroke=1,#FFFFFF10 align=center
+                  icon dep3Icon "ph:circle-fill" size=8 color=#34D399
+                  text dep3Name "docs-search-rewrite" style=footnote weight=500 color=#E4E4E7 w=fill
+                  text dep3Meta "Ready · 2m" style=caption color=#8E8E99 tabular=true
+              col perf w=380 h=fill gap=12
+                text perfTitle "Edge latency, p95" style=label weight=600 color=#FAFAFA
+                col perfCard w=fill h=fill p=16 gap=8 radius=10 fill=#FFFFFF08 stroke=1,#FFFFFF10
+                  row perfHead gap=8 align=baseline
+                    text perfValue "38 ms" style=title2 color=#FAFAFA tabular=true
+                    text perfDelta "−21% this week" style=caption color=#34D399
+                  chart perfChart kind=area data="62,58,61,55,52,54,49,47,45,46,42,40,41,38" w=fill h=144 color=#7C8BFF fill=linear(180,#5B6CFF40,#5B6CFF00) smooth=true
