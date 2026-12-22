@@ -46,6 +46,21 @@ export async function openServedFile(path: string): Promise<boolean> {
   return true;
 }
 
+let adopting: Promise<void> | null = null;
+
+function adoptFirst(): Promise<void> {
+  if (store.active.peek()) return Promise.resolve();
+  adopting ??= (async () => {
+    const files = store.files.peek();
+    const want = new URL(location.href).searchParams.get('file');
+    const path = (want && files.includes(want) ? want : null) ?? files.find((f) => f.endsWith('.up'));
+    if (path && (await openServedFile(path))) requestAnimationFrame(() => store.fitAll(false));
+  })().finally(() => {
+    adopting = null;
+  });
+  return adopting;
+}
+
 export function startLive(files: string[]): void {
   store.files.value = files;
   patchLive({ mode: 'served' });
@@ -88,15 +103,19 @@ function connect(): void {
 
 async function handle(m: ChangeEvent): Promise<void> {
   if (m.type && m.type !== 'changed') {
-    if (m.type === 'files') {
+    if (m.type === 'files' || m.type === 'hello') {
       const f = await detectServed();
-      if (f) store.files.value = f;
+      if (f) {
+        store.files.value = f;
+        await adoptFirst();
+      }
     }
     return;
   }
-  const d = store.active.peek();
   if (!m.path) return;
   if (!store.files.peek().includes(m.path)) store.files.value = [...store.files.peek(), m.path];
+  if (!store.active.peek()) await adoptFirst();
+  const d = store.active.peek();
   if (!d || d.path !== m.path) return;
   let text = m.text;
   if (text == null) {

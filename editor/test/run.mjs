@@ -7,6 +7,7 @@ let failed = 0;
 for (const [name, args] of [
   ['interaction', [join(here, 'interact.mjs'), join(out, 'interact')]],
   ['live sync', [join(here, 'live.mjs'), join(out, 'live')]],
+  ['file written after load', [join(here, 'serve-late.mjs'), join(out, 'serve-late')]],
   ['static build', [join(here, 'static.mjs'), join(out, 'static')]],
 ]) {
   console.log(`== ${name}`);
