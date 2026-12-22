@@ -637,7 +637,7 @@ fn tool_export(ctx: &Ctx, args: &Value) -> Out {
     };
     let target = arg_str(args, "target").unwrap_or("html").to_ascii_lowercase();
     let dir = PathBuf::from(arg_str(args, "out").unwrap_or("export"));
-    match crate::export::export(eng, &list, &target, &dir) {
+    match crate::export::export(eng, &loaded, &list, &target, &dir) {
         Ok(files) => Out::text(format!("Exported {} screen{} as {}:\n{}", list.len(), if list.len() == 1 { "" } else { "s" }, target, files.iter().map(|f| format!("  {}", f.display())).collect::<Vec<_>>().join("\n"))),
         Err(e) => Out::fail(e),
     }

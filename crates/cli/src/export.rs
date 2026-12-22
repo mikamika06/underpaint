@@ -1,39 +1,29 @@
 use std::path::{Path, PathBuf};
-use underpaint_core::{Engine, Scene};
+use underpaint_core::export::{self as core_export, Input, Options, Target};
+use underpaint_core::{Engine, Loaded, Scene};
 
-pub const TARGETS: &[&str] = &["html"];
+pub const TARGETS: &[&str] = &["html", "react", "css", "tailwind"];
 
-pub fn slug(name: &str) -> String {
-    let s: String = name.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
-    let s = s.trim_matches('-').to_string();
-    if s.is_empty() {
-        "screen".into()
-    } else {
-        s
-    }
+pub fn export(eng: &Engine, loaded: &Loaded, list: &[&Scene], target: &str, dir: &Path) -> Result<Vec<PathBuf>, String> {
+    export_with(eng, loaded, list, target, dir, &Options::default())
 }
 
-fn put(dir: &Path, name: &str, data: &[u8], out: &mut Vec<PathBuf>) -> Result<(), String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
-    let p = dir.join(name);
-    crate::doc::write_atomic(&p, data).map_err(|e| format!("{}: {}", p.display(), e))?;
-    out.push(p);
-    Ok(())
-}
-
-pub fn export(_eng: &Engine, list: &[&Scene], target: &str, dir: &Path) -> Result<Vec<PathBuf>, String> {
+pub fn export_with(eng: &Engine, loaded: &Loaded, list: &[&Scene], target: &str, dir: &Path, opts: &Options) -> Result<Vec<PathBuf>, String> {
+    let t = match Target::parse(target) {
+        Some(t) => t,
+        None if target.eq_ignore_ascii_case("swiftui") => return Err(format!("export to swiftui is not in this build yet; targets: {}", TARGETS.join(", "))),
+        None => return Err(format!("unknown export target `{}`; targets: {}", target, TARGETS.join(", "))),
+    };
+    let input = Input { engine: eng, loaded, scenes: list.to_vec() };
+    let files = core_export::export(&input, t, opts)?;
     let mut out = Vec::new();
-    match target {
-        "html" | "css" => {
-            for s in list {
-                let d = dir.join(slug(&s.name));
-                let html = underpaint_core::html::export(s, "InterVariable.ttf", true);
-                put(&d, "index.html", html.as_bytes(), &mut out)?;
-                put(&d, "InterVariable.ttf", underpaint_core::text::FONT_DATA, &mut out)?;
-            }
-            Ok(out)
+    for f in &files {
+        let p = dir.join(&f.path);
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {}", parent.display(), e))?;
         }
-        "react" | "tailwind" | "swiftui" => Err(format!("export to {} is not in this build yet; targets: {}", target, TARGETS.join(", "))),
-        other => Err(format!("unknown export target `{}`; targets: html, react, swiftui", other)),
+        crate::doc::write_atomic(&p, f.as_bytes()).map_err(|e| format!("{}: {}", p.display(), e))?;
+        out.push(p);
     }
+    Ok(out)
 }

@@ -1,0 +1,19 @@
+screen Images w=390 h=hug fill=#FFFFFF
+  col page w=fill pad=16 gap=14
+    image hero "img/cover.jpg" w=fill h=160 radius=16 fit=cover alt="Abstract cover"
+    row fits w=fill gap=10
+      image "img/product.jpg" w=fill h=110 radius=12 fit=cover fill=#F4F4F5 alt="Product, cover"
+      image "img/cover.jpg" w=fill h=110 radius=12 fit=contain fill=#F4F4F5 alt="Cover, contain"
+      image "img/cover.jpg" w=fill h=110 radius=12 fit=fill fill=#F4F4F5 alt="Cover, stretched"
+    image natural "img/thumb1.jpg" alt="Thumbnail at its natural size"
+    image aspect "img/onboard.jpg" w=200 radius=20 alt="Square image with hug height"
+    row people w=fill gap=12 align=center
+      image "img/avatar1.jpg" w=48 h=48 radius=full alt="Ava"
+      image "img/avatar2.jpg" w=48 h=48 radius=full alt="Ben"
+      image "img/avatar3.jpg" w=48 h=48 radius=full stroke=2,#6366F1 alt="Cleo"
+      text "Ava, Ben and Cleo" size=14 weight=500 color=#3F3F46
+    stack overlay w=fill h=140 radius=16 clip=true
+      image "img/onboard.jpg" w=fill h=fill fit=cover alt="Background"
+      rect w=fill h=fill fill=linear(180,#00000000,#000000AA)
+      col w=fill h=fill pad=16 justify=end
+        text "Caption over a photo" size=16 weight=600 color=#FFFFFF
