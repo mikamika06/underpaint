@@ -34,6 +34,11 @@ fn source_bytes(input: &Input, s: &Scene, i: usize, src: &str) -> Option<Vec<u8>
     if let Some(rest) = src.strip_prefix("data:") {
         return rest.find(',').and_then(|k| crate::image::b64_decode(&rest[k + 1..]).ok());
     }
+    if src.starts_with("lib:") {
+        if let Some(b) = crate::library::bytes(src) {
+            return Some(b.to_vec());
+        }
+    }
     if let Some(base) = &input.loaded.base {
         if let Ok(b) = std::fs::read(base.join(src)) {
             return Some(b);

@@ -126,6 +126,24 @@ fn deco_css(u: bool, s: bool) -> &'static str {
     }
 }
 
+pub fn span_parts(e: &crate::model::El) -> Option<Vec<(String, String)>> {
+    if e.spans.is_empty() {
+        return Some(Vec::new());
+    }
+    if (e.valign != crate::text::VAlign::Top && e.max_lines.is_none()) || e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some()) {
+        return None;
+    }
+    Some(
+        e.spans
+            .iter()
+            .map(|sp| {
+                let css = span_style(sp, None);
+                (sp.text.clone(), if css.is_empty() { String::new() } else { css_style_object(&css) })
+            })
+            .collect(),
+    )
+}
+
 pub fn rich_text(e: &crate::model::El) -> String {
     let own = e.text.as_deref().unwrap_or("");
     let wrap = e.valign != crate::text::VAlign::Top && e.max_lines.is_none();
@@ -162,7 +180,7 @@ pub struct Icons {
 
 impl Icons {
     pub fn component(&mut self, name: &str) -> Option<String> {
-        let icon = crate::icons::lookup(name)?;
+        let icon = crate::icons::resolve(name)?;
         let comp = format!("Icon{}", pascal(&icon.name));
         self.used.insert(comp.clone(), icon.svg.clone());
         Some(comp)
@@ -271,7 +289,7 @@ impl<'a> Writer<'a> {
         let attrs = self.attrs(i);
         match tag {
             Tag::Img => {
-                let src = self.assets.path_for(self.s, i).map(|p| format!("/{}", p)).unwrap_or_default();
+                let src = self.assets.path_for(self.s, i).unwrap_or_default();
                 let _ = writeln!(out, "{}<img{} src=\"{}\" alt={} />", pad, attrs, esc(&src), js_attr(e.alt.as_deref().unwrap_or("")));
             }
             Tag::Input => {
@@ -378,6 +396,7 @@ import react from \"@vitejs/plugin-react\";
 import tailwindcss from \"@tailwindcss/vite\";
 
 export default defineConfig({
+  base: \"./\",
   plugins: [react(), tailwindcss()],
 });
 ";

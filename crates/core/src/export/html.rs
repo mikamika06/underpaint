@@ -433,7 +433,7 @@ pub fn base_css(theme: &Theme, faces: &str) -> String {
 
 fn icon_svg(s: &Scene, i: usize) -> String {
     let e = &s.nodes[i].el;
-    match crate::icons::lookup(e.icon.as_deref().unwrap_or("")) {
+    match crate::icons::resolve(e.icon.as_deref().unwrap_or("")) {
         Some(icon) => icon.svg.to_string(),
         None => String::new(),
     }

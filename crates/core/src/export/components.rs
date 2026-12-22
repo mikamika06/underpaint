@@ -54,6 +54,9 @@ pub struct Snap {
     pub role: Option<String>,
     pub stroke: f32,
     pub scene: usize,
+    pub spans: Vec<(String, String)>,
+    pub plain: bool,
+    pub shape: Option<(String, String)>,
 }
 
 fn is_box(d: &Decl) -> bool {
@@ -76,6 +79,7 @@ fn is_box(d: &Decl) -> bool {
             | Decl::MaxH(_)
             | Decl::Aspect(_)
             | Decl::CenterX
+            | Decl::Css("left" | "top" | "right" | "bottom" | "width" | "height" | "grid-column" | "grid-row", _)
     )
 }
 
@@ -114,6 +118,14 @@ pub fn snapshot(s: &Scene, cx: &style::Ctx, decls: &[Vec<Decl>], root: usize, th
             role: e.role.clone(),
             stroke: e.icon_stroke,
             scene: j,
+            spans: if e.kind == Kind::Text { super::react::span_parts(e).unwrap_or_default().into_iter().filter(|(t, _)| !t.is_empty()).collect() } else { Vec::new() },
+            plain: e.kind != Kind::Text || super::react::span_parts(e).is_some(),
+            shape: if cx.tags[j] == Tag::Shape {
+                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("c{}-{}x{}", idx, super::html::num(n.rect.w).replace('.', "_"), super::html::num(n.rect.h).replace('.', "_")), true);
+                Some((format!("0 0 {} {}", super::html::num(n.rect.w), super::html::num(n.rect.h)), svg.inner("")))
+            } else {
+                None
+            },
         });
     }
     out
@@ -326,6 +338,7 @@ pub struct LayerModel {
     pub src: Option<Vec<Seg>>,
     pub alt: Option<Vec<Seg>>,
     pub label: Option<Vec<Seg>>,
+    pub spans: Vec<(Vec<Seg>, String)>,
 }
 
 #[derive(Clone, Debug)]
@@ -441,6 +454,9 @@ pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme:
     if with_slot && probe_slot(&mut sent)? != slot? {
         return None;
     }
+    if base.snaps.iter().any(|s| !s.plain) {
+        return None;
+    }
     if sent.snaps.len() != base.snaps.len() {
         return None;
     }
@@ -467,6 +483,7 @@ pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme:
                 src: if has_param(&src) { src } else { None },
                 alt: if has_param(&alt) { alt } else { None },
                 label: if has_param(&label) { label } else { None },
+                spans: m.spans.iter().map(|(t, st)| (segments(t), st.clone())).collect(),
             }
         })
         .collect();
@@ -486,7 +503,7 @@ pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme:
                 return None;
             }
             for (a, b) in pr.snaps.iter().zip(&base.snaps) {
-                if a.text != b.text || (a.icon != b.icon && p.kind != PKind::Icon) || a.src != b.src || a.alt != b.alt || a.label != b.label {
+                if a.text != b.text || (a.icon != b.icon && p.kind != PKind::Icon) || a.src != b.src || a.alt != b.alt || a.label != b.label || a.spans != b.spans || a.shape != b.shape {
                     return None;
                 }
             }
@@ -693,6 +710,10 @@ impl Model {
             if l.snap.kind == Kind::Icon && (l.snap.stroke - a.stroke).abs() > 1e-6 {
                 return None;
             }
+            let spans: Vec<(String, String)> = l.spans.iter().map(|(t, st)| (subst(t, args), st.clone())).filter(|(t, _)| !t.is_empty()).collect();
+            if spans != a.spans || l.snap.shape != a.shape || !a.plain {
+                return None;
+            }
         }
         box_class_name(&self.default_box, &actual[0].boxed)
     }
@@ -712,6 +733,7 @@ impl Model {
                 l.icon_param == Some(pi)
                     || l.by_param.iter().any(|(i, _)| *i == pi)
                     || [&l.text, &l.src, &l.alt, &l.label].iter().any(|s| s.as_ref().map(|v| v.contains(&Seg::Param(pi))).unwrap_or(false))
+                    || l.spans.iter().any(|(v, _)| v.contains(&Seg::Param(pi)))
             }),
             PKind::Enum | PKind::Bool => self.layers.iter().any(|l| l.by_param.iter().any(|(i, _)| *i == pi)),
         }
@@ -997,10 +1019,19 @@ fn write_layer(m: &Model, li: usize, depth: usize, out: &mut String, icons: &mut
     if !ce.is_empty() {
         let _ = write!(attrs, " className={}", ce);
     }
-    let text = match &l.text {
+    let mut text = match &l.text {
         Some(segs) => jsx_segs(segs, &m.params),
-        None => super::react::jsx_text(s.text.as_deref().unwrap_or("")),
+        None if l.spans.is_empty() => super::react::jsx_text(s.text.as_deref().unwrap_or("")),
+        None => super::react::jsx_text_inline(s.text.as_deref().unwrap_or("")),
     };
+    for (segs, st) in &l.spans {
+        let inner = jsx_segs(segs, &m.params);
+        if st.is_empty() {
+            text.push_str(&inner);
+        } else {
+            let _ = write!(text, "<span style={}>{}</span>", st, inner);
+        }
+    }
     match s.tag {
         Tag::Img => {
             let src = match &l.src {
@@ -1040,7 +1071,7 @@ fn write_layer(m: &Model, li: usize, depth: usize, out: &mut String, icons: &mut
             if s.label.is_some() {
                 extra.push_str(" role=\"img\" aria-hidden={false}");
             }
-            let nullable = l.icon_param.map(|pi| m.params[pi].values.iter().any(|v| crate::icons::lookup(v).is_none())).unwrap_or(false);
+            let nullable = l.icon_param.map(|pi| m.params[pi].values.iter().any(|v| crate::icons::resolve(v).is_none())).unwrap_or(false);
             match comp {
                 Some(c) if nullable => {
                     let _ = writeln!(out, "{}{{{} && <{}{}{} />}}", pad, c, c, attrs, extra);
@@ -1056,6 +1087,14 @@ fn write_layer(m: &Model, li: usize, depth: usize, out: &mut String, icons: &mut
         Tag::P | Tag::Span | Tag::H(_) => {
             let name = s.tag.name();
             let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, name, attrs, text, name);
+        }
+        Tag::Shape => {
+            let (view, inner) = s.shape.clone().unwrap_or_default();
+            let _ = writeln!(out, "{}<svg{} viewBox=\"{}\" overflow=\"visible\" aria-hidden=\"true\">", pad, attrs, view);
+            for line in inner.lines() {
+                let _ = writeln!(out, "{}  {}", pad, line);
+            }
+            let _ = writeln!(out, "{}</svg>", pad);
         }
         _ => {
             let name = s.tag.name();
@@ -1176,6 +1215,7 @@ pub fn library(input: &Input, theme: &Theme, assets: &Assets) -> Library {
         let with_slot = list.iter().any(|(_, _, _, k)| *k > 0);
         let Some(model) = build_model(input, def, &uses, theme, with_slot) else { continue };
         let mut any = false;
+        let mut model = model;
         for (si, i, args, kids) in &list {
             let s = input.scenes[*si];
             let (cx, decls) = &prepared[*si];
@@ -1193,12 +1233,19 @@ pub fn library(input: &Input, theme: &Theme, assets: &Assets) -> Library {
                 None => {}
             }
             if let Some(cls) = model.validate(args, &actual) {
-                let src_of = |v: &str| assets.images.iter().find(|im| im.src == v).map(|im| format!("/{}", im.path));
+                let src_of = |v: &str| assets.images.iter().find(|im| im.src == v).map(|im| im.path.clone());
                 lib.calls.insert((*si, *i), Call { open: call(&model, args, &cls, &src_of), name: model.name.clone(), children });
                 any = true;
             }
         }
         if any {
+            for l in &mut model.layers {
+                if l.src.is_none() {
+                    if let Some(im) = l.snap.src.as_deref().and_then(|v| assets.images.iter().find(|im| im.src == v)) {
+                        l.snap.src = Some(im.path.clone());
+                    }
+                }
+            }
             lib.models.push(model);
         }
     }

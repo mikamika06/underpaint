@@ -39,11 +39,13 @@ const run = (cmd, argv, cwd) => execFileSync(cmd, argv, { cwd, stdio: ['ignore',
 
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
 let serveRoot = work;
+const PREFIX = '/nested/site/';
 const server = createServer((req, res) => {
-  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-  let p = join(serveRoot, url);
+  const raw = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const url = raw.startsWith(PREFIX) ? raw.slice(PREFIX.length - 1) : null;
+  let p = url === null ? '' : join(serveRoot, url);
   if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
-  if (!p.startsWith(serveRoot) || !existsSync(p)) {
+  if (url === null || !p.startsWith(serveRoot) || !existsSync(p)) {
     res.writeHead(404);
     res.end();
     return;
@@ -188,7 +190,8 @@ try {
       const urls = {};
       if (targets.includes('html')) {
         run(bin, ['export', file, '--screen', L.screen, '--to', 'html', '-o', join(dir, 'html')]);
-        urls.html = join(dir, 'html');
+        const h = join(dir, 'html');
+        urls.html = existsSync(join(h, 'index.html')) ? h : join(h, readdirSync(h).find((d) => existsSync(join(h, d, 'index.html'))) ?? '');
       }
       if (targets.includes('react')) {
         const proj = join(dir, 'react');
@@ -212,7 +215,7 @@ try {
         for (const [target, siteRoot] of Object.entries(urls)) {
           const shot = join(outDir, `${id}@${scale}x-${target}.png`);
           serveRoot = siteRoot;
-          const errors = await shoot(`http://127.0.0.1:${port}/`, L.w, L.h, scale, shot);
+          const errors = await shoot(`http://127.0.0.1:${port}${PREFIX}`, L.w, L.h, scale, shot);
           const r = compare(core, shot, join(outDir, `${id}@${scale}x-${target}-diff.png`), join(outDir, `${id}@${scale}x-${target}-sbs.png`));
           rows.push({ case: id, screen: L.screen, target, scale, ...r, errors: errors.length ? errors.slice(0, 3) : undefined });
           console.log(`${id.padEnd(28)} ${target.padEnd(6)} @${scale}x  >10%: ${r.differ.toFixed(2).padStart(6)} %  mean: ${r.mean.toFixed(3).padStart(6)} %  max ${String(r.max).padStart(3)}  ${r.size}${errors.length ? '  ERRORS ' + errors[0] : ''}`);
