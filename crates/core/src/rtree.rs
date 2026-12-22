@@ -293,6 +293,8 @@ fn dir_str(d: Dir) -> &'static str {
         Dir::Row => "row",
         Dir::Col => "col",
         Dir::Stack => "stack",
+        Dir::Grid => "grid",
+        Dir::None => "none",
     }
 }
 

@@ -133,9 +133,8 @@ values resolved:
   id); `end` is the index just past the node's last descendant, so `nodes[i+1..end]` is its subtree. `bbox` is
   `[x, y, w, h]` in page coordinates. Every colour, `bg` included, is `#RRGGBBAA`. `diags` are the syntax
   problems found while resolving the page (unknown props, tokens, icons, components).
-- `layout.dir` is `row`, `col`, `stack` or `none`; a `free` frame (or `layout=none`) reports `none`, so the
-  editor knows its children are placed by `x`, `y`. Until the core does this the editor reads the node kind
-  and props with `node()` (`Store.flow`, `Store.placedFree`).
+- `layout.dir` is `row`, `col`, `stack`, `grid` or `none`; a `free` frame (or `layout=none`) reports `none`, so
+  the editor knows its children are placed by `x`, `y` (and pinned by `ch`, `cv`).
 - Top-level frames are placed at their `x`, `y` (or auto-placed, `docs/FORMAT.md` section 1) and always have
   `clip: true`. `radius` is already clamped to half the shorter side. Opacity is the node's own; the canvas
   composes it as a group (the PNG renderer draws a node with opacity below 1 into a layer).
@@ -611,6 +610,13 @@ screen differed on 0.28%; before art was drawn at the node's size, the kit scree
   the expanded node tree for one frame (for tools that want the resolved source). `El.id` is the AST id; layers that came from
   a component have `El.inner = true` and the outer instance's id (layout derives `SNode.sub` from that).
 - `layout.rs`: taffy layout to a `Scene`; decoded images are cached by content hash (`load_image_cached`).
+  Stacks and grids are CSS grids, rows and cols flexboxes, and every child of a free frame is absolute. After
+  the first pass, free frames without a size take their children's extent, then constraints run: each child
+  with `ch`/`cv` other than left/top gets its inset and size from its written `x`, `w` (or `y`, `h`), the
+  parent's written size (`El::design_w`, `design_h`, or the children's extent) and the parent's laid-out size,
+  and the tree is laid out again until nothing moves (at most six passes; one when no frame changed size).
+  `layout_at_width(screen, ctx, w)` lays a screen out at another width with its written width kept as the
+  reference, which is what the responsive check and constraints need.
 - `rtree.rs`: `frame_scenes` (resolve and lay out the frames of a page), `render_tree`, `glyph_path`,
   font keys (`inter@wght=600,opsz=20`).
 - `hints.rs`: did-you-mean. `unknown_prop` (CSS habits such as `border-radius`, `box-shadow`, `margin`,

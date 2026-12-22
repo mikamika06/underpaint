@@ -267,13 +267,15 @@ fn to_justify(j: Justify) -> AlignContent {
 fn style_for(n: &SNode, parent_dir: Option<Dir>, is_root: bool) -> Style {
     let e = &n.el;
     let mut s = Style::default();
-    s.display = if e.dir == Dir::Stack && matches!(e.kind, Kind::Frame | Kind::Screen) { Display::Grid } else { Display::Flex };
+    s.display = if matches!(e.dir, Dir::Stack | Dir::Grid) && matches!(e.kind, Kind::Frame | Kind::Screen) { Display::Grid } else { Display::Flex };
     s.position = if e.abs && !is_root { Position::Absolute } else { Position::Relative };
     s.flex_direction = if e.dir == Dir::Row { FlexDirection::Row } else { FlexDirection::Column };
     s.flex_wrap = if e.wrap { FlexWrap::Wrap } else { FlexWrap::NoWrap };
     let main_gap = e.gap;
     let cross_gap = e.row_gap.unwrap_or(e.gap);
-    s.gap = if e.dir == Dir::Row {
+    s.gap = if e.dir == Dir::Grid {
+        Size { width: LengthPercentage::length(e.col_gap.unwrap_or(e.gap)), height: LengthPercentage::length(e.row_gap.unwrap_or(e.gap)) }
+    } else if e.dir == Dir::Row {
         Size { width: LengthPercentage::length(main_gap), height: LengthPercentage::length(cross_gap) }
     } else {
         Size { width: LengthPercentage::length(cross_gap), height: LengthPercentage::length(main_gap) }
@@ -284,7 +286,26 @@ fn style_for(n: &SNode, parent_dir: Option<Dir>, is_root: bool) -> Style {
         top: LengthPercentage::length(e.pad[0]),
         bottom: LengthPercentage::length(e.pad[2]),
     };
-    if e.dir == Dir::Stack {
+    if e.dir == Dir::Grid {
+        let track = |t: &Track| -> GridTemplateComponent<String> {
+            match *t {
+                Track::Px(v) => GridTemplateComponent::Single(length(v)),
+                Track::Fr(f) => GridTemplateComponent::Single(minmax(length(0.0), fr(f))),
+                Track::Auto => GridTemplateComponent::Single(auto()),
+            }
+        };
+        s.grid_template_columns = if e.cols.is_empty() { vec![track(&Track::Fr(1.0))] } else { e.cols.iter().map(track).collect() };
+        s.grid_template_rows = e.rows.iter().map(track).collect();
+        s.grid_auto_rows = vec![auto()];
+        s.align_items = to_align_items(e.align);
+        s.justify_items = match e.justify {
+            Justify::Center => AlignItems::CENTER,
+            Justify::End => AlignItems::END,
+            _ => AlignItems::START,
+        };
+        s.align_content = AlignContent::START;
+        s.justify_content = AlignContent::START;
+    } else if e.dir == Dir::Stack {
         s.grid_auto_columns = vec![taffy::style_helpers::minmax(taffy::style_helpers::length(0.0), taffy::style_helpers::fr(1.0))];
         s.grid_auto_rows = vec![taffy::style_helpers::minmax(taffy::style_helpers::length(0.0), taffy::style_helpers::fr(1.0))];
         s.align_items = to_align_items(e.align);
@@ -353,6 +374,28 @@ fn style_for(n: &SNode, parent_dir: Option<Dir>, is_root: bool) -> Style {
         return s;
     }
     match parent_dir {
+        Some(Dir::Grid) => {
+            if e.w == SizeSpec::Fill {
+                s.justify_self = Some(AlignItems::STRETCH);
+                s.size.width = Dimension::auto();
+                s.min_size.width = la(e.minw.unwrap_or(0.0));
+            }
+            if e.h == SizeSpec::Fill {
+                s.align_self = Some(AlignItems::STRETCH);
+                s.size.height = Dimension::auto();
+                s.min_size.height = la(e.minh.unwrap_or(0.0));
+            }
+            s.grid_column = match e.col {
+                Some(c) => taffy::geometry::Line { start: line(c as i16), end: span(e.span.max(1)) },
+                None if e.span > 1 => taffy::geometry::Line { start: auto(), end: span(e.span) },
+                None => taffy::geometry::Line { start: auto(), end: auto() },
+            };
+            s.grid_row = match e.row {
+                Some(r) => taffy::geometry::Line { start: line(r as i16), end: span(e.rowspan.max(1)) },
+                None if e.rowspan > 1 => taffy::geometry::Line { start: auto(), end: span(e.rowspan) },
+                None => taffy::geometry::Line { start: auto(), end: auto() },
+            };
+        }
         Some(Dir::Stack) => {
             if e.w == SizeSpec::Fill {
                 s.justify_self = Some(AlignItems::STRETCH);
@@ -397,6 +440,189 @@ fn style_for(n: &SNode, parent_dir: Option<Dir>, is_root: bool) -> Style {
         None => {}
     }
     s
+}
+
+fn run_layout(tree: &mut TaffyTree<usize>, root: NodeId, avail: Size<AvailableSpace>, nodes: &[SNode], engine: &TextEngine) {
+    let nodes_ref = nodes;
+    tree.compute_layout_with_measure(root, avail, |inputs, _id, nctx, style| {
+        let idx = nctx.map(|c| *c);
+        let mut out = taffy::compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| match idx {
+            Some(i) => {
+                let n = &nodes_ref[i];
+                match n.el.kind {
+                    Kind::Text => measure_text(engine, &n.el, known, avail),
+                    Kind::Image => measure_image(n.image.as_deref(), &n.el, known),
+                    _ => Size { width: known.width.unwrap_or(0.0), height: known.height.unwrap_or(0.0) },
+                }
+            }
+            None => Size::ZERO,
+        });
+        if let Some(i) = idx {
+            let n = &nodes_ref[i];
+            if n.el.kind == Kind::Text && n.el.has_text() {
+                let tl = engine.layout_el(&n.el, None, Some(1));
+                out.baselines.first = Some(tl.baseline);
+            }
+        }
+        out
+    })
+    .unwrap();
+}
+
+fn absolute_rects(tree: &TaffyTree<usize>, ids: &[NodeId], nodes: &[SNode]) -> Vec<Rect> {
+    let mut out = vec![Rect::default(); nodes.len()];
+    let mut stack: Vec<(usize, f32, f32)> = vec![(0, 0.0, 0.0)];
+    while let Some((i, px, py)) = stack.pop() {
+        let l = tree.layout(ids[i]).unwrap();
+        let r = Rect::new(px + l.location.x, py + l.location.y, l.size.width, l.size.height);
+        out[i] = r;
+        for &c in &nodes[i].children {
+            stack.push((c, r.x, r.y));
+        }
+    }
+    out
+}
+
+fn is_free(e: &El) -> bool {
+    e.dir == Dir::None && matches!(e.kind, Kind::Frame | Kind::Screen)
+}
+
+fn hug_free_frames(tree: &mut TaffyTree<usize>, ids: &[NodeId], nodes: &[SNode], rects: &[Rect]) -> bool {
+    let mut size: Vec<(f32, f32)> = rects.iter().map(|r| (r.w, r.h)).collect();
+    let mut changed = false;
+    for i in (1..nodes.len()).rev() {
+        let e = &nodes[i].el;
+        let hug_w = is_free(e) && e.w == SizeSpec::Hug;
+        let hug_h = is_free(e) && e.h == SizeSpec::Hug;
+        if !hug_w && !hug_h {
+            continue;
+        }
+        let (mut ew, mut eh) = (0.0f32, 0.0f32);
+        for &c in &nodes[i].children {
+            if !nodes[c].el.visible {
+                continue;
+            }
+            ew = ew.max(rects[c].x - rects[i].x + size[c].0);
+            eh = eh.max(rects[c].y - rects[i].y + size[c].1);
+        }
+        let mut style = tree.style(ids[i]).unwrap().clone();
+        if hug_w {
+            let w = (ew + e.pad[1]).max(e.minw.unwrap_or(0.0));
+            style.size.width = Dimension::length(w);
+            size[i].0 = w;
+        }
+        if hug_h {
+            let h = (eh + e.pad[2]).max(e.minh.unwrap_or(0.0));
+            style.size.height = Dimension::length(h);
+            size[i].1 = h;
+        }
+        tree.set_style(ids[i], style).unwrap();
+        changed = true;
+    }
+    changed
+}
+
+fn pinned(pin: Pin, at: f32, len: f32, d: f32, k: f32) -> (f32, f32) {
+    match pin {
+        Pin::Start => (at, len),
+        Pin::End => (at + d, len),
+        Pin::Both => (at, (len + d).max(0.0)),
+        Pin::Center => (at + d / 2.0, len),
+        Pin::Scale => (at * k, len * k),
+    }
+}
+
+fn reference(nodes: &[SNode], first: &[Rect], p: usize, horizontal: bool) -> f32 {
+    let e = &nodes[p].el;
+    let design = if horizontal { e.design_w } else { e.design_h };
+    if let Some(v) = design {
+        return v;
+    }
+    let mut extent = 0.0f32;
+    for &c in &nodes[p].children {
+        let ce = &nodes[c].el;
+        if !ce.abs || !ce.visible {
+            continue;
+        }
+        extent = if horizontal {
+            extent.max(first[c].x - first[p].x + first[c].w + e.pad[1])
+        } else {
+            extent.max(first[c].y - first[p].y + first[c].h + e.pad[2])
+        };
+    }
+    if extent > 0.0 {
+        extent
+    } else if horizontal {
+        first[p].w
+    } else {
+        first[p].h
+    }
+}
+
+fn apply_constraints(tree: &mut TaffyTree<usize>, ids: &[NodeId], nodes: &[SNode], first: &[Rect], now: &[Rect], applied: &mut HashMap<usize, [Option<f32>; 4]>) -> bool {
+    let mut changed = false;
+    for i in 1..nodes.len() {
+        let e = &nodes[i].el;
+        if !e.abs || (e.ch == Pin::Start && e.cv == Pin::Start) {
+            continue;
+        }
+        let Some(p) = nodes[i].parent else { continue };
+        let mut want: [Option<f32>; 4] = [None; 4];
+        if e.ch != Pin::Start {
+            if let Some(x) = e.x {
+                let rw = reference(nodes, first, p, true);
+                let aw = now[p].w;
+                if (aw - rw).abs() > 0.01 && rw > 0.0 {
+                    let (nx, nw) = pinned(e.ch, x, first[i].w, aw - rw, aw / rw);
+                    want[0] = Some(nx);
+                    if (nw - first[i].w).abs() > 0.01 {
+                        want[1] = Some(nw);
+                    }
+                }
+            }
+        }
+        if e.cv != Pin::Start {
+            if let Some(y) = e.y {
+                let rh = reference(nodes, first, p, false);
+                let ah = now[p].h;
+                if (ah - rh).abs() > 0.01 && rh > 0.0 {
+                    let (ny, nh) = pinned(e.cv, y, first[i].h, ah - rh, ah / rh);
+                    want[2] = Some(ny);
+                    if (nh - first[i].h).abs() > 0.01 {
+                        want[3] = Some(nh);
+                    }
+                }
+            }
+        }
+        let had = applied.get(&i).copied().unwrap_or([None; 4]);
+        let same = want.iter().zip(had.iter()).all(|(a, b)| match (a, b) {
+            (Some(a), Some(b)) => (a - b).abs() < 0.01,
+            (None, None) => true,
+            _ => false,
+        });
+        if same {
+            continue;
+        }
+        let mut style = tree.style(ids[i]).unwrap().clone();
+        if let Some(v) = want[0].or(e.x) {
+            style.inset.left = la(v);
+            style.inset.right = LengthPercentageAuto::auto();
+        }
+        if let Some(v) = want[1] {
+            style.size.width = Dimension::length(v);
+        }
+        if let Some(v) = want[2].or(e.y) {
+            style.inset.top = la(v);
+            style.inset.bottom = LengthPercentageAuto::auto();
+        }
+        if let Some(v) = want[3] {
+            style.size.height = Dimension::length(v);
+        }
+        tree.set_style(ids[i], style).unwrap();
+        applied.insert(i, want);
+        changed = true;
+    }
+    changed
 }
 
 pub struct LayoutCtx<'a> {
@@ -618,39 +844,23 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
             _ => AvailableSpace::MaxContent,
         },
     };
-    let engine = ctx.text;
-    let nodes_ref = &nodes;
-    tree.compute_layout_with_measure(ids[0], avail, |inputs, _id, nctx, style| {
-        let idx = nctx.map(|c| *c);
-        let mut out = taffy::compute_leaf_layout(inputs, style, |_, _| 0.0, |known, avail| match idx {
-            Some(i) => {
-                let n = &nodes_ref[i];
-                match n.el.kind {
-                    Kind::Text => measure_text(engine, &n.el, known, avail),
-                    Kind::Image => measure_image(n.image.as_deref(), &n.el, known),
-                    _ => Size { width: known.width.unwrap_or(0.0), height: known.height.unwrap_or(0.0) },
-                }
-            }
-            None => Size::ZERO,
-        });
-        if let Some(i) = idx {
-            let n = &nodes_ref[i];
-            if n.el.kind == Kind::Text && n.el.has_text() {
-                let tl = engine.layout_el(&n.el, None, Some(1));
-                out.baselines.first = Some(tl.baseline);
-            }
+    run_layout(&mut tree, ids[0], avail, &nodes, ctx.text);
+    let mut rects = absolute_rects(&tree, &ids, &nodes);
+    if hug_free_frames(&mut tree, &ids, &nodes, &rects) {
+        run_layout(&mut tree, ids[0], avail, &nodes, ctx.text);
+        rects = absolute_rects(&tree, &ids, &nodes);
+    }
+    let first = rects.clone();
+    let mut applied: HashMap<usize, [Option<f32>; 4]> = HashMap::new();
+    for _ in 0..6 {
+        if !apply_constraints(&mut tree, &ids, &nodes, &first, &rects, &mut applied) {
+            break;
         }
-        out
-    })
-    .unwrap();
-    let mut stack: Vec<(usize, f32, f32)> = vec![(0, 0.0, 0.0)];
-    while let Some((i, px, py)) = stack.pop() {
-        let l = tree.layout(ids[i]).unwrap();
-        let r = Rect::new(px + l.location.x, py + l.location.y, l.size.width, l.size.height);
+        run_layout(&mut tree, ids[0], avail, &nodes, ctx.text);
+        rects = absolute_rects(&tree, &ids, &nodes);
+    }
+    for (i, r) in rects.into_iter().enumerate() {
         nodes[i].rect = r;
-        for &c in nodes[i].children.clone().iter() {
-            stack.push((c, r.x, r.y));
-        }
     }
     let n = nodes.len();
     for i in 0..n {
@@ -697,8 +907,10 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
 }
 
 pub fn layout_at_width(screen: &Screen, ctx: &LayoutCtx, w: f32) -> Scene {
+    let w = w.clamp(1.0, crate::model::MAX_SIDE);
     let mut s = screen.clone();
     s.w = w;
     s.root.w = SizeSpec::Fixed(w);
+    s.root.design_w = Some(screen.root.design_w.unwrap_or(screen.w));
     build_scene(&s, ctx)
 }
