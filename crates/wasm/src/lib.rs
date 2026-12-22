@@ -123,11 +123,14 @@ fn font_family(data: &[u8]) -> Result<(String, Vec<String>), String> {
 pub unsafe extern "C" fn up_font_add(ptr: *const u8, len: usize) -> i32 {
     let data = bytes(ptr, len).to_vec();
     match font_family(&data) {
-        Ok((family, faces)) => {
-            STATE.with(|s| s.borrow_mut().fonts.push((family.clone(), data)));
-            out_json(&json!({"ok": true, "family": family, "faces": faces}));
-            1
-        }
+        Ok((family, faces)) => match ENGINE.with(|eng| eng.text.add_font(data.clone())) {
+            Ok(info) => {
+                STATE.with(|s| s.borrow_mut().fonts.push((family.clone(), data)));
+                out_json(&json!({"ok": true, "family": info.family, "faces": faces, "keys": info.faces}));
+                1
+            }
+            Err(e) => fail(e),
+        },
         Err(e) => fail(e),
     }
 }
