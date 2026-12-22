@@ -249,9 +249,17 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
   image once to validate it and keeps the bytes for `src`; layout decodes it once more and caches the result by
   content hash. `up_version()`: `{"version", "format": 2, "embed_fonts", "embed_library"}`.
 
+Built-in `use` lines in the browser: the session keeps the author's Doc exactly as parsed, and every call that
+draws or measures (`up_render_tree`, `up_render_png`, `up_check`, `up_doc_node`) works on a throwaway copy with
+the kit merged in (`underpaint_core::expand_kit`, the same merge `Engine::parse_with_all` does). `up_doc_text`,
+`up_doc_json`, ops, undo and export read the author's Doc, so the kit is never written into the file. An unknown
+kit theme fails `up_doc_open` and `up_doc_replace` as it fails the CLI. File `use` lines are not read in the
+browser.
+
 TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes, {fonts, library})`, `Core`,
 `Doc`). Build: `tools/build-wasm.sh`, which is `cargo build --release --target wasm32-unknown-unknown -p
-underpaint-wasm`. The wasm crate depends on the core with `default-features = false`, so only Inter and the
+underpaint-wasm` followed by `wasm-opt -Oz` in place (binaryen; `WASM_OPT` names the binary; without it the
+script warns and leaves the unoptimised module). CI, Pages and Release install binaryen 134 before they build. The wasm crate depends on the core with `default-features = false`, so only Inter and the
 Lucide icons are embedded; other fonts, the library photos and the Phosphor pack load at run time. `wasm.ts`
 asks `up_icons_missing` after a render tree, PNG or icon list, fetches `icons/phosphor.z` next to the editor,
 passes it to `up_icons_add` and tells the editor to render again (`Core.packs.onLoad`); `Core.ready()` waits
@@ -325,7 +333,9 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 - **Gestures** are one undo step each: every drag applies its ops with one `merge` key. Moving in auto layout
   applies `move` ops (index among the new parent's children without the dragged node) as the insertion point
   changes, so the core reflows live while a ghost follows the cursor.
-- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
+- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; when no document is open (an empty
+  folder) the first `hello`, `files` or `changed` event that shows a `.up` file opens it (`?file=` first) and fits
+  it to the view (`editor/test/serve-late.mjs`); changes arrive on
   `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
   (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
   served editor are written with `PUT /api/asset?path=images/NAME`.

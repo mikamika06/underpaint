@@ -32,6 +32,10 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
+      - name: Install binaryen for wasm-opt
+        run: |
+          curl -sSfL https://github.com/WebAssembly/binaryen/releases/download/version_134.a/binaryen-version_134.a-x86_64-linux.tar.gz | tar xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/binaryen-version_134.a/bin" >> "$GITHUB_PATH"
       - name: Build the site
         run: bash tools/build-site.sh out/site
       - name: Check the site in headless Chromium
