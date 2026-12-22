@@ -66,6 +66,7 @@ pub struct SNode {
     pub image: Option<Rc<ImageData>>,
     pub image_error: Option<String>,
     pub in_stack: bool,
+    pub paint_images: Vec<(String, Rc<ImageData>)>,
 }
 
 impl SNode {
@@ -213,6 +214,7 @@ fn flatten(el: &El, parent: Option<usize>, parent_path: &str, seg: String, depth
         image: None,
         image_error: None,
         in_stack,
+        paint_images: Vec::new(),
     });
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for c in &el.children {
@@ -410,21 +412,19 @@ pub fn text_spec(e: &El) -> TextSpec {
 }
 
 fn measure_text(engine: &TextEngine, e: &El, known: Size<Option<f32>>, avail: Size<AvailableSpace>) -> Size<f32> {
-    if e.text.as_deref().unwrap_or("").is_empty() {
+    if !e.has_text() {
         return Size { width: known.width.unwrap_or(0.0), height: known.height.unwrap_or(0.0) };
     }
-    let spec = text_spec(e);
-    let lh = spec.line_height;
     let wraps = e.text_wraps();
-    let natural = engine.layout(&spec, None, None).width;
+    let natural = engine.natural_el(e);
     let box_w: f32 = if !wraps {
         natural
     } else if let Some(w) = known.width {
         w
     } else {
         let w = match avail.width {
-            AvailableSpace::Definite(a) => natural.min(a.max(engine.min_content(&spec))),
-            AvailableSpace::MinContent => engine.min_content(&spec),
+            AvailableSpace::Definite(a) => natural.min(a.max(engine.min_content_el(e))),
+            AvailableSpace::MinContent => engine.min_content_el(e),
             AvailableSpace::MaxContent => natural,
         };
         match e.maxw {
@@ -432,9 +432,8 @@ fn measure_text(engine: &TextEngine, e: &El, known: Size<Option<f32>>, avail: Si
             None => w,
         }
     };
-    let tl = engine.layout(&spec, if wraps { Some(box_w) } else { None }, if wraps { e.max_lines } else { None });
-    let lines = tl.lines.len().max(1) as f32;
-    Size { width: known.width.unwrap_or(box_w), height: known.height.unwrap_or(lines * lh) }
+    let tl = engine.layout_el(e, if wraps { Some(box_w) } else { None }, if wraps { e.max_lines } else { None });
+    Size { width: known.width.unwrap_or(box_w), height: known.height.unwrap_or(tl.height) }
 }
 
 fn measure_image(img: Option<&ImageData>, e: &El, known: Size<Option<f32>>) -> Size<f32> {
@@ -466,6 +465,17 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
                     Err(e) => n.image_error = Some(e),
                 },
                 None => n.image_error = Some("image has no src".into()),
+            }
+        }
+        for p in n.el.paint_list() {
+            if let crate::value::Paint::Image { src, .. } = p {
+                if n.paint_images.iter().any(|(s, _)| *s == src) {
+                    continue;
+                }
+                match load_image(ctx.loader, &src) {
+                    Ok(img) => n.paint_images.push((src, Rc::new(img))),
+                    Err(e) => n.image_error = Some(e),
+                }
             }
         }
         if n.el.kind == Kind::Icon {
@@ -536,9 +546,8 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         });
         if let Some(i) = idx {
             let n = &nodes_ref[i];
-            if n.el.kind == Kind::Text && !n.el.text.as_deref().unwrap_or("").is_empty() {
-                let spec = text_spec(&n.el);
-                let tl = engine.layout(&spec, None, Some(1));
+            if n.el.kind == Kind::Text && n.el.has_text() {
+                let tl = engine.layout_el(&n.el, None, Some(1));
                 out.baselines.first = Some(tl.baseline);
             }
         }
@@ -572,10 +581,9 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         nodes[i].clip = clip;
         nodes[i].opacity = op;
         if nodes[i].el.kind == Kind::Text {
-            let spec = text_spec(&nodes[i].el);
             let wraps = nodes[i].el.text_wraps();
             let w = nodes[i].rect.w;
-            let tl = ctx.text.layout(&spec, if wraps { Some(w) } else { None }, if wraps { nodes[i].el.max_lines } else { None });
+            let tl = ctx.text.layout_el(&nodes[i].el, if wraps { Some(w) } else { None }, if wraps { nodes[i].el.max_lines } else { None });
             nodes[i].text = Some(tl);
         }
     }

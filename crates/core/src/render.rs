@@ -1,11 +1,14 @@
-use crate::layout::{line_x, Rect, Scene};
-use crate::model::{Fit, Kind};
-use crate::text::TextEngine;
-use crate::value::{Color, Paint as VPaint};
-use tiny_skia::{
-    FillRule, FilterQuality, GradientStop, LineCap, LineJoin, LinearGradient, Mask, Paint, Path, PathBuilder, Pattern,
-    Pixmap, PixmapPaint, Point, SpreadMode, Stroke, Transform,
-};
+use crate::effects;
+use crate::fonts::SYNTH_BOLD_EM;
+use crate::image::ImageData;
+use crate::layout::{Rect, Scene, SNode};
+use crate::model::{El, Fit, Kind, TextAlign};
+use crate::paint::{self, StrokeAlign};
+use crate::shapes::{self, ShapePath};
+use crate::text::{Placed, TextEngine, TextLayout};
+use crate::value::{Color, Paint as VPaint, Shadow};
+use std::borrow::Cow;
+use tiny_skia::{FillRule, FilterQuality, IntRect, LineJoin, Mask, Paint, Path, PathBuilder, Pattern, Pixmap, PixmapPaint, SpreadMode, Stroke, StrokeDash, Transform};
 
 #[derive(Clone, Copy, Debug)]
 pub struct RenderOpts {
@@ -21,59 +24,20 @@ impl Default for RenderOpts {
 }
 
 pub fn rrect_path(r: Rect, radii: [f32; 4]) -> Option<Path> {
-    if r.w <= 0.0 || r.h <= 0.0 {
-        return None;
-    }
-    let maxr = (r.w.min(r.h)) / 2.0;
-    let [tl, tr, br, bl] = radii.map(|v| v.max(0.0).min(maxr));
-    let mut pb = PathBuilder::new();
-    if tl + tr + br + bl <= 0.0 {
-        pb.push_rect(tiny_skia::Rect::from_xywh(r.x, r.y, r.w, r.h)?);
-        return pb.finish();
-    }
-    let k = 0.552_284_8;
-    let (x, y, w, h) = (r.x, r.y, r.w, r.h);
-    pb.move_to(x + tl, y);
-    pb.line_to(x + w - tr, y);
-    if tr > 0.0 {
-        pb.cubic_to(x + w - tr + tr * k, y, x + w, y + tr - tr * k, x + w, y + tr);
-    }
-    pb.line_to(x + w, y + h - br);
-    if br > 0.0 {
-        pb.cubic_to(x + w, y + h - br + br * k, x + w - br + br * k, y + h, x + w - br, y + h);
-    }
-    pb.line_to(x + bl, y + h);
-    if bl > 0.0 {
-        pb.cubic_to(x + bl - bl * k, y + h, x, y + h - bl + bl * k, x, y + h - bl);
-    }
-    pb.line_to(x, y + tl);
-    if tl > 0.0 {
-        pb.cubic_to(x, y + tl - tl * k, x + tl - tl * k, y, x + tl, y);
-    }
-    pb.close();
-    pb.finish()
+    shapes::rrect_path(r, radii)
 }
 
 pub fn skia_paint(p: &VPaint, r: Rect) -> Paint<'static> {
     let mut paint = Paint { anti_alias: true, ..Default::default() };
-    match p {
-        VPaint::Solid(c) => paint.set_color(c.skia()),
-        VPaint::Linear { angle, stops } => {
-            let rad = angle.to_radians();
-            let (dx, dy) = (rad.sin(), -rad.cos());
-            let half = (r.w * dx.abs() + r.h * dy.abs()) / 2.0;
-            let cx = r.x + r.w / 2.0;
-            let cy = r.y + r.h / 2.0;
-            let start = Point::from_xy(cx - dx * half, cy - dy * half);
-            let end = Point::from_xy(cx + dx * half, cy + dy * half);
-            let gs: Vec<GradientStop> = stops.iter().map(|(p, c)| GradientStop::new(*p, c.skia())).collect();
-            match LinearGradient::new(start, end, gs, SpreadMode::Pad, Transform::identity()) {
-                Some(sh) => paint.shader = sh,
-                None => paint.set_color(p.average().skia()),
-            }
-        }
+    match paint::shader(p, r, None, 1.0) {
+        Some(tiny_skia::Shader::Pattern(_)) | None => paint.set_color(p.average().skia()),
+        Some(s) => paint.shader = s,
     }
     paint
+}
+
+pub fn blur(pm: &mut Pixmap, sigma: f32) {
+    effects::blur_rgba(pm, sigma);
 }
 
 fn solid(c: Color) -> Paint<'static> {
@@ -82,61 +46,71 @@ fn solid(c: Color) -> Paint<'static> {
     p
 }
 
-fn box_blur_pass(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, horiz: bool) {
-    if r == 0 {
-        dst.copy_from_slice(src);
-        return;
-    }
-    let (outer, inner) = if horiz { (h, w) } else { (w, h) };
-    let div = (2 * r + 1) as u32;
-    for o in 0..outer {
-        let idx = |i: usize| if horiz { (o * w + i) * 4 } else { (i * w + o) * 4 };
-        let mut acc = [0u32; 4];
-        for i in 0..=r.min(inner - 1) {
-            let p = idx(i);
-            for c in 0..4 {
-                acc[c] += src[p + c] as u32;
-            }
-        }
-        for i in 0..inner {
-            let p = idx(i);
-            for c in 0..4 {
-                dst[p + c] = (acc[c] / div) as u8;
-            }
-            let add = i + r + 1;
-            if add < inner {
-                let q = idx(add);
-                for c in 0..4 {
-                    acc[c] += src[q + c] as u32;
-                }
-            }
-            if i >= r {
-                let q = idx(i - r);
-                for c in 0..4 {
-                    acc[c] -= src[q + c] as u32;
-                }
-            }
-        }
+fn mask_mul(a: &mut Mask, b: &Mask) {
+    for (x, y) in a.data_mut().iter_mut().zip(b.data().iter()) {
+        *x = ((*x as u32 * *y as u32 + 127) / 255) as u8;
     }
 }
 
-pub fn blur(pm: &mut Pixmap, sigma: f32) {
-    if sigma < 0.3 {
-        return;
+fn downsample(src: &Pixmap, f: u32) -> Option<Pixmap> {
+    let (w, h) = (src.width(), src.height());
+    let (nw, nh) = ((w / f).max(1), (h / f).max(1));
+    let mut out = Pixmap::new(nw, nh)?;
+    let s = src.data();
+    let d = out.data_mut();
+    for y in 0..nh {
+        for x in 0..nw {
+            let mut acc = [0u32; 4];
+            let mut n = 0u32;
+            for yy in y * f..((y + 1) * f).min(h) {
+                for xx in x * f..((x + 1) * f).min(w) {
+                    let p = ((yy * w + xx) * 4) as usize;
+                    for c in 0..4 {
+                        acc[c] += s[p + c] as u32;
+                    }
+                    n += 1;
+                }
+            }
+            let q = ((y * nw + x) * 4) as usize;
+            for c in 0..4 {
+                d[q + c] = ((acc[c] + n / 2) / n.max(1)) as u8;
+            }
+        }
     }
-    let w = pm.width() as usize;
-    let h = pm.height() as usize;
-    let n = 3.0f32;
-    let wi = ((12.0 * sigma * sigma / n) + 1.0).sqrt().floor();
-    let wl = if (wi as i32) % 2 == 0 { wi - 1.0 } else { wi };
-    let wu = wl + 2.0;
-    let m = ((12.0 * sigma * sigma - n * wl * wl - 4.0 * n * wl - 3.0 * n) / (-4.0 * wl - 4.0)).round();
-    let sizes: Vec<usize> = (0..3).map(|i| if (i as f32) < m { wl } else { wu }).map(|s| ((s - 1.0) / 2.0).max(0.0) as usize).collect();
-    let mut tmp = vec![0u8; w * h * 4];
-    for r in sizes {
-        let data = pm.data_mut();
-        box_blur_pass(data, &mut tmp, w, h, r, true);
-        box_blur_pass(&tmp, data, w, h, r, false);
+    Some(out)
+}
+
+fn image_for(img: &ImageData, k: f32) -> (Cow<'_, Pixmap>, f32) {
+    if k < 0.5 && k > 0.0 {
+        let f = (1.0 / k).floor() as u32;
+        if f >= 2 {
+            if let Some(p) = downsample(&img.pixmap, f) {
+                return (Cow::Owned(p), f as f32);
+            }
+        }
+    }
+    (Cow::Borrowed(&img.pixmap), 1.0)
+}
+
+pub fn draw_glyph_runs(pm: &mut Pixmap, engine: &TextEngine, placed: &Placed, ts: Transform, mask: Option<&Mask>, color: Option<Color>) {
+    for run in &placed.runs {
+        let inst = &run.inst;
+        let k = run.size / inst.upem;
+        let paint = solid(color.unwrap_or(run.color));
+        for &(gid, x, y) in &run.glyphs {
+            let Some(path) = engine.fonts.outline(inst, gid) else { continue };
+            let gts = ts.pre_concat(Transform::from_row(k, 0.0, 0.0, -k, x, y));
+            pm.fill_path(&path, &paint, FillRule::Winding, gts, mask);
+            if run.synth_bold {
+                let st = Stroke { width: inst.upem * SYNTH_BOLD_EM, line_join: LineJoin::Round, ..Default::default() };
+                pm.stroke_path(&path, &paint, &st, gts, mask);
+            }
+        }
+    }
+    for d in &placed.deco {
+        if let Some(rr) = tiny_skia::Rect::from_xywh(d.x, d.y, d.w, d.h) {
+            pm.fill_rect(rr, &solid(color.unwrap_or(d.color)), ts, mask);
+        }
     }
 }
 
@@ -144,148 +118,479 @@ struct Painter<'a> {
     scene: &'a Scene,
     engine: &'a TextEngine,
     opts: RenderOpts,
-    ts: Transform,
     pw: u32,
     ph: u32,
+    ts: Vec<Transform>,
+}
+
+fn rotation(r: Rect, deg: f32) -> Transform {
+    let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+    Transform::from_translate(cx, cy).pre_concat(Transform::from_rotate(deg)).pre_concat(Transform::from_translate(-cx, -cy))
+}
+
+pub fn node_transforms(scene: &Scene, base: Transform) -> Vec<Transform> {
+    let mut out = vec![base; scene.nodes.len()];
+    for i in 0..scene.nodes.len() {
+        let n = &scene.nodes[i];
+        let parent = n.parent.map(|p| out[p]).unwrap_or(base);
+        out[i] = if n.el.rotate != 0.0 { parent.pre_concat(rotation(n.rect, n.el.rotate)) } else { parent };
+    }
+    out
+}
+
+fn is_box(e: &El) -> bool {
+    e.shape.is_none() && e.chart.is_none() && e.kind != Kind::Icon && !(e.kind == Kind::Text && e.paint_list().is_empty() && e.stroke.is_none())
+}
+
+fn local_ts(r: Rect) -> Transform {
+    Transform::from_translate(r.x, r.y)
 }
 
 impl<'a> Painter<'a> {
-    fn mask_for(&self, parent: Option<&Mask>, r: Rect, radii: [f32; 4]) -> Option<Mask> {
-        let path = rrect_path(r, radii)?;
+    fn path_mask(&self, path: &Path, ts: Transform, parent: Option<&Mask>) -> Option<Mask> {
         match parent {
             Some(m) => {
                 let mut m2 = m.clone();
-                m2.intersect_path(&path, FillRule::Winding, true, self.ts);
+                m2.intersect_path(path, FillRule::Winding, true, ts);
                 Some(m2)
             }
             None => {
                 let mut m = Mask::new(self.pw, self.ph)?;
-                m.fill_path(&path, FillRule::Winding, true, self.ts);
+                m.fill_path(path, FillRule::Winding, true, ts);
                 Some(m)
             }
         }
     }
 
-    fn paint(&self, i: usize, pm: &mut Pixmap, mask: Option<&Mask>) {
+    fn subtree_bounds(&self, i: usize) -> Option<(f32, f32, f32, f32)> {
+        let mut acc: Option<(f32, f32, f32, f32)> = None;
+        let mut stack = vec![i];
+        while let Some(j) = stack.pop() {
+            let n = &self.scene.nodes[j];
+            let e = &n.el;
+            let mut grow = e.blur * 3.0 + 2.0;
+            for s in e.shadows.iter() {
+                grow = grow.max(s.blur * 1.5 + s.x.abs().max(s.y.abs()) + s.spread.max(0.0) + 2.0);
+            }
+            if let Some((sw, _)) = e.stroke {
+                grow += sw;
+            }
+            if let Some(sp) = &e.shape {
+                if !sp.closed() {
+                    grow += e.stroke.map(|s| s.0).unwrap_or(1.0);
+                }
+            }
+            if e.chart.is_some() {
+                grow += 12.0;
+            }
+            let r = n.rect;
+            let mut pb = PathBuilder::new();
+            if let Some(rr) = tiny_skia::Rect::from_ltrb(r.x - grow, r.y - grow, r.right() + grow.max(0.0) + 0.01, r.bottom() + grow.max(0.0) + 0.01) {
+                pb.push_rect(rr);
+            }
+            if let Some(p) = pb.finish() {
+                if let Some(b) = effects::device_bounds(&p, self.ts[j]) {
+                    acc = Some(match acc {
+                        Some(a) => (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)),
+                        None => b,
+                    });
+                }
+            }
+            if n.text.is_some() {
+                let r = n.rect;
+                if let Some(t) = &n.text {
+                    let extra = t.width.max(r.w) - r.w + t.font_size;
+                    if let Some(rr) = tiny_skia::Rect::from_ltrb(r.x - t.font_size, r.y - t.font_size, r.right() + extra, r.y + t.height.max(r.h) + t.font_size) {
+                        let mut pb = PathBuilder::new();
+                        pb.push_rect(rr);
+                        if let Some(b) = pb.finish().and_then(|p| effects::device_bounds(&p, self.ts[j])) {
+                            acc = acc.map(|a| (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)));
+                        }
+                    }
+                }
+            }
+            if !e.clip || j == i {
+                stack.extend(n.children.iter().copied());
+            }
+        }
+        acc
+    }
+
+    fn paint(&self, i: usize, pm: &mut Pixmap, clip: Option<&Mask>) {
         let n = &self.scene.nodes[i];
         let e = &n.el;
         if !e.visible || e.opacity <= 0.0 {
             return;
         }
-        if e.opacity < 0.999 && i != 0 {
-            if let Some(mut layer) = Pixmap::new(self.pw, self.ph) {
-                self.paint_inner(i, &mut layer, mask);
-                let pp = PixmapPaint { opacity: e.opacity, ..Default::default() };
-                pm.draw_pixmap(0, 0, layer.as_ref(), &pp, Transform::identity(), None);
+        if i != 0 && e.needs_layer() {
+            let Some(b) = self.subtree_bounds(i) else { return };
+            let margin = (e.blur * self.opts.scale * 3.0).ceil() + 2.0;
+            let Some(ir) = effects::layer_bounds(self.pw, self.ph, b, margin) else { return };
+            let Some(mut layer) = Pixmap::new(self.pw, self.ph) else { return };
+            self.paint_node(i, &mut layer, None);
+            if e.blur > 0.0 {
+                let wide = IntRect::from_xywh(0, 0, self.pw, self.ph).and_then(|full| {
+                    let x0 = (ir.x() - margin as i32).max(0);
+                    let y0 = (ir.y() - margin as i32).max(0);
+                    let x1 = (ir.right() + margin as i32).min(full.right());
+                    let y1 = (ir.bottom() + margin as i32).min(full.bottom());
+                    IntRect::from_ltrb(x0, y0, x1, y1)
+                });
+                if let Some(wr) = wide {
+                    if let Some(mut part) = layer.clone_rect(wr) {
+                        effects::blur_rgba(&mut part, e.blur * self.opts.scale);
+                        layer.fill(tiny_skia::Color::TRANSPARENT);
+                        layer.draw_pixmap(wr.x(), wr.y(), part.as_ref(), &PixmapPaint { blend_mode: tiny_skia::BlendMode::Source, ..Default::default() }, Transform::identity(), None);
+                    }
+                }
+            }
+            let pp = PixmapPaint { opacity: e.opacity, blend_mode: e.blend.skia(), quality: FilterQuality::Nearest };
+            if let Some(part) = layer.clone_rect(ir) {
+                let sub_clip = clip.and_then(|c| {
+                    let mut m = Mask::new(ir.width(), ir.height())?;
+                    let cw = c.width() as usize;
+                    let w = ir.width() as usize;
+                    let src = c.data();
+                    let dst = m.data_mut();
+                    for y in 0..ir.height() as usize {
+                        let gy = y + ir.y() as usize;
+                        let s = gy * cw + ir.x() as usize;
+                        dst[y * w..y * w + w].copy_from_slice(&src[s..s + w]);
+                    }
+                    Some(m)
+                });
+                if clip.is_some() && sub_clip.is_none() {
+                    return;
+                }
+                let mut tmp = Pixmap::new(ir.width(), ir.height());
+                if let (Some(t), Some(sc)) = (tmp.as_mut(), sub_clip.as_ref()) {
+                    t.draw_pixmap(0, 0, part.as_ref(), &PixmapPaint { blend_mode: tiny_skia::BlendMode::Source, ..Default::default() }, Transform::identity(), Some(sc));
+                    pm.draw_pixmap(ir.x(), ir.y(), t.as_ref(), &pp, Transform::identity(), None);
+                } else {
+                    pm.draw_pixmap(ir.x(), ir.y(), part.as_ref(), &pp, Transform::identity(), None);
+                }
             }
             return;
         }
-        self.paint_inner(i, pm, mask);
+        self.paint_node(i, pm, clip);
     }
 
-    fn paint_inner(&self, i: usize, pm: &mut Pixmap, mask: Option<&Mask>) {
+    fn paint_node(&self, i: usize, pm: &mut Pixmap, clip: Option<&Mask>) {
         let n = &self.scene.nodes[i];
         let e = &n.el;
+        let ts = self.ts[i];
         let r = n.rect;
+        let boxy = is_box(e);
+        let box_path = shapes::rrect_path(r, e.radius);
+        let own_paths: Vec<ShapePath> = if boxy || (e.kind == Kind::Icon && self.opts.hide_icons) { Vec::new() } else { shapes::node_paths(e, r.w, r.h) };
+        let lts = ts.pre_concat(local_ts(r));
         for s in &e.shadows {
-            self.shadow(pm, r, e.radius, s, mask);
+            if boxy {
+                self.box_shadow(pm, n, s, ts, clip);
+            } else {
+                self.silhouette_shadow(pm, i, s, ts, clip, &own_paths);
+            }
         }
-        if let Some(fill) = &e.fill {
-            if let Some(path) = rrect_path(r, e.radius) {
-                let paint = skia_paint(fill, r);
-                pm.fill_path(&path, &paint, FillRule::Winding, self.ts, mask);
+        if e.bgblur > 0.0 {
+            let shape = if boxy { box_path.clone() } else { own_paths.iter().find(|p| p.closed).map(|p| p.path.clone()).and_then(|p| p.transform(local_ts(r))) };
+            if let Some(p) = shape {
+                effects::backdrop_blur(pm, &p, ts, e.bgblur * self.opts.scale, clip);
+            }
+        }
+        if boxy {
+            if let Some(p) = &box_path {
+                for f in e.paint_list().iter().rev() {
+                    self.fill_with(pm, p, r, f, n, ts, clip);
+                }
+                for s in &e.inner_shadows {
+                    self.box_inner_shadow(pm, n, s, ts, clip, p);
+                }
             }
         }
         match e.kind {
-            Kind::Image => self.image(pm, i, mask),
-            Kind::Icon if !self.opts.hide_icons => self.icon(pm, i, mask),
-            Kind::Text if !self.opts.hide_text => self.text(pm, i, mask),
+            Kind::Image => self.image(pm, i, ts, clip),
+            Kind::Text if !self.opts.hide_text => {
+                if let Some(tl) = &n.text {
+                    let placed = tl.place(r, e.text_align);
+                    draw_glyph_runs(pm, self.engine, &placed, ts, clip, None);
+                }
+            }
+            Kind::Icon if self.opts.hide_icons => {}
+            Kind::Icon if crate::icons::lookup(e.icon.as_deref().unwrap_or("")).is_none() => self.missing_icon(pm, n, ts, clip),
             _ => {}
+        }
+        if !own_paths.is_empty() {
+            self.shape_paths(pm, &own_paths, n, lts, clip);
         }
         if !n.children.is_empty() {
             let own;
-            let child_mask = if e.clip {
-                own = self.mask_for(mask, r, e.radius);
-                own.as_ref().or(mask)
+            let child_clip = if e.clip {
+                own = box_path.as_ref().and_then(|p| self.path_mask(p, ts, clip));
+                if own.is_none() {
+                    return self.stroke_box(pm, n, ts, clip, boxy);
+                }
+                own.as_ref()
             } else {
-                mask
+                clip
             };
             for &c in &n.children {
-                self.paint(c, pm, child_mask);
+                self.paint(c, pm, child_clip);
             }
         }
-        if let Some((sw, col)) = e.stroke {
-            let inset = Rect::new(r.x + sw / 2.0, r.y + sw / 2.0, (r.w - sw).max(0.0), (r.h - sw).max(0.0));
-            let radii = e.radius.map(|v| (v - sw / 2.0).max(0.0));
-            if let Some(path) = rrect_path(inset, radii) {
-                let stroke = Stroke { width: sw, ..Default::default() };
-                pm.stroke_path(&path, &solid(col), &stroke, self.ts, mask);
+        self.stroke_box(pm, n, ts, clip, boxy);
+    }
+
+    fn fill_with(&self, pm: &mut Pixmap, path: &Path, r: Rect, f: &VPaint, n: &SNode, ts: Transform, clip: Option<&Mask>) {
+        if let VPaint::Image { src, fit, opacity } = f {
+            let Some((_, img)) = n.paint_images.iter().find(|(s, _)| s == src) else { return };
+            self.draw_image(pm, img, *fit, *opacity, r, path, ts, clip);
+            return;
+        }
+        let Some(shader) = paint::shader(f, r, None, self.opts.scale) else { return };
+        let paint = Paint { shader, anti_alias: true, ..Default::default() };
+        pm.fill_path(path, &paint, FillRule::Winding, ts, clip);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_image(&self, pm: &mut Pixmap, img: &ImageData, fit: Fit, opacity: f32, r: Rect, path: &Path, ts: Transform, clip: Option<&Mask>) {
+        let (its, dest) = paint::image_transform(fit, r, img.w as f32, img.h as f32);
+        let k = its.sx.abs().min(its.sy.abs()) * ts.sx.hypot(ts.ky).max(1e-6);
+        let (pix, f) = image_for(img, k);
+        let pts = its.pre_scale(f, f);
+        let q = if k < 1.0 { FilterQuality::Bilinear } else { FilterQuality::Bicubic };
+        let mut paint = Paint { anti_alias: true, ..Default::default() };
+        paint.shader = Pattern::new(pix.as_ref().as_ref(), SpreadMode::Pad, q, opacity, pts);
+        if fit == Fit::Contain {
+            let m = self.path_mask(path, ts, clip);
+            let mut pb = PathBuilder::new();
+            if let Some(rr) = tiny_skia::Rect::from_xywh(dest.x, dest.y, dest.w, dest.h) {
+                pb.push_rect(rr);
+            }
+            if let Some(dp) = pb.finish() {
+                pm.fill_path(&dp, &paint, FillRule::Winding, ts, m.as_ref());
+            }
+        } else {
+            pm.fill_path(path, &paint, FillRule::Winding, ts, clip);
+        }
+    }
+
+    fn box_shadow(&self, pm: &mut Pixmap, n: &SNode, s: &Shadow, ts: Transform, clip: Option<&Mask>) {
+        let r = n.rect;
+        let rr = shapes::css_radii(r, n.el.radius);
+        let (sr, srr) = shapes::outset(r, &rr, [s.spread; 4], false);
+        let sr = Rect::new(sr.x + s.x, sr.y + s.y, sr.w, sr.h);
+        let Some(sp) = shapes::rrect(sr, &srr) else { return };
+        let cut = shapes::rrect(r, &rr);
+        let sigma = s.blur / 2.0 * self.opts.scale;
+        if sigma < 0.3 {
+            let m = match &cut {
+                Some(c) => {
+                    let mut m = match clip {
+                        Some(m) => m.clone(),
+                        None => {
+                            let mut m = match Mask::new(self.pw, self.ph) {
+                                Some(m) => m,
+                                None => return,
+                            };
+                            m.data_mut().fill(255);
+                            m
+                        }
+                    };
+                    let mut inv = match Mask::new(self.pw, self.ph) {
+                        Some(m) => m,
+                        None => return,
+                    };
+                    inv.fill_path(c, FillRule::Winding, true, ts);
+                    inv.invert();
+                    mask_mul(&mut m, &inv);
+                    Some(m)
+                }
+                None => clip.cloned(),
+            };
+            pm.fill_path(&sp, &solid(s.color), FillRule::Winding, ts, m.as_ref());
+            return;
+        }
+        effects::drop_shadow(pm, &sp, ts, sigma, s.color, clip, cut.as_ref(), ts);
+    }
+
+    fn box_inner_shadow(&self, pm: &mut Pixmap, n: &SNode, s: &Shadow, ts: Transform, clip: Option<&Mask>, boxp: &Path) {
+        let r = n.rect;
+        let rr = shapes::css_radii(r, n.el.radius);
+        let (hr, hrr) = shapes::outset(r, &rr, [-s.spread; 4], false);
+        let hole = if hr.w > 0.0 && hr.h > 0.0 { shapes::rrect(Rect::new(hr.x + s.x, hr.y + s.y, hr.w, hr.h), &hrr) } else { None };
+        let sigma = (s.blur / 2.0 * self.opts.scale).max(0.0);
+        effects::inner_shadow(pm, boxp, hole.as_ref(), ts, sigma, s.color, clip);
+    }
+
+    fn silhouette_shadow(&self, pm: &mut Pixmap, i: usize, s: &Shadow, ts: Transform, clip: Option<&Mask>, own: &[ShapePath]) {
+        let n = &self.scene.nodes[i];
+        let Some(mut layer) = Pixmap::new(self.pw, self.ph) else { return };
+        let ots = ts.pre_translate(s.x, s.y);
+        if let Some(tl) = &n.text {
+            if !self.opts.hide_text {
+                let placed = tl.place(n.rect, n.el.text_align);
+                draw_glyph_runs(&mut layer, self.engine, &placed, ots, None, None);
+            }
+        }
+        if !own.is_empty() {
+            self.shape_paths(&mut layer, own, n, ots.pre_concat(local_ts(n.rect)), None);
+        }
+        let Some(b) = self.subtree_bounds(i) else { return };
+        let sigma = s.blur / 2.0 * self.opts.scale;
+        let margin = (sigma * 3.0).ceil() + 2.0 + s.x.abs().max(s.y.abs()) * self.opts.scale;
+        let Some(ir) = effects::layer_bounds(self.pw, self.ph, b, margin) else { return };
+        let Some(part) = layer.clone_rect(ir) else { return };
+        let (w, h) = (ir.width() as usize, ir.height() as usize);
+        let mut alpha: Vec<f32> = part.pixels().iter().map(|p| p.alpha() as f32 / 255.0).collect();
+        effects::blur_alpha(&mut alpha, w, h, sigma, false);
+        let Some(mut out) = Pixmap::new(ir.width(), ir.height()) else { return };
+        let c = s.color.skia().premultiply();
+        {
+            let d = out.data_mut();
+            for (k, a) in alpha.iter().enumerate() {
+                let a = a.clamp(0.0, 1.0);
+                d[k * 4] = (c.red() * a * 255.0 + 0.5) as u8;
+                d[k * 4 + 1] = (c.green() * a * 255.0 + 0.5) as u8;
+                d[k * 4 + 2] = (c.blue() * a * 255.0 + 0.5) as u8;
+                d[k * 4 + 3] = (c.alpha() * a * 255.0 + 0.5) as u8;
+            }
+        }
+        let sub_clip = clip.and_then(|cm| {
+            let mut m = Mask::new(ir.width(), ir.height())?;
+            let cw = cm.width() as usize;
+            let src = cm.data();
+            let dst = m.data_mut();
+            for y in 0..h {
+                let s0 = (y + ir.y() as usize) * cw + ir.x() as usize;
+                dst[y * w..y * w + w].copy_from_slice(&src[s0..s0 + w]);
+            }
+            Some(m)
+        });
+        if let Some(sc) = &sub_clip {
+            let Some(mut t) = Pixmap::new(ir.width(), ir.height()) else { return };
+            t.draw_pixmap(0, 0, out.as_ref(), &PixmapPaint::default(), Transform::identity(), Some(sc));
+            out = t;
+        }
+        pm.draw_pixmap(ir.x(), ir.y(), out.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
+    }
+
+    fn shape_paths(&self, pm: &mut Pixmap, paths: &[ShapePath], n: &SNode, lts: Transform, clip: Option<&Mask>) {
+        let lr = Rect::new(0.0, 0.0, n.rect.w, n.rect.h);
+        for sp in paths {
+            for f in sp.fills.iter().rev() {
+                if let VPaint::Image { src, fit, opacity } = f {
+                    if let Some((_, img)) = n.paint_images.iter().find(|(s, _)| s == src) {
+                        self.draw_image(pm, img, *fit, *opacity * sp.opacity, lr, &sp.path, lts, clip);
+                    }
+                    continue;
+                }
+                let bounds = sp.path.bounds();
+                let pr = if n.el.chart.is_some() { Rect::new(bounds.left(), bounds.top(), bounds.width(), bounds.height()) } else { lr };
+                let Some(shader) = paint::shader(f, pr, None, self.opts.scale) else { continue };
+                let mut paint = Paint { shader, anti_alias: true, ..Default::default() };
+                if sp.opacity < 1.0 {
+                    paint.shader.apply_opacity(sp.opacity);
+                }
+                pm.fill_path(&sp.path, &paint, FillRule::Winding, lts, clip);
+            }
+            if let Some(st) = &sp.stroke {
+                if st.width <= 0.0 || st.color.a <= 0.0 {
+                    continue;
+                }
+                let mut stroke = Stroke { width: st.width, line_cap: st.cap, line_join: st.join, ..Default::default() };
+                if !st.dash.is_empty() {
+                    let mut d = st.dash.clone();
+                    if d.len() % 2 == 1 {
+                        d.extend(st.dash.clone());
+                    }
+                    stroke.dash = StrokeDash::new(d, 0.0);
+                }
+                let paint = solid(st.color.with_alpha(sp.opacity));
+                match (st.align, sp.closed) {
+                    (StrokeAlign::Inside, true) => {
+                        stroke.width *= 2.0;
+                        let m = self.path_mask(&sp.path, lts, clip);
+                        pm.stroke_path(&sp.path, &paint, &stroke, lts, m.as_ref());
+                    }
+                    (StrokeAlign::Outside, true) => {
+                        stroke.width *= 2.0;
+                        let Some(mut inv) = Mask::new(self.pw, self.ph) else { continue };
+                        inv.fill_path(&sp.path, FillRule::Winding, true, lts);
+                        inv.invert();
+                        if let Some(c) = clip {
+                            mask_mul(&mut inv, c);
+                        }
+                        pm.stroke_path(&sp.path, &paint, &stroke, lts, Some(&inv));
+                    }
+                    _ => pm.stroke_path(&sp.path, &paint, &stroke, lts, clip),
+                }
             }
         }
     }
 
-    fn shadow(&self, pm: &mut Pixmap, r: Rect, radii: [f32; 4], s: &crate::value::Shadow, mask: Option<&Mask>) {
-        let sr = Rect::new(r.x + s.x - s.spread, r.y + s.y - s.spread, r.w + 2.0 * s.spread, r.h + 2.0 * s.spread);
-        let radii = radii.map(|v| if v > 0.0 { v + s.spread } else { v });
-        if s.blur <= 0.0 {
-            if let Some(path) = rrect_path(sr, radii) {
-                pm.fill_path(&path, &solid(s.color), FillRule::Winding, self.ts, mask);
+    fn stroke_box(&self, pm: &mut Pixmap, n: &SNode, ts: Transform, clip: Option<&Mask>, boxy: bool) {
+        let e = &n.el;
+        if !boxy {
+            return;
+        }
+        let Some((sw, col)) = e.stroke else { return };
+        if sw <= 0.0 {
+            return;
+        }
+        let r = n.rect;
+        if e.dash.is_empty() {
+            if let Some(p) = shapes::border_ring(r, e.radius, e.stroke_align, sw, e.stroke_sides) {
+                pm.fill_path(&p, &solid(col), FillRule::EvenOdd, ts, clip);
             }
             return;
         }
-        let sigma = s.blur / 2.0 * self.opts.scale;
-        let margin = (sigma * 3.0).ceil() + 2.0;
-        let sc = self.opts.scale;
-        let x0 = (sr.x * sc - margin).floor();
-        let y0 = (sr.y * sc - margin).floor();
-        let w = (sr.w * sc + 2.0 * margin).ceil().max(1.0) as u32;
-        let h = (sr.h * sc + 2.0 * margin).ceil().max(1.0) as u32;
-        let Some(mut tmp) = Pixmap::new(w, h) else { return };
-        if let Some(path) = rrect_path(sr, radii) {
-            let ts = Transform::from_translate(-x0, -y0).pre_concat(self.ts);
-            tmp.fill_path(&path, &solid(s.color), FillRule::Winding, ts, None);
+        let mut d = e.dash.clone();
+        if d.len() % 2 == 1 {
+            d.extend(e.dash.clone());
         }
-        blur(&mut tmp, sigma);
-        pm.draw_pixmap(x0 as i32, y0 as i32, tmp.as_ref(), &PixmapPaint::default(), Transform::identity(), mask);
+        let stroke = Stroke { width: sw, dash: StrokeDash::new(d, 0.0), ..Default::default() };
+        if e.stroke_sides.iter().all(|s| *s) {
+            if let Some(p) = shapes::stroke_center_path(r, e.radius, e.stroke_align, sw) {
+                pm.stroke_path(&p, &solid(col), &stroke, ts, clip);
+            }
+            return;
+        }
+        let off = match e.stroke_align {
+            StrokeAlign::Inside => sw / 2.0,
+            StrokeAlign::Center => 0.0,
+            StrokeAlign::Outside => -sw / 2.0,
+        };
+        let mut pb = PathBuilder::new();
+        let (x0, y0, x1, y1) = (r.x, r.y, r.right(), r.bottom());
+        if e.stroke_sides[0] {
+            pb.move_to(x0, y0 + off);
+            pb.line_to(x1, y0 + off);
+        }
+        if e.stroke_sides[1] {
+            pb.move_to(x1 - off, y0);
+            pb.line_to(x1 - off, y1);
+        }
+        if e.stroke_sides[2] {
+            pb.move_to(x0, y1 - off);
+            pb.line_to(x1, y1 - off);
+        }
+        if e.stroke_sides[3] {
+            pb.move_to(x0 + off, y0);
+            pb.line_to(x0 + off, y1);
+        }
+        if let Some(p) = pb.finish() {
+            pm.stroke_path(&p, &solid(col), &stroke, ts, clip);
+        }
     }
 
-    fn image(&self, pm: &mut Pixmap, i: usize, mask: Option<&Mask>) {
+    fn image(&self, pm: &mut Pixmap, i: usize, ts: Transform, clip: Option<&Mask>) {
         let n = &self.scene.nodes[i];
         let r = n.rect;
-        let Some(path) = rrect_path(r, n.el.radius) else { return };
+        let Some(path) = shapes::rrect_path(r, n.el.radius) else { return };
         match &n.image {
-            Some(img) => {
-                let (iw, ih) = (img.w as f32, img.h as f32);
-                let (sx, sy) = match n.el.fit {
-                    Fit::Fill => (r.w / iw, r.h / ih),
-                    Fit::Cover => {
-                        let s = (r.w / iw).max(r.h / ih);
-                        (s, s)
-                    }
-                    Fit::Contain => {
-                        let s = (r.w / iw).min(r.h / ih);
-                        (s, s)
-                    }
-                };
-                let dw = iw * sx;
-                let dh = ih * sy;
-                let dx = r.x + (r.w - dw) / 2.0;
-                let dy = r.y + (r.h - dh) / 2.0;
-                let pat_ts = Transform::from_row(sx, 0.0, 0.0, sy, dx, dy);
-                let mut paint = Paint { anti_alias: true, ..Default::default() };
-                paint.shader = Pattern::new(img.pixmap.as_ref(), SpreadMode::Pad, FilterQuality::Bicubic, 1.0, pat_ts);
-                if n.el.fit == Fit::Contain {
-                    let dr = Rect::new(dx, dy, dw, dh);
-                    let clip = r.intersect(&dr).unwrap_or(dr);
-                    if let Some(p2) = rrect_path(clip, n.el.radius) {
-                        pm.fill_path(&p2, &paint, FillRule::Winding, self.ts, mask);
-                    }
-                } else {
-                    pm.fill_path(&path, &paint, FillRule::Winding, self.ts, mask);
-                }
-            }
+            Some(img) => self.draw_image(pm, img, n.el.fit, 1.0, r, &path, ts, clip),
             None => {
-                pm.fill_path(&path, &solid(Color::rgba8(0xE5, 0xE7, 0xEB, 255)), FillRule::Winding, self.ts, mask);
+                pm.fill_path(&path, &solid(Color::rgba8(0xE5, 0xE7, 0xEB, 255)), FillRule::Winding, ts, clip);
                 let mut pb = PathBuilder::new();
                 pb.move_to(r.x, r.y);
                 pb.line_to(r.right(), r.bottom());
@@ -293,79 +598,25 @@ impl<'a> Painter<'a> {
                 pb.line_to(r.x, r.bottom());
                 if let Some(p) = pb.finish() {
                     let stroke = Stroke { width: 1.0, ..Default::default() };
-                    let own = self.mask_for(mask, r, n.el.radius);
-                    pm.stroke_path(&p, &solid(Color::rgba8(0x9C, 0xA3, 0xAF, 255)), &stroke, self.ts, own.as_ref().or(mask));
+                    let own = self.path_mask(&path, ts, clip);
+                    pm.stroke_path(&p, &solid(Color::rgba8(0x9C, 0xA3, 0xAF, 255)), &stroke, ts, own.as_ref().or(clip));
                 }
             }
         }
     }
 
-    fn icon(&self, pm: &mut Pixmap, i: usize, mask: Option<&Mask>) {
-        let n = &self.scene.nodes[i];
-        let r = n.rect;
-        let name = n.el.icon.clone().unwrap_or_default();
-        let Some(icon) = crate::icons::lookup(&name) else {
-            if let Some(path) = rrect_path(r, [2.0; 4]) {
-                let stroke = Stroke { width: 1.5, dash: tiny_skia::StrokeDash::new(vec![3.0, 2.0], 0.0), ..Default::default() };
-                pm.stroke_path(&path, &solid(n.el.color), &stroke, self.ts, mask);
-            }
-            return;
-        };
-        let k = (r.w / 24.0).min(r.h / 24.0);
-        let ox = r.x + (r.w - 24.0 * k) / 2.0;
-        let oy = r.y + (r.h - 24.0 * k) / 2.0;
-        let ts = self.ts.pre_concat(Transform::from_row(k, 0.0, 0.0, k, ox, oy));
-        let stroke = Stroke { width: n.el.icon_stroke, line_cap: LineCap::Round, line_join: LineJoin::Round, ..Default::default() };
-        pm.stroke_path(&icon.path, &solid(n.el.color), &stroke, ts, mask);
-    }
-
-    fn text(&self, pm: &mut Pixmap, i: usize, mask: Option<&Mask>) {
-        let n = &self.scene.nodes[i];
-        let Some(tl) = &n.text else { return };
-        draw_text_layout(pm, self.engine, tl, n.rect, n.el.text_align, n.el.color, n.el.underline, n.el.strike, self.ts, mask);
+    fn missing_icon(&self, pm: &mut Pixmap, n: &SNode, ts: Transform, clip: Option<&Mask>) {
+        if let Some(path) = shapes::rrect_path(n.rect, [2.0; 4]) {
+            let stroke = Stroke { width: 1.5, dash: StrokeDash::new(vec![3.0, 2.0], 0.0), ..Default::default() };
+            pm.stroke_path(&path, &solid(n.el.color), &stroke, ts, clip);
+        }
     }
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn draw_text_layout(
-    pm: &mut Pixmap,
-    engine: &TextEngine,
-    tl: &crate::text::TextLayout,
-    r: Rect,
-    align: crate::model::TextAlign,
-    color: Color,
-    underline: bool,
-    strike: bool,
-    ts: Transform,
-    mask: Option<&Mask>,
-) {
-    let paint = solid(color);
-    let k = tl.font_size / engine.upem;
-    for (li, line) in tl.lines.iter().enumerate() {
-        let x0 = line_x(r, line.width, align);
-        let base = r.y + li as f32 * tl.line_height + tl.baseline;
-        for g in &line.glyphs {
-            if let Some(path) = engine.glyph_path(g.gid, tl.wght, tl.opsz) {
-                let gts = ts.pre_concat(Transform::from_row(k, 0.0, 0.0, -k, x0 + g.x, base - g.dy));
-                pm.fill_path(&path, &paint, FillRule::Winding, gts, mask);
-            }
-        }
-        if (underline || strike) && line.width > 0.0 {
-            let (upos, th) = engine.underline(tl.font_size);
-            let mut lines = Vec::new();
-            if underline {
-                lines.push(base + upos);
-            }
-            if strike {
-                lines.push(base - engine.x_height(tl.font_size) / 2.0);
-            }
-            for y in lines {
-                if let Some(rr) = tiny_skia::Rect::from_xywh(x0, y - th / 2.0, line.width, th) {
-                    pm.fill_rect(rr, &paint, ts, mask);
-                }
-            }
-        }
-    }
+pub fn draw_text_layout(pm: &mut Pixmap, engine: &TextEngine, tl: &TextLayout, r: Rect, align: TextAlign, color: Color, _underline: bool, _strike: bool, ts: Transform, mask: Option<&Mask>) {
+    let placed = tl.place(r, align);
+    draw_glyph_runs(pm, engine, &placed, ts, mask, Some(color));
 }
 
 pub const MAX_PIXELS: f32 = 64_000_000.0;
@@ -388,7 +639,12 @@ pub fn render(scene: &Scene, engine: &TextEngine, mut opts: RenderOpts) -> Pixma
         Some(p) => p,
         None => return Pixmap::new(1, 1).unwrap_or_else(|| unreachable!()),
     };
-    let p = Painter { scene, engine, opts, ts: Transform::from_scale(opts.scale, opts.scale), pw, ph };
+    if scene.nodes.is_empty() {
+        return pm;
+    }
+    let base = Transform::from_scale(opts.scale, opts.scale);
+    let ts = node_transforms(scene, base);
+    let p = Painter { scene, engine, opts, pw, ph, ts };
     p.paint(0, &mut pm, None);
     pm
 }
@@ -401,7 +657,7 @@ pub fn draw_label(pm: &mut Pixmap, engine: &TextEngine, text: &str, x: f32, y: f
     if let Some(path) = rrect_path(r, [3.0; 4]) {
         pm.fill_path(&path, &solid(bg), FillRule::Winding, ts, None);
     }
-    draw_text_layout(pm, engine, &tl, Rect::new(x + 5.0, y, tl.width, 16.0), crate::model::TextAlign::Left, Color::WHITE, false, false, ts, None);
+    draw_text_layout(pm, engine, &tl, Rect::new(x + 5.0, y, tl.width, 16.0), TextAlign::Left, Color::WHITE, false, false, ts, None);
     r
 }
 
@@ -414,7 +670,7 @@ pub fn outline_rect(pm: &mut Pixmap, r: Rect, color: Color, fill_alpha: f32, wid
         }
         let mut stroke = Stroke { width, ..Default::default() };
         if dashed {
-            stroke.dash = tiny_skia::StrokeDash::new(vec![4.0, 3.0], 0.0);
+            stroke.dash = StrokeDash::new(vec![4.0, 3.0], 0.0);
         }
         pm.stroke_path(&path, &solid(color), &stroke, ts, None);
     }
