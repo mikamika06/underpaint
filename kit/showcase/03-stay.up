@@ -52,7 +52,7 @@ page "Stay"
                 text p2Title "Steps from the water" style=body weight=600 color=$ink
                 text p2Body "A private path leads down to the bay." style=footnote color=$muted w=fill
       spacer
-      row bar w=fill h=88 px=24 pb=12 gap=16 align=center justify=between fill=$surface stroke=1,$line sides=top
+      row bar w=fill px=24 pt=12 pb=40 gap=16 align=center justify=between fill=$surface stroke=1,$line sides=top
         col price gap=2
           text priceLine "€184 night" style=bodyStrong color=$ink tabular=true
           text dates "14 – 19 Mar" style=footnote color=$ink underline=true
