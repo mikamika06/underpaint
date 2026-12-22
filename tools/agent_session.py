@@ -12,11 +12,12 @@ import urllib.request
 import sys
 import tempfile
 import threading
+import tempfile
 import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-WORK_BASE = Path("/tmp/underpaint-sessions")
+WORK_BASE = Path(tempfile.gettempdir()) / "underpaint-sessions"
 PROMPT_SUFFIX = "Use only the Underpaint tools (mcp__underpaint__*) for this. Work in the current folder."
 DISALLOWED = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task", "Agent"]
 
@@ -396,7 +397,7 @@ def main():
                 "--allowedTools mcp__underpaint__* and --disallowedTools " + " ".join(DISALLOWED),
                 "--permission-prompts none: anything else is denied, nobody answers prompts",
                 "the prompt suffix is in prompt_sent; nothing else is added",
-                "claude is the real binary, not the cmux shim on PATH (the shim adds --settings with cmux hooks)",
+                "claude is the installed binary, not a wrapper on PATH that could add its own settings",
                 "session persistence is on so that follow-up screens resume the same conversation",
             ],
         },

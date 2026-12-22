@@ -42,7 +42,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 314,
-    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954644609-ku6e3o.png]"
+    "result_head": "A 1240x420: 0 errors, 0 warnings, no defects\nImage: screen A at 1.26x (1563x530 px).\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954644609-ku6e3o.png]"
   },
   {
     "id": "toolu_01Tseau8VvdYrdTcgXQArzHa",
@@ -78,7 +78,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 366,
-    "result_head": "Wrote hum.up (55 lines, 1 screen).\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954680316-kaugut.png]"
+    "result_head": "Wrote hum.up (55 lines, 1 screen).\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954680316-kaugut.png]"
   },
   {
     "id": "toolu_013ehrce2CcjD2e9QK6MYGhf",
@@ -87,7 +87,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 471,
-    "result_head": "Patched hum.up:\n  set: changed NowPlaying/page/body/progress\n  set: changed NowPlaying/page/transport\n  set: changed NowPlaying/page/extras\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954684722-e5d0qc.png]"
+    "result_head": "Patched hum.up:\n  set: changed NowPlaying/page/body/progress\n  set: changed NowPlaying/page/transport\n  set: changed NowPlaying/page/extras\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: screen NowPlaying at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954684722-e5d0qc.png]"
   },
   {
     "id": "toolu_01Ff1BbsEuYdCLiKfFrr2mbP",
@@ -114,7 +114,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 433,
-    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to hum-now-playing.png.\nImage: NowPlaying/page/body/progress at 2.00x, box x=20 y=551 w=353 h=80.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954686312-57ko3f.png]"
+    "result_head": "NowPlaying 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to hum-now-playing.png.\nImage: NowPlaying/page/body/progress at 2.00x, box x=20 y=551 w=353 h=80.\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954686312-57ko3f.png]"
   },
   {
     "id": "toolu_01EiKfzEhj5rM21CBD45V64m",

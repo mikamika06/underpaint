@@ -69,7 +69,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 392,
-    "result_head": "Album 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to hum-album.png.\nImage: screen Album at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954993066-mxaxib.png]"
+    "result_head": "Album 393x852: 0 errors, 0 warnings, no defects\nWrote the clean image (786x1704 px, no defect boxes) to hum-album.png.\nImage: screen Album at 1.84x (724x1568 px).\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954993066-mxaxib.png]"
   },
   {
     "id": "toolu_01AXwAoh9XvLcvdJ8LKRrRpK",
@@ -105,6 +105,6 @@
     "is_error": false,
     "images": 1,
     "result_chars": 487,
-    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nAlbum 393x852: 0 errors, 0 warnings, no defects\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.87x (1291x893 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-hum-work/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954996273-mfvady.png]"
+    "result_head": "Home 393x852: 0 errors, 0 warnings, no defects\nAlbum 393x852: 0 errors, 0 warnings, no defects\nNowPlaying 393x852: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.87x (1291x893 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/7bb50481-1b39-40ed-8a79-24eefbdc44af/tool-results/mcp-underpaint-blob-1797954996273-mfvady.png]"
   }
 ]

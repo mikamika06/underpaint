@@ -4,13 +4,9 @@ node_modules/
 *.profraw
 /oracle/last-run.json
 /editor/dist/
-/team/
-/STATUS.md
-/publish.json
 .DS_Store
 /oracle/out/
 /editor/public/underpaint.wasm
-/.box-out/
 /oracle/pixeldiff-out/
 /oracle/.react-deps/
 /oracle/reactbuild-out/

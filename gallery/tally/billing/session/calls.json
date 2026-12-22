@@ -15,7 +15,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 632,
-    "result_head": "Billing 1440x864: 0 errors, 1 warning\n  D1 warning spacing at Billing/app/main/body/left/plan/actions/cancel (line 391): button cancel uses padding-right 0 px where 2 matching siblings use 16 px Fix: set pr=16 to match\nWrote the clean image (2880x1728 px, no defect boxes) to tally-billing.png.\nImage: screen Billing at 0.96x (1383x830 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpain"
+    "result_head": "Billing 1440x864: 0 errors, 1 warning\n  D1 warning spacing at Billing/app/main/body/left/plan/actions/cancel (line 391): button cancel uses padding-right 0 px where 2 matching siblings use 16 px Fix: set pr=16 to match\nWrote the clean image (2880x1728 px, no defect boxes) to tally-billing.png.\nImage: screen Billing at 0.96x (1383x830 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpain"
   },
   {
     "id": "toolu_01F8dDnmbiaeDUadtP4QBnVU",
@@ -42,7 +42,7 @@
     "is_error": false,
     "images": 1,
     "result_chars": 464,
-    "result_head": "Billing 1440x864: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x1728 px, no defect boxes) to tally-billing.png.\nImage: screen Billing at 0.96x (1383x830 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797958335846-4u81qc.png]"
+    "result_head": "Billing 1440x864: 0 errors, 0 warnings, no defects\nWrote the clean image (2880x1728 px, no defect boxes) to tally-billing.png.\nImage: screen Billing at 0.96x (1383x830 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797958335846-4u81qc.png]"
   },
   {
     "id": "toolu_013UTVGKWMsjkp7Sk5YqLtc1",
@@ -51,6 +51,6 @@
     "is_error": false,
     "images": 1,
     "result_chars": 498,
-    "result_head": "Overview 1440x1316: 0 errors, 0 warnings, no defects\nCustomers 1440x968: 0 errors, 0 warnings, no defects\nBilling 1440x864: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.33x (1526x508 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/-private-tmp-claude-501-s-780461912077-scratchpad-underpaint-agentx-sessions-tally-work/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797958336091-v65dy5.png]"
+    "result_head": "Overview 1440x1316: 0 errors, 0 warnings, no defects\nCustomers 1440x968: 0 errors, 0 warnings, no defects\nBilling 1440x864: 0 errors, 0 warnings, no defects\nImage: board of 3 screens at 0.33x (1526x508 px), scaled down to fit; render one screen or a node for detail.\n[Image: source: ~/.claude/projects/session/5276268a-9682-43df-9e6f-bd955a6b9241/tool-results/mcp-underpaint-blob-1797958336091-v65dy5.png]"
   }
 ]
