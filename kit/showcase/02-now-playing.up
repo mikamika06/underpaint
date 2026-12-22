@@ -6,9 +6,9 @@ page "Music"
     rect shade w=393 h=852 pos=abs x=0 y=0 fill=linear(180,#0B0A2400 30%,#0B0A24CC 100%)
     col page w=fill h=fill px=24
       StatusBar tone=light
-      rect grabber w=36 h=5 radius=full fill=#FFFFFF59 self=center
+      rect grabber w=36 h=4 radius=full fill=#FFFFFF59 self=center
       col art w=fill pt=28 pb=32 align=center
-        image cover "lib:album-01" w=345 h=345 radius=12 fit=cover shadow=0,2,6,#0000004D;0,24,56,#00000080 alt="Liquid Hours album cover"
+        image cover "lib:album-01" w=344 h=344 radius=12 fit=cover shadow=0,2,6,#0000004D;0,24,56,#00000080 alt="Liquid Hours album cover"
       row meta w=fill gap=12 align=center
         col names grow=1 gap=2
           text title "Liquid Hours" style=title3 color=#FFFFFF maxlines=1 w=fill
@@ -16,11 +16,11 @@ page "Music"
         IconButton icon="ph:star-bold" label="Favourite" variant=glass size=sm
         IconButton icon="ph:dots-three-bold" label="More" variant=glass size=sm
       col progress w=fill pt=28 gap=8
-        row track w=fill h=6 radius=full fill=#FFFFFF33 clip=true
+        row track w=fill h=4 radius=full fill=#FFFFFF33 clip=true
           rect played w=42% h=fill radius=full fill=#FFFFFFCC
         row times w=fill align=center justify=between
           text elapsed "1:48" style=caption color=#FFFFFF80 tabular=true
-          row quality h=18 px=6 gap=4 radius=4 fill=#FFFFFF1A align=center
+          row quality h=20 px=6 gap=4 radius=4 fill=#FFFFFF1A align=center
             icon qualityIcon "ph:waveform-bold" size=11 color=#FFFFFFA6
             text qualityLabel "Lossless" style=caption weight=600 color=#FFFFFFA6
           text remaining "−2:09" style=caption color=#FFFFFF80 tabular=true
@@ -31,9 +31,9 @@ page "Music"
           icon playIcon "ph:pause-fill" size=52 color=#FFFFFF
         row next w=64 h=64 align=center justify=center role=button label="Next"
           icon nextIcon "ph:fast-forward-fill" size=40 color=#FFFFFF
-      row volume w=fill pt=24 gap=14 align=center
+      row volume w=fill pt=24 gap=16 align=center
         icon quiet "ph:speaker-none-fill" size=16 color=#FFFFFF99
-        row vtrack grow=1 h=6 radius=full fill=#FFFFFF33 clip=true
+        row vtrack grow=1 h=4 radius=full fill=#FFFFFF33 clip=true
           rect level w=64% h=fill radius=full fill=#FFFFFFCC
         icon loud "ph:speaker-high-fill" size=18 color=#FFFFFF99
       spacer

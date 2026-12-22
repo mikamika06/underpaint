@@ -1,0 +1,174 @@
+use "underpaint:kit"
+
+page "Dashboard"
+  screen Overview w=1440 h=1024 fill=$surface target=32
+    row app w=fill h=fill
+      col sidebar w=248 h=fill px=12 py=16 gap=24 fill=$bg stroke=1,$line sides=right
+        row workspace w=fill h=40 px=8 gap=12 align=center role=button
+          row logo w=24 h=24 radius=7 fill=$ink align=center justify=center
+            icon logoMark "ph:lightning-fill" size=14 color=$bg
+          text workspaceName "Northwind" style=label weight=600 color=$ink w=fill
+          icon switcher "chevrons-up-down" size=14 color=$subtle
+        col nav w=fill gap=2
+          SidebarItem icon="house" label="Overview" active=true
+          SidebarItem icon="credit-card" label="Payments" count=12
+          SidebarItem icon="users" label="Customers"
+          SidebarItem icon="file-text" label="Invoices"
+          SidebarItem icon="repeat" label="Subscriptions"
+          SidebarItem icon="chart-column" label="Reports"
+        col shortcuts w=fill gap=2
+          row shortcutsHead px=10 pb=6
+            text shortcutsTitle "Shortcuts" style=caption color=$subtle
+          SidebarItem icon="ph:circle-fill" label="Q4 board deck" glyph.color=$chart.1 glyph.size=10
+          SidebarItem icon="ph:circle-fill" label="Churn review" glyph.color=$chart.3 glyph.size=10
+          SidebarItem icon="ph:circle-fill" label="EU expansion" glyph.color=$chart.2 glyph.size=10
+        spacer
+        row me w=fill h=48 px=8 gap=12 align=center radius=10 role=button
+          Avatar src="lib:portrait-05" size=sm
+          col meText grow=1 gap=0
+            text meName "Lucía Ortega" style=label weight=600 color=$ink
+            text meMail "lucia@northwind.co" style=caption color=$muted
+          icon meMore "ellipsis" size=16 color=$subtle
+      col main grow=1 h=fill
+        row header w=fill h=64 px=32 gap=16 align=center stroke=1,$line sides=bottom
+          text crumbs "Overview" style=headline color=$ink
+          spacer
+          Search text="Search payments, customers" shortcut="⌘K" variant=outline root.w=320 root.h=36
+          IconButton icon="bell" label="Notifications" variant=outline size=sm root.radius=8 root.w=36 root.h=36
+          Button "New payment" size=sm icon="plus"
+        col content w=fill px=32 py=28 gap=24
+          row titlebar w=fill align=end justify=between
+            col titles gap=4
+              text greeting "Good morning, Lucía" style=title2 color=$ink
+              text summary "Here is how Northwind is doing this month." style=body color=$muted
+            Segmented root.w=280
+              Segment label="7d"
+              Segment label="30d" active=true
+              Segment label="90d"
+              Segment label="12m"
+          grid kpis w=fill cols=4 gap=16
+            Card root.p=20 root.gap=16
+              Stat label="Gross volume" value="$1.28M" delta="+18.2%"
+              chart volume kind=area data="42,48,45,53,51,58,62,59,66,71,69,78" w=fill h=48 color=$chart.1 fill=linear(180,#3E63DD33,#3E63DD00) smooth=true
+            Card root.p=20 root.gap=16
+              Stat label="Net revenue" value="$412,904" delta="+9.6%"
+              chart net kind=area data="30,31,35,33,36,38,37,41,40,43,45,47" w=fill h=48 color=$chart.2 fill=linear(180,#12A59433,#12A59400) smooth=true
+            Card root.p=20 root.gap=16
+              Stat label="New customers" value="2,341" delta="+4.1%"
+              chart customers kind=bar data="12,15,11,18,16,20,22,19,24,21,26,28" w=fill h=48 color=$chart.1 radius=2 barwidth=0.55 highlight=11
+            Card root.p=20 root.gap=16
+              Stat label="Churn rate" value="1.9%" delta="+0.3%" trend=down
+              chart churn kind=spark data="1.4,1.5,1.5,1.6,1.5,1.7,1.6,1.8,1.7,1.8,1.9,1.9" w=fill h=48 color=$danger
+          row middle w=fill gap=16 align=stretch
+            Card root.grow=1 root.p=24 root.gap=20
+              row chartHead w=fill align=start justify=between
+                col chartTitle gap=4
+                  text chartLabel "Revenue" style=label color=$muted
+                  row chartValueRow gap=12 align=baseline
+                    text chartValue "$412,904.18" style=title2 color=$ink tabular=true
+                    Badge label="+9.6% vs Nov" tone=success
+                row legend gap=16 align=center
+                  row l1 gap=8 align=center
+                    rect l1Dot w=8 h=8 radius=full fill=$chart.1
+                    text l1Text "This month" style=caption color=$muted
+                  row l2 gap=8 align=center
+                    rect l2Dot w=8 h=8 radius=full fill=$line2
+                    text l2Text "Last month" style=caption color=$muted
+              stack plot w=fill h=188
+                chart last kind=line data="18,22,21,26,25,29,31,28,33,35,34,38,36,40,42" w=fill h=188 color=$line2 sw=1.5 smooth=true min=0 max=60
+                chart this kind=area data="20,24,27,26,31,34,33,39,41,40,46,49,48,53,57" w=fill h=188 color=$chart.1 fill=linear(180,#3E63DD29,#3E63DD00) smooth=true grid=4 gridcolor=$line min=0 max=60
+              row axis w=fill justify=between
+                text a1 "Dec 1" style=caption color=$subtle
+                text a2 "Dec 5" style=caption color=$subtle
+                text a3 "Dec 9" style=caption color=$subtle
+                text a4 "Dec 13" style=caption color=$subtle
+                text a5 "Dec 17" style=caption color=$subtle
+                text a6 "Dec 22" style=caption color=$subtle
+            Card root.w=360 root.p=24 root.gap=16
+              text splitTitle "Volume by method" style=label color=$muted
+              row splitBody w=fill gap=20 align=center
+                stack donut w=128 h=128 align=center justify=center
+                  chart split kind=donut data="54,23,14,9" colors="$chart.1,$chart.2,$chart.3,$chart.5" w=128 h=128 thickness=16 gap=4
+                  col donutCenter gap=0 align=center
+                    text donutValue "54%" style=headline color=$ink tabular=true
+                    text donutLabel "Cards" style=caption color=$muted
+                col splitLegend grow=1 gap=12
+                  row m1 w=fill gap=8 align=center
+                    rect m1Dot w=8 h=8 radius=2 fill=$chart.1
+                    text m1Name "Cards" style=footnote color=$ink w=fill
+                    text m1Value "$691K" style=footnote color=$muted tabular=true
+                  row m2 w=fill gap=8 align=center
+                    rect m2Dot w=8 h=8 radius=2 fill=$chart.2
+                    text m2Name "SEPA" style=footnote color=$ink w=fill
+                    text m2Value "$294K" style=footnote color=$muted tabular=true
+                  row m3 w=fill gap=8 align=center
+                    rect m3Dot w=8 h=8 radius=2 fill=$chart.3
+                    text m3Name "Wallets" style=footnote color=$ink w=fill
+                    text m3Value "$179K" style=footnote color=$muted tabular=true
+                  row m4 w=fill gap=8 align=center
+                    rect m4Dot w=8 h=8 radius=2 fill=$chart.5
+                    text m4Name "Other" style=footnote color=$ink w=fill
+                    text m4Value "$115K" style=footnote color=$muted tabular=true
+              spacer
+              row health w=fill gap=12
+                col auth grow=1 p=12 gap=4 radius=10 fill=$surface2
+                  text authLabel "Authorization rate" style=caption color=$muted
+                  text authValue "97.8%" style=headline color=$ink tabular=true
+                col disputes grow=1 p=12 gap=4 radius=10 fill=$surface2
+                  text disputesLabel "Dispute rate" style=caption color=$muted
+                  text disputesValue "0.04%" style=headline color=$ink tabular=true
+              divider w=fill
+              row payoutRow w=fill align=center justify=between
+                col payoutText gap=2
+                  text payoutLabel "Next payout" style=caption color=$muted
+                  text payoutValue "$84,120.00 · Dec 24" style=label weight=600 color=$ink tabular=true
+                Button "Details" variant=outline size=sm
+          Card root.p=0 root.gap=0 root.clip=true
+            row tableHead w=fill h=56 px=24 align=center justify=between
+              text tableTitle "Recent payments" style=headline color=$ink
+              Button "View all" variant=ghost size=sm trail="arrow-right"
+            TableHeader
+              text h1 "Customer" style=caption weight=600 color=$muted w=fill
+              text h2 "Amount" style=caption weight=600 color=$muted w=120 align=right
+              text h3 "Method" style=caption weight=600 color=$muted w=140
+              text h4 "Status" style=caption weight=600 color=$muted w=112
+              text h5 "Date" style=caption weight=600 color=$muted w=120 align=right
+            TableRow
+              row c1 w=fill gap=12 align=center
+                Avatar src="lib:portrait-02" size=sm
+                col c1Text gap=0
+                  text c1Name "Kwame Mensah" style=label weight=600 color=$ink
+                  text c1Mail "kwame@fieldnotes.io" style=caption color=$muted
+              text c1Amount "$2,400.00" style=label weight=600 color=$ink w=120 align=right tabular=true
+              row c1Method w=140 gap=8 align=center
+                icon c1MethodIcon "credit-card" size=16 color=$muted
+                text c1MethodText "Visa •• 4242" style=footnote color=$ink
+              row c1Status w=112
+                Badge label="Paid" tone=success dot=true
+              text c1Date "Dec 22, 09:14" style=footnote color=$muted w=120 align=right tabular=true
+            TableRow
+              row c2 w=fill gap=12 align=center
+                Avatar src="lib:portrait-12" size=sm
+                col c2Text gap=0
+                  text c2Name "Ayesha Raza" style=label weight=600 color=$ink
+                  text c2Mail "ayesha@orbitlabs.com" style=caption color=$muted
+              text c2Amount "$980.50" style=label weight=600 color=$ink w=120 align=right tabular=true
+              row c2Method w=140 gap=8 align=center
+                icon c2MethodIcon "landmark" size=16 color=$muted
+                text c2MethodText "SEPA transfer" style=footnote color=$ink
+              row c2Status w=112
+                Badge label="Pending" tone=warning dot=true
+              text c2Date "Dec 21, 17:40" style=footnote color=$muted w=120 align=right tabular=true
+            TableRow root.stroke=none
+              row c3 w=fill gap=12 align=center
+                Avatar initials="TB" kind=initials size=sm
+                col c3Text gap=0
+                  text c3Name "Tomás Brandão" style=label weight=600 color=$ink
+                  text c3Mail "tomas@lumen.pt" style=caption color=$muted
+              text c3Amount "$12,000.00" style=label weight=600 color=$ink w=120 align=right tabular=true
+              row c3Method w=140 gap=8 align=center
+                icon c3MethodIcon "wallet" size=16 color=$muted
+                text c3MethodText "Apple Pay" style=footnote color=$ink
+              row c3Status w=112
+                Badge label="Refunded" tone=neutral dot=true
+              text c3Date "Dec 21, 11:02" style=footnote color=$muted w=120 align=right tabular=true
