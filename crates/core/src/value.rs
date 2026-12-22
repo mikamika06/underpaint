@@ -119,19 +119,23 @@ pub fn parse_color(s: &str) -> Result<Color, String> {
 pub enum Paint {
     Solid(Color),
     Linear { angle: f32, stops: Vec<(f32, Color)> },
+    Radial { cx: f32, cy: f32, stops: Vec<(f32, Color)> },
+    Image { src: String, fit: crate::model::Fit, opacity: f32 },
 }
 
 impl Paint {
     pub fn is_visible(&self) -> bool {
         match self {
             Paint::Solid(c) => c.a > 0.0,
-            Paint::Linear { stops, .. } => stops.iter().any(|(_, c)| c.a > 0.0),
+            Paint::Linear { stops, .. } | Paint::Radial { stops, .. } => stops.iter().any(|(_, c)| c.a > 0.0),
+            Paint::Image { opacity, .. } => *opacity > 0.0,
         }
     }
     pub fn average(&self) -> Color {
         match self {
             Paint::Solid(c) => *c,
-            Paint::Linear { stops, .. } => {
+            Paint::Image { .. } => Color::rgba8(0x80, 0x80, 0x80, 255),
+            Paint::Linear { stops, .. } | Paint::Radial { stops, .. } => {
                 let n = stops.len().max(1) as f32;
                 let mut acc = Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
                 for (_, c) in stops {
@@ -175,43 +179,24 @@ pub fn split_args(s: &str) -> Vec<String> {
 
 pub fn parse_paint(s: &str) -> Result<Paint, String> {
     let t = s.trim();
-    let lower = t.to_ascii_lowercase();
-    if let Some(inner) = lower.strip_prefix("linear(").or_else(|| lower.strip_prefix("linear-gradient(")) {
-        let inner = inner.strip_suffix(')').ok_or_else(|| format!("missing ) in {}", t))?;
-        let args = split_args(inner);
-        let mut angle = 180.0;
-        let mut cols: Vec<(Option<f32>, Color)> = Vec::new();
-        for (i, a) in args.iter().enumerate() {
-            let a = a.trim();
-            if i == 0 {
-                let num = a.trim_end_matches("deg");
-                if let Ok(v) = num.parse::<f32>() {
-                    angle = v;
-                    continue;
-                }
-            }
-            let mut parts = a.split_whitespace();
-            let c = parse_color(parts.next().unwrap_or(""))?;
-            let pos = parts.next().and_then(|p| p.trim_end_matches('%').parse::<f32>().ok()).map(|p| p / 100.0);
-            cols.push((pos, c));
-        }
-        if cols.len() < 2 {
-            return Err(format!("a gradient needs two colours: {}", t));
-        }
-        let n = cols.len();
-        let stops = cols
-            .into_iter()
-            .enumerate()
-            .map(|(i, (p, c))| (p.unwrap_or(i as f32 / (n - 1) as f32), c))
-            .collect();
-        return Ok(Paint::Linear { angle, stops });
+    let low = t.to_ascii_lowercase();
+    if ["linear", "radial", "image(", "url("].iter().any(|p| low.starts_with(p)) {
+        return crate::paint::parse_one(t);
     }
     Ok(Paint::Solid(parse_color(t)?))
 }
 
 pub fn parse_num(s: &str) -> Result<f32, String> {
-    let t = s.trim().trim_end_matches("px");
-    t.parse::<f32>().map_err(|_| format!("`{}` is not a number", s))
+    let t = s.trim();
+    let t = ["px", "pt", "dp", "sp"].iter().find_map(|u| t.strip_suffix(u)).unwrap_or(t);
+    t.parse::<f32>().map_err(|_| {
+        let low = s.trim().to_ascii_lowercase();
+        if low.ends_with("rem") || low.ends_with("em") {
+            format!("`{}` is not a number; write pixels (1rem = 16)", s)
+        } else {
+            format!("`{}` is not a number", s)
+        }
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -237,7 +222,7 @@ pub fn parse_size(s: &str) -> Result<SizeSpec, String> {
 }
 
 pub fn parse_box4(s: &str) -> Result<[f32; 4], String> {
-    let parts: Vec<f32> = split_args(s).iter().map(|p| parse_num(p)).collect::<Result<_, _>>()?;
+    let parts: Vec<f32> = s.split(|c: char| c == ',' || c.is_whitespace()).filter(|p| !p.is_empty()).map(parse_num).collect::<Result<_, _>>()?;
     match parts.len() {
         1 => Ok([parts[0]; 4]),
         2 => Ok([parts[0], parts[1], parts[0], parts[1]]),
@@ -265,6 +250,7 @@ pub fn parse_shadows(s: &str) -> Result<Vec<Shadow>, String> {
         "sm" => Some("0,1,2,0,#0F172A14"),
         "md" => Some("0,4,12,0,#0F172A1A"),
         "lg" => Some("0,12,32,0,#0F172A24"),
+        "xl" => Some("0,24,48,-8,#0F172A33"),
         _ => None,
     };
     let src = presets.unwrap_or(t);

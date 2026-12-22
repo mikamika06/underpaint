@@ -1,0 +1,73 @@
+// about: desktop plan picker with three plans side by side, a yearly price with a per-month note and a comparison link
+// expect: rhythm plans/basic
+// expect: align teamprice/per
+// expect: align team/flag
+tokens
+  bg #FFFFFF
+  surface #FFFFFF
+  ink #0A0A0A
+  muted #646464
+  line #E6E6E6
+  accent #1D4ED8
+  accent.soft #EEF3FF
+  space.1 4
+  space.2 8
+  space.3 12
+  space.4 16
+  space.6 24
+  space.8 32
+  space.12 48
+  space.16 64
+  radius.md 12
+  radius.lg 16
+  display 44/52/800
+  h2 22/28/700
+  price 36/44/700
+  body 16/24
+  small 14/20
+
+component Line label="Feature"
+  row w=fill gap=$space.2 align=center
+    icon "check" size=16 color=$accent
+    text "{label}" style=$small color=$ink w=fill
+
+screen Plans w=1440 h=hug fill=$bg
+  col page w=fill px=200 py=$space.16 gap=$space.12 align=center
+    col intro gap=$space.3 align=center
+      text title "Pick the plan that fits your team" style=$display color=$ink align=center
+      text "Switch or cancel any time." style=$body color=$muted
+    row plans w=fill gap=$space.6 align=start
+      col basic w=fill pad=$space.8 gap=$space.4 radius=$radius.lg stroke=$line
+        text bname "Basic" style=$h2 color=$ink
+        row basicprice gap=$space.1 align=baseline
+          text "$0" style=$price color=$ink
+          text "/ month" style=$small color=$muted
+        Line label="3 projects"
+        Line label="Community support"
+        row bcta w=fill h=44 radius=$radius.md stroke=$line align=center justify=center role=button
+          text "Start free" style=$body weight=600 color=$ink
+      col pro w=fill pad=$space.8 gap=$space.4 radius=$radius.lg stroke=$line
+        text pname "Pro" style=$h2 color=$ink
+        row proprice gap=$space.1 align=baseline
+          text "$12" style=$price color=$ink
+          text "/ month" style=$small color=$muted
+        Line label="Unlimited projects"
+        Line label="Version history"
+        Line label="Email support"
+        row pcta w=fill h=44 radius=$radius.md stroke=$line align=center justify=center role=button
+          text "Choose Pro" style=$body weight=600 color=$ink
+      col team w=fill pad=$space.8 gap=$space.4 radius=$radius.lg stroke=$line
+        row flag pos=abs right=24 y=-36 h=28 px=$space.3 radius=full fill=$accent align=center
+          text "Best value" style=$small weight=600 color=#FFFFFF
+        text tname "Team" style=$h2 color=$ink
+        row teamprice gap=$space.1 align=end
+          text "$24" style=$price color=$ink
+          text per "/ month" style=$small color=$muted
+        Line label="Everything in Pro"
+        Line label="Admin roles"
+        Line label="Priority support"
+        row tcta w=fill h=44 radius=$radius.md fill=$accent align=center justify=center role=button
+          text "Choose Team" style=$body weight=600 color=#FFFFFF
+    row compare h=44 gap=$space.1 align=center role=link
+      text "Compare all features" style=$body weight=600 color=$accent
+      icon "arrow-right" size=16 color=$accent

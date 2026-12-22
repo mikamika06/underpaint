@@ -103,7 +103,34 @@ fn paint_value(p: &Paint, theme: &Theme, last: bool) -> String {
                 .collect();
             format!("linear-gradient({}deg,{})", num(*angle), s.join(","))
         }
+        Paint::Radial { cx, cy, stops } => {
+            let s: Vec<String> = stops.iter().map(|(p, c)| format!("{} {}%", css_color(*c, theme), num(p * 100.0))).collect();
+            format!("radial-gradient(circle farthest-corner at {}% {}%,{})", num(cx * 100.0), num(cy * 100.0), s.join(","))
+        }
+        Paint::Image { src, fit, .. } => format!(
+            "url({}) center / {} no-repeat",
+            theme.url(src),
+            match fit {
+                crate::model::Fit::Cover => "cover",
+                crate::model::Fit::Contain => "contain",
+                crate::model::Fit::Fill => "100% 100%",
+            }
+        ),
     }
+}
+
+fn width_class(prefix: &str, w: f32) -> String {
+    if (w - 1.0).abs() < 1e-6 {
+        prefix.to_string()
+    } else if (w - w.round()).abs() < 1e-6 {
+        format!("{}-{}", prefix, num(w))
+    } else {
+        format!("{}-{}", prefix, arb(&pxs(w)))
+    }
+}
+
+fn prop_class(p: &str, v: &str) -> String {
+    format!("[{}:{}]", p, v.replace('"', "'").replace(' ', "_"))
 }
 
 fn shadow_value(s: &[Shadow], theme: &Theme) -> String {
@@ -296,7 +323,11 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                 }
                 let n = ps.len();
                 let v: Vec<String> = ps.iter().enumerate().map(|(i, p)| paint_value(p, theme, i + 1 == n)).collect();
-                out.push(format!("bg-{}", arb(&v.join(","))));
+                if ps.iter().any(|p| matches!(p, Paint::Image { .. })) {
+                    out.push(prop_class("background", &v.join(",")));
+                } else {
+                    out.push(format!("bg-{}", arb(&v.join(","))));
+                }
             }
             Decl::Placeholder => out.push("bg-[#E5E7EB]".into()),
             Decl::Radius(r) => {
@@ -327,22 +358,34 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                     out.push(format!("outline-offset-{}", arb(&pxs(-*w))));
                 }
             }
-            Decl::StrokeOverlay { w, color: c } => {
-                let ring = if (*w - 1.0).abs() < 1e-6 {
-                    "after:inset-ring".to_string()
-                } else if (w - w.round()).abs() < 1e-6 {
-                    format!("after:inset-ring-{}", num(*w))
+            Decl::StrokeOverlay { w, color: c, out: o, dashed, sides, radius } => {
+                out.extend(["after:pointer-events-none".to_string(), "after:absolute".into()]);
+                out.push(if *o > 0.0 { format!("after:{}", signed("inset", -*o)) } else { "after:inset-0".into() });
+                if *o > 0.0 {
+                    let p = |v: f32| if v == 0.0 { "0".to_string() } else { pxs(v) };
+                    out.push(format!("after:rounded-{}", arb(&format!("{} {} {} {}", p(radius[0]), p(radius[1]), p(radius[2]), p(radius[3])))));
                 } else {
-                    format!("after:inset-ring-{}", arb(&pxs(*w)))
-                };
-                out.extend([
-                    "after:pointer-events-none".to_string(),
-                    "after:absolute".into(),
-                    "after:inset-0".into(),
-                    "after:rounded-[inherit]".into(),
-                    ring,
-                    format!("after:inset-ring-{}", color(*c, theme)),
-                ]);
+                    out.push("after:rounded-[inherit]".into());
+                }
+                if sides.iter().all(|v| *v) {
+                    out.push(format!("after:{}", width_class("border", *w)));
+                } else {
+                    for (k, side) in ["t", "r", "b", "l"].iter().enumerate() {
+                        if sides[k] {
+                            out.push(format!("after:{}", width_class(&format!("border-{}", side), *w)));
+                        }
+                    }
+                }
+                out.push(format!("after:border-{}", color(*c, theme)));
+                if *dashed {
+                    out.push("after:border-dashed".into());
+                }
+            }
+            Decl::Css(p, v) => out.push(prop_class(p, v)),
+            Decl::Mode(m) => {
+                if let Some(cls) = m.parse::<usize>().ok().and_then(|k| theme.mode_class(k)) {
+                    out.push(cls);
+                }
             }
             Decl::Opacity(o) => {
                 let pct = o * 100.0;
@@ -352,7 +395,7 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                     out.push(format!("opacity-{}", arb(&num(*o))));
                 }
             }
-            Decl::Hidden => out.push("invisible".into()),
+            Decl::Hidden => out.push("hidden".into()),
             Decl::FontSize(v) => match token {
                 Some(t) => out.push(format!("text-{}", t.name)),
                 None => out.push(format!("text-{}", arb(&pxs(*v)))),
@@ -430,6 +473,15 @@ pub fn theme_css(theme: &Theme) -> String {
         let _ = writeln!(out, "  {}: {};", name, v);
     }
     out.push_str("}\n");
+    for m in &theme.modes {
+        let c = format!("mode-{}", super::names::slug(m));
+        let _ = writeln!(out, "\n@custom-variant {} (&:where(.{}, .{} *));", super::names::slug(m), c, c);
+    }
+    if !theme.mode_colors.is_empty() {
+        out.push_str("\n@layer base {\n");
+        out.push_str(&super::html::mode_rules(theme, "  "));
+        out.push_str("}\n");
+    }
     out
 }
 

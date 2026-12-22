@@ -60,6 +60,102 @@ pub fn jsx_text_inline(s: &str) -> String {
     }
 }
 
+fn css_style_object(css: &str) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for decl in css.split(';') {
+        let Some((k, v)) = decl.split_once(':') else { continue };
+        let k = k.trim();
+        if k.is_empty() {
+            continue;
+        }
+        let mut key = String::new();
+        let mut up = false;
+        for ch in k.chars() {
+            if ch == '-' {
+                up = true;
+            } else if up {
+                key.push(ch.to_ascii_uppercase());
+                up = false;
+            } else {
+                key.push(ch);
+            }
+        }
+        parts.push(format!("{}: {}", key, js_string(v.trim())));
+    }
+    format!("{{{{ {} }}}}", parts.join(", "))
+}
+
+fn span_style(sp: &crate::text::Span, deco: Option<(bool, bool)>) -> String {
+    let mut c = String::new();
+    if let Some(f) = &sp.family {
+        c.push_str(&format!("font-family:{};", crate::text::css_stack(f)));
+    }
+    if let Some(v) = sp.size {
+        c.push_str(&format!("font-size:{}px;", num(v)));
+    }
+    if let Some(v) = sp.weight {
+        c.push_str(&format!("font-weight:{};", v.round()));
+    }
+    if let Some(v) = sp.italic {
+        c.push_str(if v { "font-style:italic;" } else { "font-style:normal;" });
+    }
+    if let Some(v) = sp.color {
+        c.push_str(&format!("color:{};", v.hex()));
+    }
+    if let Some(v) = sp.tracking {
+        c.push_str(&format!("letter-spacing:{}px;", num(v)));
+    }
+    if let Some(v) = sp.case {
+        c.push_str(&format!("text-transform:{};", v.css()));
+    }
+    if let Some(f) = &sp.features {
+        c.push_str(&format!("font-feature-settings:{};", f.iter().map(|x| x.css()).collect::<Vec<_>>().join(",")));
+    }
+    if let Some((u, s)) = deco {
+        c.push_str(deco_css(u, s));
+    }
+    c
+}
+
+fn deco_css(u: bool, s: bool) -> &'static str {
+    match (u, s) {
+        (false, false) => "text-decoration:none;",
+        (true, false) => "text-decoration:underline;",
+        (false, true) => "text-decoration:line-through;",
+        (true, true) => "text-decoration:underline line-through;",
+    }
+}
+
+pub fn rich_text(e: &crate::model::El) -> String {
+    let own = e.text.as_deref().unwrap_or("");
+    let wrap = e.valign != crate::text::VAlign::Top && e.max_lines.is_none();
+    if e.spans.is_empty() && !wrap {
+        return jsx_text(own);
+    }
+    let split = e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some());
+    let mut out = String::new();
+    if !own.is_empty() {
+        if split {
+            out.push_str(&format!("<span style={}>{}</span>", css_style_object(deco_css(e.underline, e.strike)), jsx_text_inline(own)));
+        } else {
+            out.push_str(&jsx_text_inline(own));
+        }
+    }
+    for sp in &e.spans {
+        let deco = if split { Some((sp.underline.unwrap_or(e.underline), sp.strike.unwrap_or(e.strike))) } else { None };
+        let css = span_style(sp, deco);
+        if css.is_empty() {
+            out.push_str(&jsx_text_inline(&sp.text));
+        } else {
+            out.push_str(&format!("<span style={}>{}</span>", css_style_object(&css), jsx_text_inline(&sp.text)));
+        }
+    }
+    if wrap {
+        out = format!("<div>{}</div>", out);
+    }
+    out
+}
+
 pub struct Icons {
     pub used: BTreeMap<String, String>,
 }
@@ -96,6 +192,8 @@ struct Writer<'a> {
     s: &'a Scene,
     cx: Ctx,
     decls: Vec<Vec<Decl>>,
+    themes: Vec<Theme>,
+    eff: Vec<Option<usize>>,
     theme: &'a Theme,
     assets: &'a Assets,
     icons: &'a mut Icons,
@@ -107,7 +205,8 @@ struct Writer<'a> {
 
 impl<'a> Writer<'a> {
     fn class_names(&self, i: usize) -> String {
-        tw::classes(&self.decls[i], self.theme).join(" ")
+        let t = self.eff[i].and_then(|m| self.themes.get(m)).unwrap_or(self.theme);
+        tw::classes(&self.decls[i], t).join(" ")
     }
 
     fn attrs(&self, i: usize) -> String {
@@ -196,8 +295,14 @@ impl<'a> Writer<'a> {
                     }
                 }
             }
+            Tag::Shape => {
+                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), true);
+                let _ = writeln!(out, "{}<svg{} viewBox=\"0 0 {} {}\" overflow=\"visible\" aria-hidden=\"true\">", pad, attrs, num(n.rect.w), num(n.rect.h));
+                out.push_str(&svg.inner(&format!("{}  ", pad)));
+                let _ = writeln!(out, "{}</svg>", pad);
+            }
             Tag::P | Tag::Span | Tag::H(_) => {
-                let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, jsx_text(&style::text_content(self.s, i)), tag.name());
+                let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, rich_text(e), tag.name());
             }
             _ => {
                 if n.children.is_empty() {
@@ -227,11 +332,16 @@ pub fn screen_component_name(s: &Scene) -> String {
     pascal(&s.name)
 }
 
-pub fn screen(s: &Scene, theme: &Theme, assets: &Assets, icons: &mut Icons, annotate: bool, calls: Option<&HashMap<(usize, usize), components::Call>>, index: usize) -> ScreenOut {
-    let cx = style::ctx(s);
+pub fn screen(s: &Scene, doc: &crate::ast::Doc, theme: &Theme, assets: &Assets, icons: &mut Icons, annotate: bool, calls: Option<&HashMap<(usize, usize), components::Call>>, index: usize) -> ScreenOut {
+    let cx = style::ctx_doc(s, doc);
     let decls: Vec<Vec<Decl>> = (0..s.nodes.len()).map(|i| style::node(s, i, &cx)).collect();
+    let mut eff: Vec<Option<usize>> = vec![None; s.nodes.len()];
+    for i in 0..s.nodes.len() {
+        eff[i] = cx.modes[i].or_else(|| s.nodes[i].parent.and_then(|p| eff[p]));
+    }
+    let themes: Vec<Theme> = (0..theme.modes.len()).map(|m| theme.for_mode(m)).collect();
     let name = screen_component_name(s);
-    let mut w = Writer { s, cx, decls, theme, assets, icons, annotate, calls, index, used_components: Vec::new() };
+    let mut w = Writer { s, cx, decls, themes, eff, theme, assets, icons, annotate, calls, index, used_components: Vec::new() };
     let mut body = String::new();
     w.node(0, 2, &mut body);
     let mut comps = w.used_components.clone();
@@ -309,10 +419,10 @@ fn index_html(title: &str) -> String {
     )
 }
 
-fn index_css(theme: &Theme) -> String {
+fn index_css(theme: &Theme, assets: &Assets) -> String {
     format!(
-        "@import \"tailwindcss\";\n\n@font-face {{\n  font-family: \"Inter\";\n  src: url(\"/{}\") format(\"truetype\");\n  font-weight: 100 900;\n  font-style: normal;\n  font-display: block;\n}}\n\n{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
-        assets::FONT_PATH,
+        "@import \"tailwindcss\";\n\n{}{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
+        assets.font_faces(&|f| format!("/fonts/{}", f.file)),
         tw::theme_css(theme)
     )
 }
@@ -370,8 +480,9 @@ pub fn screen_slugs(scenes: &[&Scene]) -> Vec<String> {
 }
 
 pub fn project(input: &Input, opts: &Options) -> Vec<File> {
-    let theme = Theme::from_doc(&input.loaded.doc);
+    let mut theme = Theme::from_doc(&input.loaded.doc);
     let assets = assets::collect(input);
+    theme.urls = assets.urls("/");
     let mut icons = Icons { used: BTreeMap::new() };
     let lib = if opts.annotate { None } else { Some(components::library(input, &theme, &assets)) };
     let mut comp_files: Vec<File> = Vec::new();
@@ -384,7 +495,7 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
     let calls = lib.as_ref().map(|l| &l.calls);
     let mut screens: Vec<ScreenOut> = Vec::new();
     for (si, s) in input.scenes.iter().enumerate() {
-        let mut so = screen(s, &theme, &assets, &mut icons, opts.annotate, calls, si);
+        let mut so = screen(s, &input.loaded.doc, &theme, &assets, &mut icons, opts.annotate, calls, si);
         let mut n = 2;
         let base = so.name.clone();
         while screens.iter().any(|x| x.name == so.name) {
@@ -413,7 +524,7 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
         File::text(".gitignore", "node_modules\ndist\n"),
         File::text("src/main.tsx", MAIN),
         File::text("src/App.tsx", app(&screens, &slugs)),
-        File::text("src/index.css", index_css(&theme)),
+        File::text("src/index.css", index_css(&theme, &assets)),
     ];
     if !icons.used.is_empty() {
         out.push(File::text("src/icons.tsx", icons.file()));
@@ -425,17 +536,19 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
     for s in screens {
         out.push(File::text(s.file, s.code));
     }
-    out.extend(assets.files_under("public/"));
+    out.extend(assets.font_files("public/fonts/"));
+    out.extend(assets.image_files("public/"));
     out
 }
 
 pub fn snippets(input: &Input) -> Vec<File> {
-    let theme = Theme::from_doc(&input.loaded.doc);
+    let mut theme = Theme::from_doc(&input.loaded.doc);
     let assets = assets::collect(input);
+    theme.urls = assets.urls("/");
     let mut icons = Icons { used: BTreeMap::new() };
     let mut out = Vec::new();
     for s in &input.scenes {
-        let so = screen(s, &theme, &assets, &mut icons, false, None, 0);
+        let so = screen(s, &input.loaded.doc, &theme, &assets, &mut icons, false, None, 0);
         out.push(File::text(format!("{}.tsx", so.name), so.code));
     }
     if !icons.used.is_empty() {

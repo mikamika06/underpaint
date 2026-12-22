@@ -5,7 +5,7 @@ use super::style::{self, Decl, Tag};
 use super::theme::Theme;
 use super::tw;
 use super::Input;
-use crate::ast::{Component, Doc, Node};
+use crate::ast::{Component, Doc, Node, Page};
 use crate::layout::Scene;
 use crate::model::Kind;
 use crate::Loaded;
@@ -162,52 +162,118 @@ fn subst(segs: &[Seg], args: &[String]) -> String {
         .collect()
 }
 
+fn mentions(expr: &str, name: &str) -> bool {
+    let mut word = String::new();
+    for ch in expr.chars().chain(std::iter::once(' ')) {
+        if ch.is_alphanumeric() || ch == '_' || ch == '-' {
+            word.push(ch);
+        } else {
+            if word == name {
+                return true;
+            }
+            word.clear();
+        }
+    }
+    false
+}
+
+fn exprs(v: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = v;
+    while let Some(a) = rest.find('{') {
+        let after = &rest[a + 1..];
+        match after.find('}') {
+            Some(b) => {
+                out.push(&after[..b]);
+                rest = &after[b + 1..];
+            }
+            None => break,
+        }
+    }
+    out
+}
+
+fn scan_value(v: &str, name: &str, plain: PKind, kinds: &mut Vec<PKind>) {
+    for e in exprs(v) {
+        if e.trim() == name {
+            kinds.push(plain);
+        } else if mentions(e, name) {
+            kinds.push(PKind::Enum);
+        }
+    }
+}
+
 fn scan(n: &Node, name: &str, kinds: &mut Vec<PKind>) {
-    let pat = format!("{{{}}}", name);
-    if n.content.as_deref().map(|c| c.contains(&pat)).unwrap_or(false) {
-        kinds.push(match n.kind.as_str() {
+    if let Some(c) = &n.content {
+        let plain = match n.kind.as_str() {
             "image" | "img" | "photo" | "avatar" => PKind::Src,
             "icon" => PKind::Icon,
             k if k.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) => PKind::Enum,
             _ => PKind::Text,
-        });
+        };
+        scan_value(c, name, plain, kinds);
     }
     for (k, v) in &n.props {
-        if v.contains(&pat) {
-            kinds.push(match k.as_str() {
-                "alt" | "label" | "aria-label" => PKind::Text,
-                "src" => PKind::Src,
-                "icon" => PKind::Icon,
-                _ => PKind::Enum,
-            });
-        }
+        let plain = match k.as_str() {
+            "alt" | "label" | "aria-label" => PKind::Text,
+            "src" => PKind::Src,
+            "icon" => PKind::Icon,
+            _ => PKind::Enum,
+        };
+        scan_value(v, name, plain, kinds);
     }
     for c in &n.children {
         scan(c, name, kinds);
     }
 }
 
-fn find_instance<'a>(n: &'a Node, line: usize, kind: &str) -> Option<&'a Node> {
-    if n.line == line && n.kind == kind {
-        return Some(n);
+fn scan_component(comp: &Component, name: &str) -> Vec<PKind> {
+    let mut kinds = Vec::new();
+    scan(&comp.root, name, &mut kinds);
+    for w in &comp.whens {
+        if w.conds.iter().any(|(k, v)| k == name || mentions(k, name) || mentions(v, name)) {
+            kinds.push(PKind::Enum);
+        }
+        for l in &w.lines {
+            for (k, v) in &l.sets {
+                let plain = match k.rsplit('.').next().unwrap_or("") {
+                    "text" | "content" | "alt" | "label" => PKind::Text,
+                    "src" => PKind::Src,
+                    "icon" => PKind::Icon,
+                    _ => PKind::Enum,
+                };
+                scan_value(v, name, plain, &mut kinds);
+            }
+        }
     }
-    n.children.iter().find_map(|c| find_instance(c, line, kind))
+    kinds
 }
 
-pub fn instance_args(doc: &Doc, comp: &Component, line: usize) -> Option<(Vec<String>, bool, usize)> {
-    let node = doc.screens.iter().find_map(|s| find_instance(s, line, &comp.name))?;
-    let mut args: Vec<String> = comp.params.iter().map(|(_, v)| v.clone()).collect();
+fn find_instance<'a>(n: &'a Node, id: u32, kind: &str) -> Option<&'a Node> {
+    if n.id == id && n.kind == kind {
+        return Some(n);
+    }
+    n.children.iter().find_map(|c| find_instance(c, id, kind))
+}
+
+pub fn instance_args(doc: &Doc, comp: &Component, id: u32) -> Option<(Vec<String>, bool, usize)> {
+    if id == 0 {
+        return None;
+    }
+    let node = doc.screens().find_map(|s| find_instance(s, id, &comp.name))?;
+    let params = crate::model::comp_params(comp);
+    let mut args: Vec<String> = params.iter().map(|p| p.default.clone()).collect();
     if let Some(c) = &node.content {
-        if !args.is_empty() {
-            args[0] = c.clone();
+        if let Some(i) = params.iter().position(|p| p.choices.is_none()) {
+            args[i] = c.clone();
         }
     }
     let mut extra = false;
     for (k, v) in &node.props {
-        match comp.params.iter().position(|(pk, _)| pk == k) {
+        match params.iter().position(|p| &p.name == k) {
             Some(i) => args[i] = v.clone(),
             None => {
-                if k.contains('.') {
+                if k.contains('.') || k == "mode" {
                     extra = true;
                 }
             }
@@ -237,7 +303,8 @@ fn probe(input: &Input, comp: &Component, args: &[String], theme: &Theme, slot: 
     screen.name = Some("UnderpaintProbe".into());
     screen.props = vec![("w".into(), "1600".into()), ("h".into(), "hug".into())];
     screen.children = vec![inst];
-    let doc = Doc { uses: Vec::new(), tokens: input.loaded.doc.tokens.clone(), components: input.loaded.doc.components.clone(), screens: vec![screen] };
+    let mut doc = input.loaded.doc.clone();
+    doc.pages = vec![Page { name: "Probe".into(), children: vec![screen], ..Default::default() }];
     let loaded = Loaded { doc, base: input.loaded.base.clone() };
     let scenes = input.engine.scenes(&loaded);
     let s = scenes.into_iter().next()?;
@@ -324,35 +391,42 @@ fn diff_classes(a: &[String], b: &[String]) -> bool {
 
 pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme: &Theme, with_slot: bool) -> Option<Model> {
     let mut params: Vec<Param> = Vec::new();
-    for (i, (name, default)) in comp.params.iter().enumerate() {
-        let mut kinds = Vec::new();
-        scan(&comp.root, name, &mut kinds);
-        let mut values: Vec<String> = vec![default.clone()];
+    for (i, cp) in crate::model::comp_params(comp).iter().enumerate() {
+        let name = &cp.name;
+        let kinds = scan_component(comp, name);
+        let mut values: Vec<String> = vec![cp.default.clone()];
+        for v in cp.choices.iter().flatten() {
+            if !values.contains(v) {
+                values.push(v.clone());
+            }
+        }
         for u in uses {
             if !values.contains(&u[i]) {
                 values.push(u[i].clone());
             }
         }
-        let kind = if kinds.is_empty() {
+        let boolean = values.iter().all(|v| v == "true" || v == "false");
+        let kind = if cp.choices.is_some() || kinds.is_empty() {
             PKind::Enum
+        } else if kinds.contains(&PKind::Icon) && !kinds.contains(&PKind::Text) && !kinds.contains(&PKind::Src) {
+            PKind::Icon
         } else if kinds.contains(&PKind::Enum) {
-            if values.iter().all(|v| v == "true" || v == "false") {
+            if boolean {
                 PKind::Bool
             } else {
                 PKind::Enum
             }
-        } else if kinds.contains(&PKind::Icon) {
-            PKind::Icon
         } else if kinds.contains(&PKind::Src) {
             PKind::Src
         } else {
             PKind::Text
         };
+        let mixed = kind == PKind::Icon && kinds.contains(&PKind::Enum);
         let mut prop = camel(name);
         if prop.is_empty() || matches!(prop.as_str(), "className" | "default" | "class" | "key" | "ref" | "children" | "style") {
             prop = format!("{}Prop", if prop.is_empty() { "value" } else { &prop });
         }
-        params.push(Param { name: name.clone(), prop, kind, default: default.clone(), values, used: !kinds.is_empty() });
+        params.push(Param { name: name.clone(), prop, kind, default: cp.default.clone(), values, used: !kinds.is_empty() || mixed });
     }
     let defaults: Vec<String> = params.iter().map(|p| p.default.clone()).collect();
     let mut base = probe(input, comp, &defaults, theme, with_slot)?;
@@ -397,7 +471,7 @@ pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme:
         })
         .collect();
     for (pi, p) in params.iter().enumerate() {
-        if !matches!(p.kind, PKind::Enum | PKind::Bool) || p.values.len() < 2 {
+        if !matches!(p.kind, PKind::Enum | PKind::Bool | PKind::Icon) || p.values.len() < 2 {
             continue;
         }
         let mut per_value: Vec<(String, Vec<Snap>)> = vec![(p.default.clone(), base.snaps.clone())];
@@ -412,7 +486,7 @@ pub fn build_model(input: &Input, comp: &Component, uses: &[Vec<String>], theme:
                 return None;
             }
             for (a, b) in pr.snaps.iter().zip(&base.snaps) {
-                if a.text != b.text || a.icon != b.icon || a.src != b.src || a.alt != b.alt || a.label != b.label {
+                if a.text != b.text || (a.icon != b.icon && p.kind != PKind::Icon) || a.src != b.src || a.alt != b.alt || a.label != b.label {
                     return None;
                 }
             }
@@ -620,13 +694,6 @@ impl Model {
                 return None;
             }
         }
-        for p in &self.params {
-            if p.kind == PKind::Icon {
-                for v in &p.values {
-                    crate::icons::lookup(v)?;
-                }
-            }
-        }
         box_class_name(&self.default_box, &actual[0].boxed)
     }
 
@@ -643,6 +710,7 @@ impl Model {
         match p.kind {
             PKind::Text | PKind::Src | PKind::Icon => self.layers.iter().any(|l| {
                 l.icon_param == Some(pi)
+                    || l.by_param.iter().any(|(i, _)| *i == pi)
                     || [&l.text, &l.src, &l.alt, &l.label].iter().any(|s| s.as_ref().map(|v| v.contains(&Seg::Param(pi))).unwrap_or(false))
             }),
             PKind::Enum | PKind::Bool => self.layers.iter().any(|l| l.by_param.iter().any(|(i, _)| *i == pi)),
@@ -738,8 +806,9 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
     let exposed: Vec<usize> = (0..m.params.len()).filter(|&i| m.exposed(i)).collect();
     for &pi in &exposed {
         let p = &m.params[pi];
-        match p.kind {
-            PKind::Enum => {
+        let styled = !m.layer_keys(pi).is_empty();
+        if p.kind == PKind::Enum || (p.kind == PKind::Icon && styled) {
+            {
                 let keys = m.layer_keys(pi);
                 let _ = writeln!(maps, "const {} = {{", m.style_map_name(pi));
                 for v in &p.values {
@@ -759,20 +828,24 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
                 }
                 maps.push_str("};\n\n");
             }
-            PKind::Icon => {
-                let _ = writeln!(maps, "const {} = {{", m.icon_map_name(pi));
-                for v in &p.values {
-                    if let Some(comp) = icons.component(v) {
-                        let (k, _) = value_key(v);
+        }
+        if p.kind == PKind::Icon && m.layers.iter().any(|l| l.icon_param == Some(pi)) {
+            let _ = writeln!(maps, "const {} = {{", m.icon_map_name(pi));
+            for v in &p.values {
+                let (k, _) = value_key(v);
+                match icons.component(v) {
+                    Some(comp) => {
                         let _ = writeln!(maps, "  {}: {},", k, comp);
                         if !icon_imports.contains(&comp) {
                             icon_imports.push(comp);
                         }
                     }
+                    None => {
+                        let _ = writeln!(maps, "  {}: null,", k);
+                    }
                 }
-                maps.push_str("};\n\n");
             }
-            _ => {}
+            maps.push_str("};\n\n");
         }
     }
     let mut props = String::new();
@@ -783,7 +856,8 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
             PKind::Text | PKind::Src => "string".to_string(),
             PKind::Bool => "boolean".to_string(),
             PKind::Enum => format!("keyof typeof {}", m.style_map_name(pi)),
-            PKind::Icon => format!("keyof typeof {}", m.icon_map_name(pi)),
+            PKind::Icon if m.layers.iter().any(|l| l.icon_param == Some(pi)) => format!("keyof typeof {}", m.icon_map_name(pi)),
+            PKind::Icon => format!("keyof typeof {}", m.style_map_name(pi)),
         };
         if p.kind == PKind::Src {
             let _ = writeln!(props, "  {}: {};", p.prop, ty);
@@ -811,7 +885,7 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
     let mut static_icons: Vec<String> = Vec::new();
     let mut icon_vars: Vec<(usize, String)> = Vec::new();
     for &pi in &exposed {
-        if m.params[pi].kind == PKind::Icon {
+        if m.params[pi].kind == PKind::Icon && m.layers.iter().any(|l| l.icon_param == Some(pi)) {
             icon_vars.push((pi, format!("{}Icon", pascal(&m.params[pi].prop))));
         }
     }
@@ -966,7 +1040,11 @@ fn write_layer(m: &Model, li: usize, depth: usize, out: &mut String, icons: &mut
             if s.label.is_some() {
                 extra.push_str(" role=\"img\" aria-hidden={false}");
             }
+            let nullable = l.icon_param.map(|pi| m.params[pi].values.iter().any(|v| crate::icons::lookup(v).is_none())).unwrap_or(false);
             match comp {
+                Some(c) if nullable => {
+                    let _ = writeln!(out, "{}{{{} && <{}{}{} />}}", pad, c, c, attrs, extra);
+                }
                 Some(c) => {
                     let _ = writeln!(out, "{}<{}{}{} />", pad, c, attrs, extra);
                 }
@@ -1081,7 +1159,10 @@ pub fn library(input: &Input, theme: &Theme, assets: &Assets) -> Library {
             }
             lib.instances += 1;
             let Some(def) = doc.components.iter().find(|d| &d.name == c) else { continue };
-            if let Some((args, extra, kids)) = instance_args(doc, def, n.el.line) {
+            if n.el.inner {
+                continue;
+            }
+            if let Some((args, extra, kids)) = instance_args(doc, def, n.el.id) {
                 if !extra {
                     per_comp.entry(c.clone()).or_default().push((si, i, args, kids));
                 }

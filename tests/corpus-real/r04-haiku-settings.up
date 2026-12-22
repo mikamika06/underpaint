@@ -1,0 +1,76 @@
+// about: Haiku's banking settings screen from agent run c
+// expect: safe-area back
+// expect: safe-area version
+tokens
+  bg #F8FAFC
+  surface #FFFFFF
+  ink #0F172A
+  muted #475569
+  primary #1D4ED8
+  line #E2E8F0
+  danger #B91C1C
+  h1 24/32/700
+  h2 18/24/600
+  body 16/24
+  caption 14/20
+  label 12/16/600
+
+component SettingRow label="Setting" value="" icon="user"
+  row item w=fill h=56 px=16 align=center gap=12 role=button label="{label}"
+    icon ic "{icon}" size=20 color=$muted
+    text lbl "{label}" style=$body color=$ink w=fill
+    text val "{value}" size=14 color=$muted
+    icon chev "chevron-right" size=20 color=$muted
+
+component ToggleRow label="Setting" icon="bell"
+  row item w=fill h=56 px=16 align=center gap=12 role=switch label="{label}"
+    icon ic "{icon}" size=20 color=$muted
+    text lbl "{label}" style=$body color=$ink w=fill
+    stack sw w=48 h=28
+      rect track w=48 h=28 radius=full fill=$primary
+      rect knob w=20 h=20 radius=full fill=#FFFFFF pos=abs right=4 bottom=4
+
+component SectionLabel text="SECTION"
+  text sectionText "{text}" style=$label color=$muted tracking=0.5
+
+screen Settings w=390 h=844 fill=$bg target=48
+  col page w=fill h=fill
+    row appbar w=fill h=56 px=4 align=center
+      row back w=48 h=48 align=center justify=center role=button label="Back"
+        icon backIcon "arrow-left" size=24 color=$ink
+
+    col body w=fill h=fill pad=0,16 gap=16
+      text heading "Settings" style=$h1 color=$ink
+
+      row profile w=fill pad=16 gap=16 align=center fill=$surface radius=16 stroke=$line
+        stack avatar w=56 h=56 align=center justify=center
+          rect avatarBg w=56 h=56 radius=full fill=$primary
+          text initials "AK" style=$h2 color=#FFFFFF
+        col info w=fill gap=4
+          text name "Anna Kovalenko" style=$body weight=600 color=$ink
+          text account "Premium account ending 4821" style=$caption color=$muted
+
+      SectionLabel "SECURITY"
+      col security w=fill fill=$surface radius=16 stroke=$line
+        SettingRow "Change PIN" value="" icon="lock"
+        divider w=fill
+        ToggleRow "Face ID sign-in" icon="fingerprint"
+        divider w=fill
+        SettingRow "Two-step verification" value="On" icon="shield"
+
+      SectionLabel "NOTIFICATIONS"
+      col notifications w=fill fill=$surface radius=16 stroke=$line
+        ToggleRow "Transaction alerts" icon="bell"
+        divider w=fill
+        ToggleRow "Marketing offers" icon="eye"
+
+      SectionLabel "PRIVACY"
+      col privacy w=fill fill=$surface radius=16 stroke=$line
+        SettingRow "Linked devices" value="2" icon="smartphone"
+        divider w=fill
+        SettingRow "Statements and documents" value="" icon="credit-card"
+
+      row logout w=fill h=56 align=center justify=center role=button label="Log out" radius=16 fill=$surface stroke=$line
+        text logoutText "Log out" style=$body weight=600 color=$danger
+
+      text version "App version 4.2.1" style=$caption color=$muted align=center w=fill

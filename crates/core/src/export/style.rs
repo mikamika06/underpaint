@@ -62,7 +62,9 @@ pub enum Decl {
     Radius([f32; 4]),
     Shadows(Vec<Shadow>),
     Stroke { w: f32, color: Color },
-    StrokeOverlay { w: f32, color: Color },
+    StrokeOverlay { w: f32, color: Color, out: f32, dashed: bool, sides: [bool; 4], radius: [f32; 4] },
+    Css(&'static str, String),
+    Mode(String),
     Opacity(f32),
     Hidden,
     FontSize(f32),
@@ -94,6 +96,7 @@ pub enum Tag {
     Svg,
     Label,
     Input,
+    Shape,
 }
 
 impl Tag {
@@ -112,6 +115,7 @@ impl Tag {
             Tag::Svg => "svg",
             Tag::Label => "label",
             Tag::Input => "input",
+            Tag::Shape => "svg",
         }
     }
 }
@@ -121,6 +125,27 @@ pub struct Ctx {
     pub relative: Vec<bool>,
     pub no_shrink: Vec<bool>,
     pub color: Color,
+    pub modes: Vec<Option<usize>>,
+}
+
+pub fn is_shape(e: &crate::model::El) -> bool {
+    e.shape.is_some() || e.chart.is_some()
+}
+
+pub fn node_modes(s: &Scene, doc: &crate::ast::Doc) -> Vec<Option<usize>> {
+    let mut own: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
+    if !doc.tokens.modes.is_empty() {
+        for scr in doc.screens() {
+            scr.walk(&mut |n| {
+                if let Some(m) = n.prop("mode") {
+                    if let Some(k) = doc.tokens.modes.iter().position(|x| x == m) {
+                        own.insert(n.id, k);
+                    }
+                }
+            });
+        }
+    }
+    s.nodes.iter().map(|n| if n.el.inner || n.el.id == 0 { None } else { own.get(&n.el.id).copied() }).collect()
 }
 
 pub fn align_css(a: Align) -> &'static str {
@@ -197,6 +222,7 @@ pub fn tags(s: &Scene) -> Vec<Tag> {
                     }
                 }
                 Kind::Icon => Tag::Svg,
+                _ if is_shape(e) => Tag::Shape,
                 _ => match e.role.as_deref() {
                     Some("button") | Some("tab") | Some("icon-button") if !interactive_ancestor(s, i) => Tag::Button,
                     Some("link") if !interactive_ancestor(s, i) => Tag::A,
@@ -232,7 +258,11 @@ fn paint_rect(s: &Scene, i: usize) -> Rect {
 
 fn raises(s: &Scene, i: usize) -> bool {
     let e = &s.nodes[i].el;
-    i != 0 && (e.abs || e.opacity < 1.0)
+    i != 0 && (e.abs || e.opacity < 1.0 || stacking(e))
+}
+
+pub fn stacking(e: &crate::model::El) -> bool {
+    e.rotate != 0.0 || e.blur > 0.0 || e.bgblur > 0.0 || e.blend != crate::paint::Blend::Normal
 }
 
 pub fn relative(s: &Scene) -> Vec<bool> {
@@ -306,7 +336,7 @@ fn stroke_overlay(s: &Scene, i: usize, relative: &[bool], w: f32) -> bool {
     let inner = Rect::new(r.x + w, r.y + w, (r.w - 2.0 * w).max(0.0), (r.h - 2.0 * w).max(0.0));
     (i + 1..s.nodes.len()).take_while(|&j| s.is_ancestor(i, j)).any(|j| {
         let e = &s.nodes[j].el;
-        (e.abs || e.opacity < 1.0 || relative[j]) && !inner.contains(&paint_rect(s, j), 0.0)
+        (e.abs || e.opacity < 1.0 || stacking(e) || relative[j]) && !inner.contains(&paint_rect(s, j), 0.0)
     })
 }
 
@@ -325,7 +355,11 @@ pub fn text_color(s: &Scene) -> Color {
 }
 
 pub fn ctx(s: &Scene) -> Ctx {
-    Ctx { tags: tags(s), relative: relative(s), no_shrink: no_shrink(s), color: text_color(s) }
+    Ctx { tags: tags(s), relative: relative(s), no_shrink: no_shrink(s), color: text_color(s), modes: vec![None; s.nodes.len()] }
+}
+
+pub fn ctx_doc(s: &Scene, doc: &crate::ast::Doc) -> Ctx {
+    Ctx { modes: node_modes(s, doc), ..ctx(s) }
 }
 
 pub fn ctx_explicit(s: &Scene) -> Ctx {
@@ -391,7 +425,9 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     if is_root {
         d.push(Decl::CenterX);
     }
-    let overlay = e.stroke.map(|(w, _)| stroke_overlay(s, i, &cx.relative, w)).unwrap_or(false);
+    let shape = is_shape(e);
+    let fancy = e.stroke_align != crate::paint::StrokeAlign::Inside || !e.dash.is_empty() || e.stroke_sides.iter().any(|v| !v);
+    let overlay = !shape && e.stroke.map(|(w, _)| fancy || stroke_overlay(s, i, &cx.relative, w)).unwrap_or(false);
     if !is_root && e.abs {
         d.push(Decl::Absolute);
     } else if cx.relative[i] || overlay {
@@ -531,8 +567,9 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     if e.clip {
         d.push(Decl::Clip);
     }
-    if let Some(f) = &e.fill {
-        d.push(Decl::Fill(vec![f.clone()]));
+    let paints = e.paint_list();
+    if !shape && !paints.is_empty() && !(e.kind == Kind::Text && paints.len() == 1 && matches!(paints[0], Paint::Solid(c) if c.a == 0.0)) {
+        d.push(Decl::Fill(paints));
     }
     if e.kind == Kind::Image && n.image.is_none() {
         d.push(Decl::Placeholder);
@@ -540,11 +577,40 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
     if e.radius.iter().any(|v| *v > 0.0) {
         d.push(Decl::Radius(e.radius));
     }
-    if !e.shadows.is_empty() {
+    if !e.inner_shadows.is_empty() {
+        let mut list: Vec<String> = e.shadows.iter().map(|sh| shadow_css(sh, false)).collect();
+        list.extend(e.inner_shadows.iter().map(|sh| shadow_css(sh, true)));
+        d.push(Decl::Css("box-shadow", list.join(", ")));
+    } else if !e.shadows.is_empty() {
         d.push(Decl::Shadows(e.shadows.clone()));
     }
-    if let Some((w, col)) = e.stroke {
-        d.push(if overlay { Decl::StrokeOverlay { w, color: col } } else { Decl::Stroke { w, color: col } });
+    if let (Some((w, col)), false) = (e.stroke, shape) {
+        if overlay {
+            let out = match e.stroke_align {
+                crate::paint::StrokeAlign::Inside => 0.0,
+                crate::paint::StrokeAlign::Center => w / 2.0,
+                crate::paint::StrokeAlign::Outside => w,
+            };
+            let radius = e.radius.map(|r| if r > 0.0 { r + out } else { 0.0 });
+            d.push(Decl::StrokeOverlay { w, color: col, out, dashed: !e.dash.is_empty(), sides: e.stroke_sides, radius });
+        } else {
+            d.push(Decl::Stroke { w, color: col });
+        }
+    }
+    if e.blur > 0.0 {
+        d.push(Decl::Css("filter", format!("blur({}px)", fmt(e.blur))));
+    }
+    if e.bgblur > 0.0 {
+        d.push(Decl::Css("backdrop-filter", format!("blur({}px)", fmt(e.bgblur))));
+    }
+    if e.blend != crate::paint::Blend::Normal {
+        d.push(Decl::Css("mix-blend-mode", e.blend.css().to_string()));
+    }
+    if e.rotate != 0.0 {
+        d.push(Decl::Css("transform", format!("rotate({}deg)", fmt(e.rotate))));
+    }
+    if let Some(m) = cx.modes.get(i).copied().flatten() {
+        d.push(Decl::Mode(m.to_string()));
     }
     if e.opacity < 1.0 {
         d.push(Decl::Opacity(e.opacity));
@@ -574,13 +640,39 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
             TextAlign::Center => d.push(Decl::TextAlign("center")),
             TextAlign::Right => d.push(Decl::TextAlign("right")),
         }
-        if e.upper {
-            d.push(Decl::Upper);
+        let case = if e.text_case != crate::text::Case::None { e.text_case } else if e.upper { crate::text::Case::Upper } else { crate::text::Case::None };
+        match case {
+            crate::text::Case::None => {}
+            crate::text::Case::Upper => d.push(Decl::Upper),
+            other => d.push(Decl::Css("text-transform", other.css().to_string())),
         }
-        if e.underline {
-            d.push(Decl::Underline);
-        } else if e.strike {
-            d.push(Decl::Strike);
+        let spans_deco = e.spans.iter().any(|sp| sp.underline.is_some() || sp.strike.is_some());
+        if !spans_deco {
+            if e.underline && e.strike {
+                d.push(Decl::Css("text-decoration", "underline line-through".into()));
+            } else if e.underline {
+                d.push(Decl::Underline);
+            } else if e.strike {
+                d.push(Decl::Strike);
+            }
+        }
+        if let Some(f) = e.font_family.as_deref().filter(|f| !f.is_empty() && !f.eq_ignore_ascii_case(crate::fonts::DEFAULT_FAMILY)) {
+            d.push(Decl::Css("font-family", crate::text::css_stack(f)));
+        }
+        if e.italic {
+            d.push(Decl::Css("font-style", "italic".into()));
+        }
+        if !e.features.is_empty() {
+            d.push(Decl::Css("font-feature-settings", e.features.iter().map(|f| f.css()).collect::<Vec<_>>().join(", ")));
+        }
+        if e.text_justify {
+            d.retain(|x| !matches!(x, Decl::TextAlign(_)));
+            d.push(Decl::TextAlign("justify"));
+        }
+        if e.valign != crate::text::VAlign::Top && e.max_lines.is_none() {
+            d.push(Decl::Flex);
+            d.push(Decl::Column);
+            d.push(Decl::JustifyContent(if e.valign == crate::text::VAlign::Center { "center" } else { "flex-end" }));
         }
         if let (Some(ml), true) = (e.max_lines, e.text_wraps()) {
             d.push(Decl::Clamp(ml));
@@ -600,6 +692,20 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
         }));
     }
     d
+}
+
+pub fn fmt(v: f32) -> String {
+    let r = (v * 1000.0).round() / 1000.0;
+    if (r - r.round()).abs() < 1e-6 {
+        format!("{}", r.round() as i64)
+    } else {
+        format!("{}", r)
+    }
+}
+
+pub fn shadow_css(sh: &Shadow, inset: bool) -> String {
+    let p = |v: f32| if v == 0.0 { "0".to_string() } else { format!("{}px", fmt(v)) };
+    format!("{}{} {} {} {} {}", if inset { "inset " } else { "" }, p(sh.x), p(sh.y), p(sh.blur), p(sh.spread), sh.color.hex())
 }
 
 pub fn text_content(s: &Scene, i: usize) -> String {

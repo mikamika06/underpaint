@@ -3,8 +3,7 @@ use super::{File, Input};
 use crate::image::b64_encode;
 use crate::layout::Scene;
 use crate::model::Kind;
-
-pub const FONT_PATH: &str = "fonts/InterVariable.ttf";
+use crate::value::Paint;
 
 pub struct Image {
     pub src: String,
@@ -15,6 +14,7 @@ pub struct Image {
 #[derive(Default)]
 pub struct Assets {
     pub images: Vec<Image>,
+    pub fonts: Vec<Font>,
 }
 
 pub fn mime(bytes: &[u8]) -> (&'static str, &'static str) {
@@ -29,17 +29,25 @@ pub fn mime(bytes: &[u8]) -> (&'static str, &'static str) {
     }
 }
 
-fn source_bytes(input: &Input, s: &Scene, i: usize) -> Option<Vec<u8>> {
+fn source_bytes(input: &Input, s: &Scene, i: usize, src: &str) -> Option<Vec<u8>> {
     let n = &s.nodes[i];
-    let src = n.el.src.as_deref()?;
-    if !src.starts_with("data:") {
-        if let Some(base) = &input.loaded.base {
-            if let Ok(b) = std::fs::read(base.join(src)) {
-                return Some(b);
-            }
+    if let Some(rest) = src.strip_prefix("data:") {
+        return rest.find(',').and_then(|k| crate::image::b64_decode(&rest[k + 1..]).ok());
+    }
+    if let Some(base) = &input.loaded.base {
+        if let Ok(b) = std::fs::read(base.join(src)) {
+            return Some(b);
         }
     }
-    n.image.as_ref().and_then(|im| im.png.clone())
+    if let Ok(b) = std::fs::read(src) {
+        return Some(b);
+    }
+    if n.el.src.as_deref() == Some(src) {
+        if let Some(png) = n.image.as_ref().and_then(|im| im.png.clone()) {
+            return Some(png);
+        }
+    }
+    n.paint_images.iter().find(|(s2, _)| s2 == src).and_then(|(_, im)| im.png.clone())
 }
 
 fn file_stem(src: &str) -> String {
@@ -59,30 +67,89 @@ fn file_stem(src: &str) -> String {
     }
 }
 
+pub struct Font {
+    pub family: String,
+    pub file: String,
+    pub bytes: &'static [u8],
+    pub wmin: f32,
+    pub wmax: f32,
+    pub italic: bool,
+}
+
+fn image_srcs(s: &Scene, i: usize) -> Vec<String> {
+    let n = &s.nodes[i];
+    let mut out = Vec::new();
+    if n.el.kind == Kind::Image && n.image.is_some() {
+        if let Some(src) = &n.el.src {
+            out.push(src.clone());
+        }
+    }
+    for p in n.el.paint_list() {
+        if let Paint::Image { src, .. } = p {
+            out.push(src);
+        }
+    }
+    out
+}
+
 pub fn collect(input: &Input) -> Assets {
     let mut a = Assets::default();
     for s in &input.scenes {
-        for (i, n) in s.nodes.iter().enumerate() {
-            if n.el.kind != Kind::Image || n.image.is_none() {
-                continue;
+        for i in 0..s.nodes.len() {
+            for src in image_srcs(s, i) {
+                if a.images.iter().any(|im| im.src == src) {
+                    continue;
+                }
+                let Some(bytes) = source_bytes(input, s, i, &src) else { continue };
+                let ext = mime(&bytes).1;
+                let stem = file_stem(&src);
+                let mut path = format!("images/{}.{}", stem, ext);
+                let mut k = 2;
+                while a.images.iter().any(|im| im.path == path) {
+                    path = format!("images/{}-{}.{}", stem, k, ext);
+                    k += 1;
+                }
+                a.images.push(Image { src, path, bytes });
             }
-            let Some(src) = n.el.src.clone() else { continue };
-            if a.images.iter().any(|im| im.src == src) {
-                continue;
-            }
-            let Some(bytes) = source_bytes(input, s, i) else { continue };
-            let ext = mime(&bytes).1;
-            let stem = file_stem(&src);
-            let mut path = format!("images/{}.{}", stem, ext);
-            let mut k = 2;
-            while a.images.iter().any(|im| im.path == path) {
-                path = format!("images/{}-{}.{}", stem, k, ext);
-                k += 1;
-            }
-            a.images.push(Image { src, path, bytes });
         }
     }
+    a.fonts = fonts_for(&input.scenes);
     a
+}
+
+pub fn fonts_for(scenes: &[&Scene]) -> Vec<Font> {
+    let reg = crate::fonts::FontRegistry::new();
+    let mut want: Vec<(String, bool)> = vec![(crate::fonts::DEFAULT_FAMILY.to_string(), false)];
+    let mut add = |fam: Option<&str>, italic: bool| {
+        let name = fam.filter(|f| !f.is_empty()).and_then(|f| reg.find_family(f)).unwrap_or_else(|| crate::fonts::DEFAULT_FAMILY.to_string());
+        if !want.contains(&(name.clone(), italic)) {
+            want.push((name, italic));
+        }
+    };
+    for s in scenes {
+        for n in &s.nodes {
+            let e = &n.el;
+            if e.kind != Kind::Text {
+                continue;
+            }
+            add(e.font_family.as_deref(), e.italic);
+            for sp in &e.spans {
+                add(sp.family.as_deref().or(e.font_family.as_deref()), sp.italic.unwrap_or(e.italic));
+            }
+        }
+    }
+    let mut out: Vec<Font> = Vec::new();
+    for f in reg.faces() {
+        if !want.contains(&(f.family.clone(), f.italic)) {
+            continue;
+        }
+        let Some(bytes) = f.data() else { continue };
+        if out.iter().any(|o| o.file == f.file) {
+            continue;
+        }
+        out.push(Font { family: f.family.clone(), file: f.file.clone(), bytes, wmin: f.wmin, wmax: f.wmax, italic: f.italic });
+    }
+    out
 }
 
 impl Assets {
@@ -93,19 +160,42 @@ impl Assets {
 
     pub fn data_url_for(&self, s: &Scene, i: usize) -> Option<String> {
         let src = s.nodes[i].el.src.as_deref()?;
+        self.data_url(src)
+    }
+
+    pub fn data_url(&self, src: &str) -> Option<String> {
         let im = self.images.iter().find(|im| im.src == src)?;
         Some(format!("data:{};base64,{}", mime(&im.bytes).0, b64_encode(&im.bytes)))
     }
 
-    pub fn files(&self) -> Vec<File> {
-        let mut out = vec![File::bytes(FONT_PATH, crate::text::FONT_DATA.to_vec())];
-        for im in &self.images {
-            out.push(File::bytes(im.path.clone(), im.bytes.clone()));
+    pub fn urls(&self, prefix: &str) -> Vec<(String, String)> {
+        self.images.iter().map(|im| (im.src.clone(), format!("{}{}", prefix, im.path))).collect()
+    }
+
+    pub fn data_urls(&self) -> Vec<(String, String)> {
+        self.images.iter().filter_map(|im| self.data_url(&im.src).map(|u| (im.src.clone(), u))).collect()
+    }
+
+    pub fn font_faces(&self, url: &dyn Fn(&Font) -> String) -> String {
+        let mut out = String::new();
+        for f in &self.fonts {
+            out.push_str(&format!(
+                "@font-face {{\n  font-family: \"{}\";\n  src: url(\"{}\") format(\"truetype\");\n  font-weight: {} {};\n  font-style: {};\n  font-display: block;\n}}\n\n",
+                f.family,
+                url(f),
+                crate::fonts::fmt_num(f.wmin),
+                crate::fonts::fmt_num(f.wmax),
+                if f.italic { "italic" } else { "normal" }
+            ));
         }
         out
     }
 
-    pub fn files_under(&self, prefix: &str) -> Vec<File> {
-        self.files().into_iter().map(|f| File { path: format!("{}{}", prefix, f.path), data: f.data }).collect()
+    pub fn font_files(&self, prefix: &str) -> Vec<File> {
+        self.fonts.iter().map(|f| File::bytes(format!("{}{}", prefix, f.file), f.bytes.to_vec())).collect()
+    }
+
+    pub fn image_files(&self, prefix: &str) -> Vec<File> {
+        self.images.iter().map(|im| File::bytes(format!("{}{}", prefix, im.path), im.bytes.clone())).collect()
     }
 }

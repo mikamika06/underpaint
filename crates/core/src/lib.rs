@@ -1,13 +1,24 @@
 pub mod ast;
+pub mod chart;
 pub mod checks;
 pub mod diff;
+pub mod doc;
+pub mod effects;
 pub mod export;
+pub mod fonts;
+pub mod hints;
+pub mod html;
 pub mod icons;
 pub mod image;
+pub mod import;
 pub mod layout;
 pub mod model;
+pub mod ops;
+pub mod paint;
 pub mod patch;
 pub mod render;
+pub mod rtree;
+pub mod shapes;
 pub mod svg;
 pub mod text;
 pub mod value;
@@ -15,7 +26,6 @@ pub mod value;
 use std::path::{Path, PathBuf};
 
 pub use checks::{Defect, Report, Severity};
-pub use export::html;
 pub use layout::{Rect, Scene};
 pub use text::TextEngine;
 pub use tiny_skia;
@@ -47,10 +57,23 @@ impl Engine {
     }
 
     pub fn parse_with(&self, src: &str, base: Option<&Path>, read: &dyn Fn(&Path) -> Result<String, String>) -> Result<Loaded, ast::ParseError> {
-        let mut doc = ast::parse(src)?;
+        let (loaded, errs) = self.parse_with_all(src, base, read);
+        match errs.into_iter().next() {
+            Some(e) => Err(e),
+            None => Ok(loaded),
+        }
+    }
+
+    pub fn parse_all(&self, src: &str, base: Option<&Path>) -> (Loaded, Vec<ast::ParseError>) {
+        self.parse_with_all(src, base, &|p: &Path| std::fs::read_to_string(p).map_err(|e| e.to_string()))
+    }
+
+    pub fn parse_with_all(&self, src: &str, base: Option<&Path>, read: &dyn Fn(&Path) -> Result<String, String>) -> (Loaded, Vec<ast::ParseError>) {
+        let (mut doc, mut errs) = ast::parse_all(src);
         let mut seen: Vec<PathBuf> = Vec::new();
         let uses = std::mem::take(&mut doc.uses);
-        for u in &uses {
+        for use_line in uses.iter().filter(|u| !u.font) {
+            let u = &use_line.path;
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),
@@ -59,12 +82,22 @@ impl Engine {
                 continue;
             }
             seen.push(p.clone());
-            let text = read(&p).map_err(|e| ast::ParseError { line: 0, msg: format!("use \"{}\": {}", u, e) })?;
-            let other = ast::parse(&text).map_err(|e| ast::ParseError { line: e.line, msg: format!("in {}: {}", u, e.msg) })?;
+            let text = match read(&p) {
+                Ok(t) => t,
+                Err(e) => {
+                    errs.push(ast::ParseError { line: use_line.line, msg: format!("use \"{}\": {}", u, e) });
+                    continue;
+                }
+            };
+            let (other, inner) = ast::parse_all(&text);
+            for e in inner {
+                errs.push(ast::ParseError { line: use_line.line, msg: format!("in {} line {}: {}", u, e.line, e.msg) });
+            }
             model::merge_docs(&mut doc, other);
         }
         doc.uses = uses;
-        Ok(Loaded { doc, base: base.map(|b| b.to_path_buf()) })
+        errs.sort_by_key(|e| e.line);
+        (Loaded { doc, base: base.map(|b| b.to_path_buf()) }, errs)
     }
 
     pub fn scenes(&self, loaded: &Loaded) -> Vec<Scene> {
@@ -86,6 +119,25 @@ impl Engine {
 
     pub fn check(&self, scene: &Scene) -> Report {
         checks::run(scene, &self.text, None)
+    }
+
+    pub fn check_loaded(&self, loaded: &Loaded, scene: &Scene, only: Option<&[String]>) -> Report {
+        let screens = model::resolve(&loaded.doc);
+        let screen = screens.iter().find(|s| s.name == scene.name);
+        let props: Vec<(String, String)> = loaded.doc.screens().find(|n| n.name.as_deref() == Some(scene.name.as_str())).map(|n| n.props.clone()).unwrap_or_default();
+        let tokens: Vec<(String, String)> = loaded.doc.tokens.items.iter().filter_map(|t| t.values.first().map(|v| (t.name.clone(), v.clone()))).collect();
+        let base = loaded.base.clone();
+        let loader = move |src: &str| -> Result<Vec<u8>, String> {
+            let p = match &base {
+                Some(b) => b.join(src),
+                None => PathBuf::from(src),
+            };
+            std::fs::read(&p).map_err(|e| format!("{}: {}", src, e))
+        };
+        let ctx = layout::LayoutCtx { text: &self.text, loader: &loader };
+        let relayout = |w: f32| screen.map(|s| layout::layout_at_width(s, &ctx, w));
+        let cx = checks::Context::new(&tokens, &props).with_relayout(&relayout);
+        checks::run_with(scene, &self.text, only, &cx)
     }
 
     pub fn fit_scale(&self, scene: &Scene, scale: f32) -> f32 {

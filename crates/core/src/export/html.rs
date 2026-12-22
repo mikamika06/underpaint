@@ -5,7 +5,7 @@ use super::theme::Theme;
 use super::{File, Input, Options};
 use crate::image::b64_encode;
 use crate::layout::Scene;
-use crate::model::Kind;
+use crate::model::{Fit, Kind};
 use crate::value::{Color, Paint, Shadow};
 use std::fmt::Write as _;
 
@@ -60,15 +60,27 @@ pub fn paint(p: &Paint, theme: &Theme, last: bool) -> String {
                 format!("linear-gradient({}, {})", c, c)
             }
         }
-        Paint::Linear { angle, stops } => {
-            let even = stops_even(stops);
-            let s: Vec<String> = stops
-                .iter()
-                .map(|(p, c)| if even { color(*c, theme) } else { format!("{} {}%", color(*c, theme), num(p * 100.0)) })
-                .collect();
-            format!("linear-gradient({}deg, {})", num(*angle), s.join(", "))
-        }
+        Paint::Linear { angle, stops } => format!("linear-gradient({}deg, {})", num(*angle), stops_css(stops, theme)),
+        Paint::Radial { cx, cy, stops } => format!("radial-gradient(circle farthest-corner at {}% {}%, {})", num(cx * 100.0), num(cy * 100.0), stops_css(stops, theme)),
+        Paint::Image { src, fit, .. } => format!(
+            "url(\"{}\") center / {} no-repeat",
+            theme.url(src).replace('"', "%22"),
+            match fit {
+                Fit::Cover => "cover",
+                Fit::Contain => "contain",
+                Fit::Fill => "100% 100%",
+            }
+        ),
     }
+}
+
+fn stops_css(stops: &[(f32, Color)], theme: &Theme) -> String {
+    let even = stops_even(stops);
+    stops
+        .iter()
+        .map(|(p, c)| if even { color(*c, theme) } else { format!("{} {}%", color(*c, theme), num(p * 100.0)) })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 pub fn shadow(sh: &Shadow, theme: &Theme) -> String {
@@ -165,9 +177,10 @@ pub fn css(d: &Decl, theme: &Theme) -> Vec<(&'static str, String)> {
             None => one("box-shadow", list.iter().map(|s| shadow(s, theme)).collect::<Vec<_>>().join(", ")),
         },
         Decl::Stroke { w, color: c } => vec![("outline", format!("{} solid {}", px(*w), color(*c, theme))), ("outline-offset", px(-*w))],
-        Decl::StrokeOverlay { .. } => vec![],
+        Decl::StrokeOverlay { .. } | Decl::Mode(_) => vec![],
+        Decl::Css(p, v) => one(p, v.clone()),
         Decl::Opacity(o) => one("opacity", num(*o)),
-        Decl::Hidden => one("visibility", "hidden".into()),
+        Decl::Hidden => one("display", "none".into()),
         Decl::FontSize(v) => one("font-size", px(*v)),
         Decl::Weight(v) => one("font-weight", num(*v)),
         Decl::Leading(v) => one("line-height", px(*v)),
@@ -219,6 +232,7 @@ fn text_decls(decls: &[Decl], theme: &Theme) -> Vec<(&'static str, String)> {
 }
 
 pub struct Analysis {
+    pub mode_class: Vec<Option<String>>,
     pub overlay: Vec<Option<String>>,
     pub cx: Ctx,
     pub decls: Vec<Vec<Decl>>,
@@ -226,10 +240,17 @@ pub struct Analysis {
     pub classes: Vec<String>,
 }
 
-pub fn analyze(s: &Scene, theme: &Theme) -> Analysis {
-    let cx = style::ctx(s);
+pub fn analyze(s: &Scene, theme: &Theme, doc: &crate::ast::Doc) -> Analysis {
+    let cx = style::ctx_doc(s, doc);
     let decls: Vec<Vec<Decl>> = (0..s.nodes.len()).map(|i| style::node(s, i, &cx)).collect();
-    let css: Vec<Vec<(&'static str, String)>> = decls.iter().map(|d| text_decls(d, theme)).collect();
+    let mut eff: Vec<Option<usize>> = vec![None; s.nodes.len()];
+    for i in 0..s.nodes.len() {
+        eff[i] = cx.modes[i].or_else(|| s.nodes[i].parent.and_then(|p| eff[p]));
+    }
+    let themes: Vec<Theme> = (0..theme.modes.len().max(1)).map(|m| theme.for_mode(m)).collect();
+    let pick = |i: usize| -> &Theme { eff[i].and_then(|m| themes.get(m)).unwrap_or(theme) };
+    let css: Vec<Vec<(&'static str, String)>> = decls.iter().enumerate().map(|(i, d)| text_decls(d, pick(i))).collect();
+    let overlay: Vec<Option<String>> = decls.iter().enumerate().map(|(i, d)| overlay_css(d, pick(i))).collect();
     let keys: Vec<String> = css
         .iter()
         .enumerate()
@@ -238,24 +259,41 @@ pub fn analyze(s: &Scene, theme: &Theme) -> Analysis {
             for (p, v) in c {
                 let _ = write!(k, "{}:{};", p, v);
             }
-            if let Some(o) = overlay_css(&decls[i], theme) {
-                k.push_str(&o);
+            if let Some(o) = &overlay[i] {
+                k.push_str(o);
             }
             k
         })
         .collect();
     let classes = assign_classes(s, &keys);
-    let overlay = decls.iter().map(|d| overlay_css(d, theme)).collect();
-    Analysis { overlay, cx, decls, css, classes }
+    let mode_class: Vec<Option<String>> = cx.modes.iter().map(|m| m.and_then(|m| theme.mode_class(m))).collect();
+    Analysis { overlay, cx, decls, css, classes, mode_class }
 }
 
 pub fn overlay_css(decls: &[Decl], theme: &Theme) -> Option<String> {
     decls.iter().find_map(|d| match d {
-        Decl::StrokeOverlay { w, color: c } => Some(format!(
-            "  content: \"\";\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  box-shadow: inset 0 0 0 {} {};\n  pointer-events: none;\n",
-            px(*w),
-            color(*c, theme)
-        )),
+        Decl::StrokeOverlay { w, color: c, out, dashed, sides, radius } => {
+            let mut o = String::from("  content: \"\";\n  position: absolute;\n");
+            let _ = writeln!(o, "  inset: {};", px(-*out));
+            if *out > 0.0 {
+                let _ = writeln!(o, "  border-radius: {};", box4(*radius));
+            } else {
+                o.push_str("  border-radius: inherit;\n");
+            }
+            let style = if *dashed { "dashed" } else { "solid" };
+            if sides.iter().all(|v| *v) {
+                let _ = writeln!(o, "  border: {} {} {};", px(*w), style, color(*c, theme));
+            } else {
+                let _ = writeln!(o, "  border: 0 {} {};", style, color(*c, theme));
+                for (k, side) in ["top", "right", "bottom", "left"].iter().enumerate() {
+                    if sides[k] {
+                        let _ = writeln!(o, "  border-{}-width: {};", side, px(*w));
+                    }
+                }
+            }
+            o.push_str("  pointer-events: none;\n");
+            Some(o)
+        }
         _ => None,
     })
 }
@@ -283,11 +321,7 @@ pub fn rules(an: &Analysis) -> String {
     out
 }
 
-pub fn tokens_css(theme: &Theme) -> String {
-    if theme.is_empty() {
-        return String::new();
-    }
-    let mut out = String::from(":root {\n");
+fn token_vars(theme: &Theme, out: &mut String) {
     for (n, c) in &theme.colors {
         let _ = writeln!(out, "  --color-{}: {};", n, c.hex());
     }
@@ -311,7 +345,29 @@ pub fn tokens_css(theme: &Theme) -> String {
         let list: Vec<String> = s.iter().map(|sh| shadow(sh, &empty)).collect();
         let _ = writeln!(out, "  --shadow-{}: {};", n, list.join(", "));
     }
+}
+
+pub fn mode_rules(theme: &Theme, indent: &str) -> String {
+    let mut out = String::new();
+    for (m, colors) in theme.mode_colors.iter().enumerate() {
+        let Some(cls) = theme.mode_class(m) else { continue };
+        let _ = writeln!(out, "{}.{} {{", indent, cls);
+        for (n, c) in colors {
+            let _ = writeln!(out, "{}  --color-{}: {};", indent, n, c.hex());
+        }
+        let _ = writeln!(out, "{}}}\n", indent);
+    }
+    out
+}
+
+pub fn tokens_css(theme: &Theme) -> String {
+    if theme.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from(":root {\n");
+    token_vars(theme, &mut out);
     out.push_str("}\n\n");
+    out.push_str(&mode_rules(theme, ""));
     out
 }
 
@@ -368,15 +424,8 @@ img, svg {
 
 ";
 
-pub fn font_face(url: &str) -> String {
-    format!(
-        "@font-face {{\n  font-family: \"Inter\";\n  src: url(\"{}\") format(\"truetype\");\n  font-weight: 100 900;\n  font-style: normal;\n  font-display: block;\n}}\n\n",
-        url
-    )
-}
-
-pub fn base_css(theme: &Theme, font_url: &str) -> String {
-    let mut out = font_face(font_url);
+pub fn base_css(theme: &Theme, faces: &str) -> String {
+    let mut out = faces.to_string();
     out.push_str(&tokens_css(theme));
     out.push_str(RESET);
     out
@@ -405,6 +454,14 @@ pub fn icon_attrs(s: &Scene, i: usize) -> String {
     a
 }
 
+pub fn text_html(e: &crate::model::El) -> String {
+    if e.spans.is_empty() && (e.valign == crate::text::VAlign::Top || e.max_lines.is_some()) {
+        esc(e.text.as_deref().unwrap_or(""))
+    } else {
+        crate::text::html_text_content(e)
+    }
+}
+
 pub fn body(s: &Scene, an: &Analysis, annotate: bool, image_url: &dyn Fn(usize) -> Option<String>) -> String {
     let mut out = String::new();
     walk(s, an, 0, 0, annotate, image_url, &mut out);
@@ -416,7 +473,10 @@ fn walk(s: &Scene, an: &Analysis, i: usize, depth: usize, annotate: bool, image_
     let e = &n.el;
     let tag = an.cx.tags[i];
     let pad = "  ".repeat(depth);
-    let mut attrs = format!(" class=\"{}\"", an.classes[i]);
+    let mut attrs = match &an.mode_class[i] {
+        Some(m) => format!(" class=\"{} {}\"", an.classes[i], m),
+        None => format!(" class=\"{}\"", an.classes[i]),
+    };
     if annotate {
         let _ = write!(attrs, " data-p=\"{}\" data-k=\"{}\"", esc(&n.path), e.kind.as_str());
     }
@@ -456,8 +516,14 @@ fn walk(s: &Scene, an: &Analysis, i: usize, depth: usize, annotate: bool, image_
         Tag::Svg => {
             let _ = writeln!(out, "{}<svg{} {}>{}</svg>", pad, attrs, icon_attrs(s, i), icon_svg(s, i));
         }
+        Tag::Shape => {
+            let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), false);
+            let _ = writeln!(out, "{}<svg{} viewBox=\"0 0 {} {}\" overflow=\"visible\" aria-hidden=\"true\">", pad, attrs, num(n.rect.w), num(n.rect.h));
+            out.push_str(&svg.inner(&format!("{}  ", pad)));
+            let _ = writeln!(out, "{}</svg>", pad);
+        }
         Tag::P | Tag::Span | Tag::H(_) => {
-            let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, esc(&style::text_content(s, i)), tag.name());
+            let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, text_html(e), tag.name());
         }
         _ => {
             if n.children.is_empty() {
@@ -482,49 +548,77 @@ fn page(title: &str, head: &str, body: &str) -> String {
     )
 }
 
-pub fn screen_file(s: &Scene, single: bool) -> String {
-    if single {
-        "index.html".into()
+pub fn folder_name(name: &str) -> String {
+    let s: String = name.chars().map(|c| if c.is_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
+    let s = s.trim_matches('-').to_string();
+    if s.is_empty() {
+        "screen".into()
     } else {
-        let b = slug(&s.name);
-        format!("{}.html", if b.is_empty() || b == "index" { "screen".to_string() } else { b })
+        s
     }
 }
 
-pub fn files(input: &Input, opts: &Options) -> Vec<File> {
-    let theme = Theme::from_doc(&input.loaded.doc);
-    let assets = assets::collect(input);
-    let single = input.scenes.len() == 1;
-    let mut out = Vec::new();
-    if opts.inline_assets {
-        for s in &input.scenes {
-            let html = inline_page(s, &theme, &assets, opts.annotate, &format!("data:font/ttf;base64,{}", b64_encode(crate::text::FONT_DATA)));
-            out.push(File::text(screen_file(s, single), html));
+pub fn folders(scenes: &[&Scene]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for s in scenes {
+        let b = folder_name(&s.name);
+        let mut k = b.clone();
+        let mut n = 2;
+        while out.iter().any(|x| x.eq_ignore_ascii_case(&k)) {
+            k = format!("{}-{}", b, n);
+            n += 1;
         }
-        return out;
+        out.push(k);
     }
-    out.push(File::text("base.css", base_css(&theme, assets::FONT_PATH)));
+    out
+}
+
+fn css_name(s: &Scene) -> String {
+    format!("{}.css", slug_or(&s.name))
+}
+
+pub fn screen_page(input: &Input, s: &Scene, theme: &Theme, assets: &Assets, annotate: bool, inline: bool) -> (String, String) {
+    let an = analyze(s, theme, &input.loaded.doc);
+    if inline {
+        let mut t = theme.clone();
+        t.urls = assets.data_urls();
+        let an = analyze(s, &t, &input.loaded.doc);
+        let faces = assets.font_faces(&|f| format!("data:font/ttf;base64,{}", b64_encode(f.bytes)));
+        let image_url = |i: usize| assets.data_url_for(s, i);
+        let b = body(s, &an, annotate, &image_url);
+        let head = format!("<style>\n{}{}</style>\n", base_css(&t, &faces), rules(&an));
+        return (page(&s.name, &head, &b), String::new());
+    }
+    let image_url = |i: usize| assets.path_for(s, i);
+    let b = body(s, &an, annotate, &image_url);
+    let head = format!("<link rel=\"stylesheet\" href=\"base.css\">\n<link rel=\"stylesheet\" href=\"{}\">\n", css_name(s));
+    (page(&s.name, &head, &b), rules(&an))
+}
+
+pub fn files(input: &Input, opts: &Options) -> Vec<File> {
+    let mut theme = Theme::from_doc(&input.loaded.doc);
+    let assets = assets::collect(input);
+    theme.urls = assets.urls("");
+    let names = folders(&input.scenes);
+    let faces = assets.font_faces(&|f| f.file.clone());
+    let mut out = Vec::new();
     let mut links = String::new();
-    for s in &input.scenes {
-        let an = analyze(s, &theme);
-        let file = screen_file(s, single);
-        let css_name = format!("{}.css", slug_or(&s.name));
-        let image_url = |i: usize| assets.path_for(s, i);
-        let b = body(s, &an, opts.annotate, &image_url);
-        let head = format!("<link rel=\"stylesheet\" href=\"base.css\">\n<link rel=\"stylesheet\" href=\"{}\">\n", css_name);
-        out.push(File::text(css_name.clone(), rules(&an)));
-        out.push(File::text(file.clone(), page(&s.name, &head, &b)));
-        let _ = writeln!(links, "  <li><a href=\"{}\">{}</a></li>", file, esc(&s.name));
+    for (s, dir) in input.scenes.iter().zip(&names) {
+        let (html, css) = screen_page(input, s, &theme, &assets, opts.annotate, opts.inline_assets);
+        out.push(File::text(format!("{}/index.html", dir), html));
+        if !opts.inline_assets {
+            out.push(File::text(format!("{}/base.css", dir), base_css(&theme, &faces)));
+            out.push(File::text(format!("{}/{}", dir, css_name(s)), css));
+            out.extend(assets.font_files(&format!("{}/", dir)));
+            out.extend(assets.image_files(&format!("{}/", dir)));
+        }
+        let _ = writeln!(links, "  <li><a href=\"{}/index.html\">{}</a></li>", esc(dir), esc(&s.name));
     }
-    if !single {
-        let body = format!(
-            "<nav class=\"screens\">\n<ul>\n{}</ul>\n</nav>\n",
-            links
-        );
-        let head = "<link rel=\"stylesheet\" href=\"base.css\">\n<style>\n.screens { padding: 48px; font-size: 15px; line-height: 28px; }\n.screens a { text-decoration: underline; }\n</style>\n";
+    if input.scenes.len() > 1 {
+        let body = format!("<nav class=\"screens\">\n<ul>\n{}</ul>\n</nav>\n", links);
+        let head = "<style>\nbody { margin: 0; padding: 48px; font: 15px/28px system-ui, sans-serif; background: #E9E9EC; }\na { color: inherit; }\n</style>\n";
         out.push(File::text("index.html", page("Screens", head, &body)));
     }
-    out.extend(assets.files());
     out
 }
 
@@ -538,42 +632,14 @@ fn slug_or(name: &str) -> String {
 }
 
 pub fn css_files(input: &Input) -> Vec<File> {
-    let theme = Theme::from_doc(&input.loaded.doc);
-    let mut out = vec![File::text("base.css", base_css(&theme, assets::FONT_PATH))];
+    let mut theme = Theme::from_doc(&input.loaded.doc);
+    let assets = assets::collect(input);
+    theme.urls = assets.urls("");
+    let faces = assets.font_faces(&|f| f.file.clone());
+    let mut out = vec![File::text("base.css", base_css(&theme, &faces))];
     for s in &input.scenes {
-        let an = analyze(s, &theme);
-        out.push(File::text(format!("{}.css", slug_or(&s.name)), rules(&an)));
+        let an = analyze(s, &theme, &input.loaded.doc);
+        out.push(File::text(css_name(s), rules(&an)));
     }
     out
-}
-
-pub fn inline_page(s: &Scene, theme: &Theme, assets: &Assets, annotate: bool, font_url: &str) -> String {
-    let an = analyze(s, theme);
-    let image_url = |i: usize| assets.data_url_for(s, i);
-    let b = body(s, &an, annotate, &image_url);
-    let head = format!("<style>\n{}{}</style>\n", base_css(theme, font_url), rules(&an));
-    page(&s.name, &head, &b)
-}
-
-pub fn export(s: &Scene, font_url: &str, embed_images: bool) -> String {
-    let embedded;
-    let font_url = if font_url == "embed" {
-        embedded = format!("data:font/ttf;base64,{}", b64_encode(crate::text::FONT_DATA));
-        embedded.as_str()
-    } else {
-        font_url
-    };
-    let theme = Theme::default();
-    let an = analyze(s, &theme);
-    let image_url = |i: usize| -> Option<String> {
-        let n = &s.nodes[i];
-        if embed_images {
-            n.image.as_ref().and_then(|im| im.png.as_ref()).map(|png| format!("data:image/png;base64,{}", b64_encode(png)))
-        } else {
-            n.el.src.clone()
-        }
-    };
-    let b = body(s, &an, true, &image_url);
-    let head = format!("<style>\n{}{}</style>\n", base_css(&theme, font_url), rules(&an));
-    page(&s.name, &head, &b)
 }

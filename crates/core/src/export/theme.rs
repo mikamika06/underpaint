@@ -17,6 +17,9 @@ pub struct Theme {
     pub spacing: Vec<(String, f32)>,
     pub text: Vec<TextToken>,
     pub shadows: Vec<(String, Vec<Shadow>)>,
+    pub modes: Vec<String>,
+    pub mode_colors: Vec<Vec<(String, Color)>>,
+    pub urls: Vec<(String, String)>,
 }
 
 fn resolve_value(tokens: &[(String, String)], v: &str, depth: usize) -> String {
@@ -74,12 +77,38 @@ fn same_color(a: Color, b: Color) -> bool {
 
 impl Theme {
     pub fn from_doc(doc: &Doc) -> Theme {
+        let mut t = Theme::from_tokens(&token_list(doc, 0));
+        t.modes = doc.tokens.modes.clone();
+        for m in 0..t.modes.len() {
+            let mt = Theme::from_tokens(&token_list(doc, m));
+            t.mode_colors.push(mt.colors);
+        }
+        t
+    }
+
+    pub fn for_mode(&self, m: usize) -> Theme {
+        let mut t = self.clone();
+        if let Some(c) = self.mode_colors.get(m) {
+            t.colors = c.clone();
+        }
+        t
+    }
+
+    pub fn mode_class(&self, m: usize) -> Option<String> {
+        self.modes.get(m).map(|n| format!("mode-{}", slug(n)))
+    }
+
+    pub fn url(&self, src: &str) -> String {
+        self.urls.iter().find(|(s, _)| s == src).map(|(_, u)| u.clone()).unwrap_or_else(|| src.to_string())
+    }
+
+    fn from_tokens(tokens: &[(String, String)]) -> Theme {
         let mut t = Theme::default();
-        for (idx, (name, raw)) in doc.tokens.iter().enumerate() {
-            if doc.tokens[idx + 1..].iter().any(|(k, _)| k == name) {
+        for (idx, (name, raw)) in tokens.iter().enumerate() {
+            if tokens[idx + 1..].iter().any(|(k, _)| k == name) {
                 continue;
             }
-            let v = resolve_value(&doc.tokens, raw, 0);
+            let v = resolve_value(tokens, raw, 0);
             let v = v.trim();
             let lname = name.to_ascii_lowercase();
             if let Some(rest) = strip_group(&lname, &["radius", "radii", "rounded", "corner"]) {
@@ -159,6 +188,14 @@ impl Theme {
     pub fn is_empty(&self) -> bool {
         self.colors.is_empty() && self.radii.is_empty() && self.text.is_empty() && self.shadows.is_empty() && self.spacing.is_empty()
     }
+}
+
+fn token_list(doc: &Doc, mode: usize) -> Vec<(String, String)> {
+    doc.tokens
+        .items
+        .iter()
+        .filter_map(|t| t.values.get(mode).or(t.values.first()).map(|v| (t.name.clone(), v.clone())))
+        .collect()
 }
 
 pub fn is_plain(c: Color) -> bool {

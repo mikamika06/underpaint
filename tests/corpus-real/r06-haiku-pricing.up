@@ -1,0 +1,109 @@
+// about: Haiku's desktop pricing page from agent run e
+// expect: align badge
+// expect: align starterPer
+// expect: align proPer
+// expect: align teamPer
+tokens
+  page #F8FAFC
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  tint #EEF2FF
+  h1 56/64/700
+  body 16/24
+
+component Check label="Feature"
+  row align=start gap=12 w=fill
+    icon "check" size=20 color=$primary
+    text "{label}" w=fill style=$body color=$ink
+
+screen Pricing w=1440 h=1200 fill=$page grid=4
+  col page w=fill h=fill
+    row nav w=fill h=80 pad=16,80 align=center justify=between fill=$bg
+      row brand gap=8 align=center
+        rect mark w=28 h=28 radius=8 fill=$primary
+        text brandName "Mockline" size=18 weight=700 color=$ink
+      row links gap=32 align=center
+        text linkProduct "Product" size=15 weight=500 color=$muted
+        text linkSolutions "Solutions" size=15 weight=500 color=$muted
+        text linkPricing "Pricing" size=15 weight=600 color=$ink
+        text linkDocs "Docs" size=15 weight=500 color=$muted
+      row actions gap=16 align=center
+        row signinRow h=44 pad=0,8 align=center justify=center role=link
+          text signin "Sign in" size=15 weight=600 color=$ink
+        row cta h=44 pad=0,16 radius=10 fill=$ink align=center justify=center role=button
+          text ctaText "Start free" size=15 weight=600 color=#FFFFFF
+    divider w=fill
+
+    col hero w=fill pad=72,80,0,80 align=center gap=20
+      row eyebrow pad=4,12 gap=8 radius=full fill=$tint align=center
+        icon "sparkles" size=16 color=$primary
+        text eyebrowText "New: layouts from a single prompt" size=14 weight=600 color=$primary
+      text title "Pricing that grows with your team" w=fill align=center style=$h1 color=$ink
+      text sub "Start free, then upgrade when your designs go to production. No seat minimums. Cancel anytime." w=640 align=center size=18 lh=28 color=$muted
+      row toggle pad=4 gap=4 radius=full fill=$bg stroke=1,$line align=center
+        row monthly h=44 pad=0,16 radius=full fill=$ink align=center justify=center role=tab
+          text monthlyText "Monthly" size=15 weight=600 color=#FFFFFF
+        row annual h=44 pad=0,16 gap=8 radius=full align=center role=tab
+          text annualText "Annual" size=15 weight=600 color=$muted
+          row saveBadge pad=2,8 radius=full fill=$tint
+            text saveText "Save 20%" size=12 weight=600 color=$primary
+
+    row plans w=fill pad=48,80,0,80 gap=24 align=stretch
+      col starter w=fill pad=32 gap=24 radius=20 fill=$bg stroke=1,$line
+        col head gap=8 w=fill h=96
+          text starterName "Starter" size=18 weight=600 color=$ink
+          text starterBlurb "For individuals exploring AI-generated interfaces." w=fill size=15 lh=22 color=$muted
+        row starterPrice align=end gap=4
+          text starterAmount "$0" size=48 weight=700 color=$ink
+          text starterPer "/ forever" size=16 color=$muted
+        row starterCta h=48 radius=12 stroke=1,$line w=fill align=center justify=center role=button
+          text starterCtaText "Get started" size=16 weight=600 color=$ink
+        divider w=fill
+        col starterList gap=16 w=fill
+          Check "Up to 3 projects"
+          Check "50 renders per month"
+          Check "PNG and SVG export"
+          Check "Community support"
+
+      col pro w=fill pad=32 gap=24 radius=20 fill=$bg stroke=2,$primary shadow=0,12,32,#4F46E526
+        row badge pos=abs x=32 y=-40 h=28 pad=0,12 radius=full fill=$primary align=center justify=center
+          text badgeText "Most popular" size=13 weight=600 color=#FFFFFF
+        col proHead gap=8 w=fill h=96
+          text proName "Pro" size=18 weight=600 color=$primary
+          text proBlurb "For product teams shipping new screens every week." w=fill size=15 lh=22 color=$muted
+        row proPrice align=end gap=4
+          text proAmount "$29" size=48 weight=700 color=$ink
+          text proPer "/ seat / month" size=16 color=$muted
+        row proCta h=48 radius=12 fill=$primary w=fill align=center justify=center role=button
+          text proCtaText "Start 14-day trial" size=16 weight=600 color=#FFFFFF
+        divider w=fill
+        col proList gap=16 w=fill
+          text proIncludes "Everything in Starter, plus" size=15 weight=600 color=$ink
+          Check "Unlimited projects"
+          Check "2,000 renders per month"
+          Check "Shared libraries and design tokens"
+          Check "Figma and Sketch import"
+          Check "Priority email support"
+
+      col team w=fill pad=32 gap=24 radius=20 fill=$bg stroke=1,$line
+        col teamHead gap=8 w=fill h=96
+          text teamName "Team" size=18 weight=600 color=$ink
+          text teamBlurb "For organizations with several squads and strict governance." w=fill size=15 lh=22 color=$muted
+        row teamPrice align=end gap=4
+          text teamAmount "$79" size=48 weight=700 color=$ink
+          text teamPer "/ seat / month" size=16 color=$muted
+        row teamCta h=48 radius=12 stroke=1,$line w=fill align=center justify=center role=button
+          text teamCtaText "Contact sales" size=16 weight=600 color=$ink
+        divider w=fill
+        col teamList gap=16 w=fill
+          text teamIncludes "Everything in Pro, plus" size=15 weight=600 color=$ink
+          Check "Unlimited renders"
+          Check "SSO and SAML"
+          Check "Audit logs and role permissions"
+          Check "Dedicated success manager"
+
+    row footnote w=fill pad=48,80,0,80 justify=center
+      text footText "Prices in USD. Taxes calculated at checkout. Need a custom plan for more than 500 seats? Talk to us." w=fill align=center size=14 color=$muted

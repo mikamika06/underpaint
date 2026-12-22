@@ -3,6 +3,7 @@ pub mod components;
 pub mod html;
 pub mod names;
 pub mod react;
+pub mod shape;
 pub mod style;
 pub mod theme;
 pub mod tw;
