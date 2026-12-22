@@ -1,0 +1,87 @@
+// about: tablet admin customers table with a toolbar, a header row, five data rows with status pills and pagination
+// expect: clipped orbital/email
+// expect: spacing northwind
+// expect: contrast northwind/Pill/label
+// expect: off-grid searchbox
+// expect: touch-target searchbox
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  caption 12/16/600
+
+component Pill label="Active" bg=#DCFCE7 ink=#166534
+  row h=24 px=8 radius=full fill={bg} align=center
+    text label "{label}" style=$caption color={ink}
+
+component Customer name="Name" initials="AA" email="" plan="Pro" mrr="$0" tone=#E0E7FF
+  row w=fill px=16 py=12 gap=16 align=center
+    row who w=fill gap=12 align=center
+      row initials w=36 h=36 radius=full fill={tone} align=center justify=center
+        text "{initials}" style=$caption color=$ink
+      text name "{name}" style=$small weight=600 color=$ink
+    row emailcell w=220 clip=true
+      text email "{email}" style=$small color=$muted
+    row slot w=96
+    text plan "{plan}" style=$small color=$ink w=80
+    text mrr "{mrr}" style=$small weight=600 color=$ink w=80 align=right
+    row more w=44 h=44 radius=8 align=center justify=center role=button label="Row actions"
+      icon "ellipsis" size=20 color=$muted
+
+screen Customers w=1024 h=768 fill=$bg
+  col page w=fill h=fill pad=32 gap=24
+    row header w=fill align=center justify=between
+      col heading gap=4
+        text title "Customers" style=$h1 color=$ink
+        text sub "248 accounts · updated 5 min ago" style=$small color=$muted
+      row addbtn h=44 px=16 gap=8 radius=12 fill=$primary align=center role=button
+        icon "plus" size=16 color=#FFFFFF
+        text "Add customer" style=$small weight=600 color=#FFFFFF
+    col tablecard w=fill radius=16 fill=$card stroke=$line clip=true
+      row toolbar w=fill px=16 py=12 gap=12 align=center
+        row searchbox w=320 h=42 px=12 gap=8 radius=12 stroke=$line align=center role=input
+          icon "search" size=16 color=$muted
+          text "Search by name or email" style=$small color=$muted
+        spacer
+        row filter h=44 px=12 gap=8 radius=12 stroke=$line align=center role=button
+          icon "list-filter" size=16 color=$ink
+          text "Filters" style=$small weight=500 color=$ink
+        row export h=44 px=12 gap=8 radius=12 stroke=$line align=center role=button
+          icon "download" size=16 color=$ink
+          text "Export" style=$small weight=500 color=$ink
+      divider
+      row thead w=fill px=16 py=8 gap=16 align=center fill=#F8FAFC
+        text "Customer" style=$caption color=$muted w=fill
+        text "Email" style=$caption color=$muted w=220
+        text "Status" style=$caption color=$muted w=96
+        text "Plan" style=$caption color=$muted w=80
+        text "MRR" style=$caption color=$muted w=80 align=right
+        rect w=44 h=16
+      divider
+      Customer acme name="Acme Corp" initials="AC" email="billing@acme.com" plan="Business" mrr="$2,900"
+        Pill label="Active"
+      divider
+      Customer orbital name="Orbital Systems" initials="OS" email="procurement@orbitalsystems-international.com" plan="Enterprise" mrr="$12,400" tone=#FCE7F3
+        Pill label="Active"
+      divider
+      Customer northwind name="Northwind Traders" initials="NT" email="ap@northwind.io" plan="Team" mrr="$480" tone=#DCFCE7 py=16
+        Pill label="Pending" bg=#FEF3C7 ink=#F59E0B
+      divider
+      Customer globex name="Globex" initials="GX" email="finance@globex.co" plan="Pro" mrr="$190" tone=#FEF3C7
+        Pill label="Churned" bg=#FEE2E2 ink=#991B1B
+      divider
+      Customer initech name="Initech" initials="IN" email="it@initech.com" plan="Team" mrr="$720" tone=#E0F2FE
+        Pill label="Active"
+    row pager w=fill align=center justify=between
+      text "Showing 1–5 of 248" style=$small color=$muted
+      row pages gap=8
+        row prev w=44 h=44 radius=12 stroke=$line fill=$card align=center justify=center role=button label="Previous page"
+          icon "chevron-left" size=20 color=$ink
+        row next w=44 h=44 radius=12 stroke=$line fill=$card align=center justify=center role=button label="Next page"
+          icon "chevron-right" size=20 color=$ink

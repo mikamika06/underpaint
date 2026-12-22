@@ -1,0 +1,52 @@
+// about: mobile messages inbox with a search field, six conversation rows and a floating compose button
+// expect: alt-text design/avatar
+// expect: truncated priya/preview
+// expect: spacing tom
+// expect: outside compose
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #64748B
+  line #F1F5F9
+  primary #2563EB
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component Convo name="Name" preview="" time="" img="img/avatar1.jpg" unread=false
+  row w=fill px=16 py=12 gap=12 align=center
+    image avatar "{img}" w=48 h=48 radius=full alt="{name}"
+    col body w=fill gap=4
+      row top w=fill align=center gap=8
+        text name "{name}" style=$body weight=600 color=$ink w=fill
+        text time "{time}" style=$caption color=$muted
+      row bottom w=fill align=center gap=8
+        text preview "{preview}" style=$small color=$muted w=fill maxlines=1
+        rect dot w=8 h=8 radius=full fill=$primary visible={unread}
+
+screen Messages w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16
+    row header w=fill px=16 h=44 align=center justify=between
+      text title "Messages" style=$h1 color=$ink
+      row search w=44 h=44 align=center justify=center radius=full role=button label="Filter conversations"
+        icon "sliders-horizontal" size=20 color=$ink
+    row searchwrap w=fill px=16 pt=8
+      row searchbar h=44 w=fill px=12 gap=8 radius=12 fill=#F1F5F9 align=center role=input
+        icon "search" size=20 color=$muted
+        text "Search messages" style=$body color=#475569
+    col list w=fill pt=8
+      Convo anna name="Anna Petrenko" preview="Perfect, see you at 3!" time="9:41" img="img/avatar1.jpg" unread=true
+      Convo priya name="Priya Shah" preview="Can you send the signed contract and the updated invoice before Friday? Legal needs both." time="9:12" img="img/avatar2.jpg" unread=true
+      row design w=fill px=16 py=12 gap=12 align=center
+        image avatar "img/avatar5.jpg" w=48 h=48 radius=full
+        col body w=fill gap=4
+          row top w=fill align=center gap=8
+            text name "Design team" style=$body weight=600 color=$ink w=fill
+            text time "Yesterday" style=$caption color=$muted
+          text preview "Leo: new icons are in Figma" style=$small color=$muted w=fill maxlines=1
+      Convo tom name="Tom Becker" preview="Thanks for the quick review" time="Mon" img="img/avatar3.jpg" px=20
+      Convo olena name="Olena Marchuk" preview="Photo" time="Sun" img="img/avatar4.jpg"
+      Convo sam name="Sam Rivera" preview="Let's move standup to 10" time="Dec 18" img="img/avatar6.jpg"
+  row compose pos=abs x=342 y=748 w=56 h=56 radius=full fill=$primary align=center justify=center shadow=md role=button label="New message"
+    icon "square-pen" size=24 color=#FFFFFF

@@ -1,0 +1,55 @@
+// expect: syntax shuffleicon
+// expect: touch-target like
+// expect: contrast lyricnext
+// expect: overlap explicit
+
+tokens
+  bg #0B0B0F
+  surface #18181B
+  track #3F3F46
+  ink #FAFAFA
+  muted #A1A1AA
+  title 24/32/700
+  body 16/24
+  lyric 20/28/700
+  caption 12/16/600
+
+component IconButton glyph="play" label="Button" size=44 tint=$ink
+  row w={size} h={size} radius=full align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=24 color={tint}
+
+screen NowPlaying w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=48 pb=32 px=24 gap=24
+    row topbar w=fill h=44 align=center justify=between
+      IconButton collapse glyph="chevron-down" label="Close player"
+      col heading align=center gap=0
+        text context "PLAYING FROM PLAYLIST" style=$caption tracking=0.5 color=$muted
+        text playlist "Late Night Drive" size=14 lh=20 weight=600 color=$ink
+      IconButton more glyph="ellipsis" label="More options"
+    image art "../corpus-tuning/img/cover.jpg" w=fill h=fill radius=16 fit=cover alt="Album art for Neon Tides"
+    row meta w=fill align=center justify=between gap=16
+      col info w=fill gap=4
+        text title "Neon Tides" style=$title color=$ink
+        text artist "Mira Sol · Afterglow" style=$body color=$muted
+        row explicit pos=abs x=96 y=6 w=20 h=20 radius=4 fill=$track align=center justify=center
+          text explicitmark "E" size=12 lh=16 weight=700 color=$ink
+      IconButton like glyph="heart" label="Like" size=36
+    col progress w=fill gap=8
+      stack bar w=fill h=4
+        rect trackbar w=fill h=4 radius=full fill=$track
+        rect played w=124 h=4 radius=full fill=$ink
+      row times w=fill justify=between
+        text elapsed "1:24" style=$caption color=$muted
+        text total "3:52" style=$caption color=$muted
+    row controls w=fill align=center justify=between
+      row shuffle w=44 h=44 align=center justify=center role=button label="Shuffle"
+        icon shuffleicon "shuffle" size=24 color=$muted
+      IconButton prev glyph="skip-back" label="Previous" size=56
+      row play w=72 h=72 radius=full fill=$ink align=center justify=center role=button label="Pause"
+        icon pauseicon "pause" size=32 color=$bg
+      IconButton next glyph="skip-forward" label="Next" size=56
+      IconButton loop glyph="rotate-ccw" label="Repeat" tint=$muted
+    col lyrics w=fill pad=20 gap=8 radius=16 fill=$surface
+      text lyricshead "LYRICS" style=$caption tracking=0.5 color=$muted
+      text lyricnow "We were chasing the city lights" style=$lyric color=$ink w=fill
+      text lyricnext "till the morning turned to gold" style=$lyric color=#52525B w=fill

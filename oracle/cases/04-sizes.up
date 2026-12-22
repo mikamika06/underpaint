@@ -1,0 +1,31 @@
+screen Sizes w=768 h=600 fill=#FFFFFF
+  row page w=fill h=fill gap=16 pad=24
+    col side w=200 h=fill gap=8 pad=12 fill=#F1F5F9
+      text "Sidebar" size=18 weight=700
+      row item w=fill h=36 px=8 gap=8 align=center radius=6 fill=#E2E8F0
+        icon "house" size=18
+        text "Home" size=14 w=fill
+      row item2 w=fill h=36 px=8 gap=8 align=center radius=6
+        icon "settings" size=18
+        text "Settings" size=14 w=fill
+      spacer
+      text "v1.0" size=12
+    col main w=fill gap=16
+      row header w=fill align=center justify=between
+        text "Dashboard" size=24 weight=700
+        row btn h=40 px=16 radius=8 fill=#2563EB align=center gap=8
+          icon "plus" size=16 color=#FFFFFF
+          text "New report" size=14 weight=600 color=#FFFFFF
+      row stats w=fill gap=12
+        col s1 w=fill pad=16 gap=4 radius=10 stroke=#E2E8F0
+          text "Revenue" size=12
+          text "$48,210" size=22 weight=700
+        col s2 w=fill pad=16 gap=4 radius=10 stroke=#E2E8F0
+          text "Users" size=12
+          text "1,204" size=22 weight=700
+        col s3 w=fill pad=16 gap=4 radius=10 stroke=#E2E8F0 minw=140
+          text "Churn" size=12
+          text "2.4%" size=22 weight=700
+      col chart w=fill h=fill pad=16 radius=10 fill=#F8FAFC maxh=260
+        text "Chart area" size=14
+        rect w=fill h=fill fill=#DBEAFE radius=6

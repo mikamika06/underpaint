@@ -1,0 +1,57 @@
+// about: mobile product detail with a photo gallery, thumbnails, title, rating, size picker and a sticky add-to-cart bar
+// expect: overflow addcart/label
+// expect: overlap favorite
+// expect: clipped titlebox/title
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #111827
+  accent #DC2626
+  h2 20/28/700
+  body 16/24
+  small 14/20
+
+component Size label="M" selected=false bg=#FFFFFF ink=#0F172A
+  row w=44 h=44 radius=12 stroke=$line fill={bg} align=center justify=center role=button
+    text "{label}" style=$small weight=600 color={ink}
+
+screen Product w=390 h=844 fill=$bg
+  col page w=fill h=fill
+    stack gallery w=fill h=360 fill=#F5F5F4
+      image photo "img/product.jpg" w=fill h=fill fit=cover alt="Aurora headphones in matte black, front view"
+      row topbar w=fill pt=48 px=16 justify=between align=start
+        row back w=44 h=44 radius=full fill=#FFFFFF align=center justify=center role=button label="Back"
+          icon "arrow-left" size=20 color=$ink
+        row sale h=28 px=12 radius=full fill=$accent align=center
+          text "-20%" style=$small weight=700 color=#FFFFFF
+    row thumbs w=fill px=16 pt=12 gap=8
+      image t1 "img/product.jpg" w=56 h=56 radius=8 stroke=2,#111827 alt="Front view"
+      image t2 "img/thumb1.jpg" w=56 h=56 radius=8 alt="Side view"
+      image t3 "img/thumb2.jpg" w=56 h=56 radius=8 alt="Folded in case"
+    col info w=fill px=16 pt=16 gap=12
+      row favorite pos=abs right=16 y=16 w=44 h=44 radius=full fill=#F1F5F9 align=center justify=center role=button label="Save to wishlist"
+        icon "heart" size=20 color=$ink
+      col titlebox w=fill h=28 clip=true
+        text title "Aurora Wireless Noise-Cancelling Headphones" style=$h2 color=$ink w=fill
+      row rating gap=4 align=center
+        icon "star" size=16 color=#B45309
+        text "4.8" style=$small weight=600 color=$ink
+        text "(2,184 reviews)" style=$small color=$muted
+      row price gap=8 align=baseline
+        text now "$129.00" size=24 lh=32 weight=700 color=$ink
+        text was "$159.00" style=$small color=$muted strike=true
+      text sizelabel "Size" style=$small weight=600 color=$ink
+      row sizes gap=8
+        Size label="S"
+        Size label="M" bg=#111827 ink=#FFFFFF
+        Size label="L"
+        Size label="XL"
+    spacer
+    row bar w=fill px=16 pt=12 pb=32 gap=12 align=center stroke=$line
+      col total w=fill
+        text "Total" style=$small color=$muted
+        text "$129.00" size=20 lh=28 weight=700 color=$ink
+      row addcart w=140 h=52 px=16 radius=12 fill=$primary align=center justify=center role=button
+        text label "Add to cart · $129.00" style=$body weight=600 color=#FFFFFF

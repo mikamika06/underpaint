@@ -1,0 +1,126 @@
+// expect: off-grid sidebar
+// expect: clipped m3/body/preview
+// expect: overlap m2/clipbadge
+// expect: overflow move/label
+// expect: alt-text attachment/preview
+
+tokens
+  bg #FFFFFF
+  side #F8FAFC
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  field #F1F5F9
+  primary #2563EB
+  selected #EFF6FF
+  active #DBEAFE
+  activeink #1E40AF
+  h1 24/32/700
+  h2 20/28/700
+  body 15/24
+  label 14/20/500
+  strong 14/20/600
+  meta 13/20
+  tiny 12/16/500
+
+component Button label="Send" glyph="send" tone=$primary
+  row h=44 px=16 gap=8 radius=8 fill={tone} align=center justify=center role=button
+    icon glyph "{glyph}" size=16 color=#FFFFFF
+    text label "{label}" style=$strong color=#FFFFFF
+
+component Folder label="Inbox" glyph="inbox" count="" tone=transparent ink=$ink
+  row w=fill h=44 px=12 gap=12 radius=8 fill={tone} align=center role=link
+    icon glyph "{glyph}" size=20 color={ink}
+    text label "{label}" style=$label color={ink}
+    spacer
+    text count "{count}" style=$tiny color=$muted
+
+component ToolButton label="Archive" glyph="archive"
+  row h=44 px=12 gap=8 radius=8 stroke=$line align=center role=button
+    icon glyph "{glyph}" size=16 color=$ink
+    text label "{label}" style=$label color=$ink
+
+component MessageRow who="Name" img="../corpus-tuning/img/avatar1.jpg" time="9:41" subject="Subject" preview="Preview" tone=$bg
+  row w=fill h=88 px=16 py=12 gap=12 align=start fill={tone} clip=true role=button
+    image avatar "{img}" w=40 h=40 radius=full alt="{who}"
+    col body w=fill gap=0
+      row top w=fill justify=between align=center
+        text sender "{who}" style=$strong color=$ink
+        text time "{time}" style=$tiny color=$muted
+      text subject "{subject}" style=$label color=$ink
+      text preview "{preview}" style=$meta color=$muted w=fill
+
+screen Mail w=1280 h=800 fill=$bg
+  row app w=fill h=fill gap=0
+    col sidebar w=250 h=fill pad=16 gap=16 fill=$side
+      row brand h=44 px=8 gap=8 align=center
+        icon brandicon "mail" size=20 color=$primary
+        text brandname "Postbox" size=18 lh=24 weight=700 color=$ink
+      Button compose "Compose" glyph="pencil" w=fill
+      col folders w=fill gap=4
+        Folder inbox label="Inbox" glyph="inbox" count="24" tone=$active ink=$activeink
+        Folder starred label="Starred" glyph="star"
+        Folder sent label="Sent" glyph="send"
+        Folder drafts label="Drafts" glyph="file-text" count="3"
+        Folder archived label="Archive" glyph="archive"
+        Folder trash label="Trash" glyph="trash"
+      spacer
+      col storage w=fill px=8 gap=8
+        row storagebar w=fill h=4 radius=full fill=$line
+          rect storagefill w=120 h=4 radius=full fill=$primary
+        text storagetext "8.2 GB of 15 GB used" style=$tiny color=$muted
+    rect sep1 w=1 h=fill fill=$line
+    col list w=380 h=fill gap=0
+      col listtop w=fill pad=16 gap=12
+        row listtitle w=fill justify=between align=center
+          text inboxtitle "Inbox" style=$h2 color=$ink
+          text unread "24 unread" style=$meta color=$muted
+        row search w=fill h=44 px=12 gap=8 radius=8 fill=$field align=center role=input
+          icon searchicon "search" size=16 color=$muted
+          text searchhint "Search mail" style=$label color=$muted
+      col messages w=fill gap=0
+        MessageRow m1 who="Elena Petrova" img="../corpus-tuning/img/avatar1.jpg" time="4:12 PM" subject="Q4 launch plan: final review" preview="Final slides are in the shared drive." tone=$selected
+        MessageRow m2 who="Marcus Lee" img="../corpus-tuning/img/avatar2.jpg" time="Yesterday" subject="Budget revision" preview="Can you approve the revised budget?"
+          row clipbadge pos=abs right=16 y=12 h=20 px=8 gap=4 radius=full fill=$field align=center
+            icon clipicon "paperclip" size=12 color=$muted
+            text clipcount "2" style=$tiny color=$ink
+        MessageRow m3 who="Sofia Alvarez" img="../corpus-tuning/img/avatar3.jpg" time="Yesterday" subject="Onboarding step 2" preview="Hey! Quick question about the onboarding flow: the second step still asks for a phone number even though we agreed to make it optional, and support is getting tickets about it."
+        MessageRow m4 who="Billing" img="../corpus-tuning/img/avatar4.jpg" time="Dec 19" subject="Invoice available" preview="Your invoice INV-20931 is ready."
+        MessageRow m5 who="Tom Becker" img="../corpus-tuning/img/avatar5.jpg" time="Dec 18" subject="Lunch?" preview="Lunch Thursday? I found a new ramen place."
+        MessageRow m6 who="CI Bot" img="../corpus-tuning/img/avatar6.jpg" time="Dec 18" subject="Release 4.12.0" preview="Build 4.12.0 passed all checks."
+    rect sep2 w=1 h=fill fill=$line
+    col reader w=fill h=fill gap=0
+      row toolbar w=fill h=64 px=24 gap=8 align=center
+        ToolButton archive label="Archive" glyph="archive" w=120
+        ToolButton move label="Move to folder" glyph="folder" w=120
+        ToolButton snooze label="Snooze" glyph="clock" w=120
+        spacer
+        row delete w=44 h=44 radius=8 align=center justify=center role=button label="Delete"
+          icon deleteicon "trash" size=20 color=$ink
+        row more w=44 h=44 radius=8 align=center justify=center role=button label="More actions"
+          icon moreicon "ellipsis-vertical" size=20 color=$ink
+      col message w=fill pt=24 pb=24 px=32 gap=24
+        text subjectline "Q4 launch plan: final review before Thursday" style=$h1 color=$ink
+        row senderrow w=fill gap=12 align=center
+          image senderavatar "../corpus-tuning/img/avatar1.jpg" w=40 h=40 radius=full alt="Elena Petrova"
+          col senderinfo gap=0
+            text sendername "Elena Petrova" style=$strong color=$ink
+            text recipients "to me, design-team@postbox.io" style=$meta color=$muted
+          spacer
+          text sentat "Dec 21, 2026, 4:12 PM" style=$meta color=$muted
+        col bodytext w=fill gap=16
+          text p1 "Hi team, attached is the final launch plan for Q4. I folded in the comments from Monday's review, so the timeline, owners and success metrics should now match what we agreed." style=$body color=$ink w=fill
+          text p2 "The biggest change is that the public announcement moves from Tuesday to Thursday. That gives design two full days for QA on the new onboarding and gives support time to update the help centre." style=$body color=$ink w=fill
+          text p3 "Please leave comments in the doc by Wednesday noon. If nothing blocks, I will lock the plan and send it to leadership on Wednesday evening." style=$body color=$ink w=fill
+        col attachment w=280 pad=12 gap=12 radius=12 stroke=$line
+          image preview "../corpus-tuning/img/attach.jpg" w=fill h=128 radius=8 fit=cover
+          row fileinfo w=fill gap=12 align=center
+            icon fileicon "file-text" size=20 color=$primary
+            col filemeta gap=0
+              text filename "launch-plan-v3.pdf" style=$strong color=$ink
+              text filesize "2.4 MB" style=$tiny color=$muted
+      spacer
+      row replybar w=fill px=32 pb=24 gap=12 align=center
+        row replyfield w=fill h=44 px=16 radius=8 stroke=$line align=center role=input
+          text replyhint "Reply to Elena…" style=$label color=$muted
+        Button sendreply "Send" glyph="send"

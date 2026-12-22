@@ -1,0 +1,44 @@
+screen Wrap w=390 h=700 fill=#F1F5F9
+  col page w=fill pad=16 gap=16
+    row chips w=fill wrap=true gap=8 rowgap=10 fill=#E2E8F0 pad=8
+      row c1 px=12 py=6 radius=full fill=#FFFFFF
+        text "Design" size=14
+      row c2 px=12 py=6 radius=full fill=#FFFFFF
+        text "Engineering" size=14
+      row c3 px=12 py=6 radius=full fill=#FFFFFF
+        text "Product management" size=14
+      row c4 px=12 py=6 radius=full fill=#FFFFFF
+        text "Marketing" size=14
+      row c5 px=12 py=6 radius=full fill=#FFFFFF
+        text "Sales" size=14
+      row c6 px=12 py=6 radius=full fill=#FFFFFF
+        text "Customer success" size=14
+    col card w=fill h=160 pad=16 fill=#FFFFFF radius=12
+      text title "Absolute children" size=16 weight=600
+      rect badge pos=abs right=12 top=12 w=40 h=20 fill=#F43F5E radius=10
+      rect corner pos=abs x=0 bottom=0 w=60 h=8 fill=#0EA5E9
+      rect cover pos=abs w=fill y=100 h=20 fill=#A7F3D0
+    stack s1 w=200 h=120 fill=#CBD5E1 align=center justify=center
+      rect w=120 h=60 fill=#64748B
+      text "Centered" size=14 color=#FFFFFF
+    stack s2 w=fill fill=#CBD5E1 align=end justify=end
+      rect w=fill h=80 fill=#94A3B8
+      rect w=40 h=40 fill=#334155
+      text "Bottom right" size=12
+    row nested w=fill gap=12
+      col left w=fill gap=4 pad=8 fill=#FFFFFF
+        text "Left column title" size=14 weight=600
+        text "Some supporting text that wraps inside the left column" w=fill size=12 lh=16
+      col right w=120 gap=4 pad=8 fill=#FFFFFF minh=90
+        text "Right" size=14 weight=600
+        rect w=fill aspect=16:9 fill=#FDE68A
+    stack s3 w=fill h=120 fill=#CBD5E1 align=center justify=center
+      rect back w=fill h=fill fill=#94A3B8
+      col wide w=420 h=60 fill=#334155
+    row hs w=fill gap=8
+      stack s4 fill=#CBD5E1 align=end
+        rect w=60 h=30 fill=#64748B
+        text "Hug stack text" size=12
+      stack s5 w=fill fill=#E2E8F0 justify=end
+        rect w=fill h=10 fill=#64748B
+        rect w=200 h=20 fill=#0EA5E9

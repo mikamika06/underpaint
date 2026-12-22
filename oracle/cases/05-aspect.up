@@ -1,0 +1,15 @@
+screen Aspect w=800 h=500 fill=#0B1220
+  row body w=fill h=fill pad=20 gap=20
+    col log w=fill h=fill fill=#111A2E
+      text "log" color=#FFFFFF
+    stack phone h=fill aspect=390:844 fill=#FFFFFF
+      rect inner w=fill h=fill fill=#DBEAFE
+  row r2 pos=abs x=0 y=0 w=300 h=100 gap=10
+    rect a w=fill h=fill fill=#F87171
+    rect b h=fill aspect=2 fill=#FBBF24
+  row r3 pos=abs x=0 y=120 w=500 h=200 gap=10 pad=10
+    col l w=fill h=fill fill=#1E293B
+    stack ph h=fill aspect=1:2 clip=true
+      image pic "../../demo/gif/../../tests/corpus-tuning/img/hero.jpg" w=fill h=fill fit=contain alt="x"
+    image p2 "../../tests/corpus-tuning/img/hero.jpg" h=fill alt="y"
+    image p3 "../../tests/corpus-tuning/img/hero.jpg" w=60 alt="z"

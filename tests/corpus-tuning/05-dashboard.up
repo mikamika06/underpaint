@@ -1,0 +1,115 @@
+// about: desktop analytics dashboard with a dark sidebar, four KPI cards, a revenue bar chart and top channels
+// expect: off-grid kpis
+// expect: clipped delta
+// expect: overlap live
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  side #0F172A
+  h1 28/36/700
+  h3 18/24/600
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component NavItem label="Item" glyph="house" fill=transparent ink=#CBD5E1
+  row h=44 w=fill px=12 gap=12 radius=8 align=center fill={fill} role=link
+    icon mark "{glyph}" size=20 color={ink}
+    text label "{label}" style=$small weight=500 color={ink}
+
+component Kpi label="Metric" value="0" change="+0%" glyph="activity"
+  col w=fill pad=20 gap=12 radius=16 fill=$card stroke=$line clip=true
+    row top w=fill align=center justify=between
+      text label "{label}" style=$small weight=500 color=$muted
+      icon mark "{glyph}" size=20 color=$muted
+    row valuerow gap=8 align=center
+      text value "{value}" size=32 lh=44 weight=700 color=$ink
+      row delta h=24 px=8 radius=full fill=#DCFCE7 align=center
+        text pct "{change}" style=$caption weight=600 color=#166534
+
+component Bar h=120
+  rect w=fill h={h} radius=4,4,0,0 fill=#6366F1
+
+component Channel name="Channel" share="0%" bar=100
+  col w=fill gap=8
+    row w=fill justify=between
+      text name "{name}" style=$small weight=500 color=$ink
+      text share "{share}" style=$small color=$muted
+    row track w=fill h=8 radius=full fill=#EEF2FF
+      rect fillbar w={bar} h=8 radius=full fill=$primary
+
+screen Dashboard w=1280 h=800 fill=$bg
+  row root w=fill h=fill
+    col sidebar w=264 h=fill pad=24 gap=8 fill=$side
+      row brand align=center gap=12 pb=16
+        rect logo w=32 h=32 radius=8 fill=$primary
+        text "Northwind" size=18 weight=700 color=#FFFFFF
+      NavItem overview label="Overview" glyph="layout-dashboard" fill=#1E293B ink=#FFFFFF
+      NavItem orders label="Orders" glyph="shopping-bag"
+      NavItem customers label="Customers" glyph="users"
+      NavItem reports label="Reports" glyph="chart-column"
+      NavItem settings label="Settings" glyph="settings"
+    col main w=fill h=fill pad=32 gap=24
+      row header w=fill align=center justify=between
+        col heading gap=4
+          text title "Overview" style=$h1 color=$ink
+          text sub "Dec 1 – Dec 22, 2026" style=$small color=$muted
+        row actions gap=12 align=center
+          row range h=44 px=16 gap=8 radius=12 fill=$card stroke=$line align=center role=button
+            icon "calendar" size=16 color=$ink
+            text "Last 30 days" style=$small weight=500 color=$ink
+          row export h=44 px=16 gap=8 radius=12 fill=$primary align=center role=button
+            icon "download" size=16 color=#FFFFFF
+            text "Export" style=$small weight=600 color=#FFFFFF
+          image avatar "img/avatar1.jpg" w=44 h=44 radius=full alt="Account menu"
+      row kpis w=fill gap=10
+        Kpi revenue label="Revenue" value="$1,284,930" change="+12.4%" glyph="dollar-sign"
+        Kpi orders label="Orders" value="8,214" change="+4.1%" glyph="shopping-cart"
+        Kpi customers label="New customers" value="1,032" change="+9.8%" glyph="users"
+        Kpi aov label="Avg. order" value="$156" change="+2.3%" glyph="receipt"
+      row lower w=fill h=fill gap=24
+        col chart w=fill h=fill pad=24 gap=16 radius=16 fill=$card stroke=$line
+          row chead w=fill align=center justify=between
+            text ctitle "Revenue over time" style=$h3 color=$ink
+            row legend gap=8 align=center
+              rect w=12 h=12 radius=4 fill=#6366F1
+              text "2026" style=$caption color=$muted
+          row live pos=abs x=120 y=24 h=24 px=8 gap=4 radius=full fill=#FEE2E2 align=center
+            rect w=8 h=8 radius=full fill=#DC2626
+            text "Live" style=$caption weight=600 color=#991B1B
+          row bars w=fill h=fill gap=12 align=end
+            Bar h=96
+            Bar h=124
+            Bar h=112
+            Bar h=148
+            Bar h=136
+            Bar h=172
+            Bar h=160
+            Bar h=196
+            Bar h=180
+            Bar h=212
+            Bar h=228
+            Bar h=244
+          row months w=fill gap=12
+            text "Jan" style=$caption color=$muted w=fill align=center
+            text "Feb" style=$caption color=$muted w=fill align=center
+            text "Mar" style=$caption color=$muted w=fill align=center
+            text "Apr" style=$caption color=$muted w=fill align=center
+            text "May" style=$caption color=$muted w=fill align=center
+            text "Jun" style=$caption color=$muted w=fill align=center
+            text "Jul" style=$caption color=$muted w=fill align=center
+            text "Aug" style=$caption color=$muted w=fill align=center
+            text "Sep" style=$caption color=$muted w=fill align=center
+            text "Oct" style=$caption color=$muted w=fill align=center
+            text "Nov" style=$caption color=$muted w=fill align=center
+            text "Dec" style=$caption color=$muted w=fill align=center
+        col channels w=320 h=fill pad=24 gap=20 radius=16 fill=$card stroke=$line
+          text "Top channels" style=$h3 color=$ink
+          Channel organic name="Organic search" share="42%" bar=168
+          Channel direct name="Direct" share="27%" bar=108
+          Channel email name="Email" share="18%" bar=72
+          Channel social name="Social" share="13%" bar=52

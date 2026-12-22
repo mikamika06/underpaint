@@ -1,0 +1,53 @@
+// about: mobile sign-up with social buttons, three fields, a terms checkbox and a create button
+// expect: spacing password
+// expect: touch-target agree
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  field #F8FAFC
+  primary #4F46E5
+  h1 28/36/700
+  body 16/24
+  small 14/20
+
+component Field label="Label" value=""
+  col gap=8 w=fill
+    text label "{label}" style=$small weight=500 color=$ink
+    row box h=48 w=fill px=16 align=center radius=12 stroke=$line fill=$field role=input
+      text value "{value}" style=$body color=$ink
+
+component SocialButton label="Google" glyph="globe"
+  row h=48 w=fill radius=12 stroke=$line align=center justify=center gap=8 role=button
+    icon mark "{glyph}" size=20 color=$ink
+    text label "{label}" style=$small weight=600 color=$ink
+
+screen Signup w=390 h=844 fill=$bg
+  col page w=fill h=fill pad=24 gap=24
+    row top w=fill h=44 align=center justify=between
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "arrow-left" size=24 color=$ink
+      row login h=44 px=8 align=center role=link
+        text "Log in" style=$small weight=600 color=$primary
+    col intro gap=8 w=fill
+      text title "Create your account" style=$h1 color=$ink
+      text sub "Start your 14-day trial. No card required." style=$body color=$muted w=fill
+    row socials w=fill gap=12
+      SocialButton google label="Google" glyph="globe"
+      SocialButton apple label="Apple" glyph="smartphone"
+    row orline w=fill align=center gap=12
+      divider w=fill h=1
+      text "or sign up with email" style=$small color=$muted
+      divider w=fill h=1
+    col form w=fill
+      Field name label="Full name" value="Maria Kovalenko" pb=16
+      Field email label="Work email" value="maria@northwind.io" pb=16
+      Field password label="Password" value="At least 8 characters" pb=24
+      row terms w=fill gap=12 align=center
+        row agree w=20 h=20 radius=4 fill=$primary align=center justify=center role=checkbox label="I agree to the Terms"
+          icon "check" size=16 color=#FFFFFF
+        text "I agree to the Terms of Service and Privacy Policy" style=$small color=$muted w=fill
+    spacer
+    row create h=52 w=fill radius=12 fill=$primary align=center justify=center role=button
+      text "Create account" style=$body weight=600 color=#FFFFFF

@@ -1,0 +1,43 @@
+// expect: touch-target flip
+// expect: alt-text mute
+// expect: contrast leavelabel
+// expect: outside pip
+
+tokens
+  ink #FFFFFF
+  soft #CBD5E1
+  scrim #0F172ACC
+  live #22C55E
+  danger #EF4444
+  name 15/20/600
+  caption 12/16/600
+  speech 15/20/500
+
+component IconPill glyph="x" label="Close" size=44
+  row w={size} h={size} radius=full fill=$scrim align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$ink
+
+screen VideoCall w=390 h=844 fill=#000000
+  stack callview w=fill h=fill
+    image remote "../corpus-tuning/img/onboard.jpg" w=fill h=fill fit=cover alt="Priya Raman on camera"
+    col chrome w=fill h=fill pt=56 pb=40 px=20 gap=16
+      row topbar w=fill align=center justify=between
+        IconPill minimize glyph="chevron-down" label="Minimize call"
+        row infopill h=44 px=16 gap=8 radius=full fill=$scrim align=center
+          rect livedot w=8 h=8 radius=full fill=$live
+          text callername "Priya Raman" style=$name color=$ink
+          text timer "12:48" style=$name weight=500 color=$soft
+        IconPill flip glyph="refresh-cw" label="Switch camera" size=40
+      spacer
+      col caption w=fill pad=12 gap=4 radius=16 fill=$scrim
+        text speaker "Priya" style=$caption color=$soft
+        text captiontext "So if we move the launch to Thursday, design still has two full days for QA." style=$speech color=$ink w=fill
+      row controls w=fill h=72 px=16 radius=36 fill=$scrim align=center justify=between
+        row mute w=48 h=48 radius=full fill=$ink align=center justify=center role=button
+          icon muteicon "mic" size=20 color=#0F172A
+        IconPill camera glyph="video" label="Turn camera off" size=48
+        IconPill chat glyph="message-circle" label="Open chat" size=48
+        row leave h=48 px=20 gap=8 radius=full fill=$danger align=center role=button
+          icon leaveicon "phone" size=20 color=$ink
+          text leavelabel "Leave" style=$name color=$ink
+    image pip "../corpus-tuning/img/avatar3.jpg" pos=abs x=280 y=128 w=120 h=160 radius=16 fit=cover alt="Your camera preview"

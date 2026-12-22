@@ -1,0 +1,62 @@
+// about: mobile settings grouped into account and preferences cards, one dark-mode toggle, sign-out
+// expect: spacing language
+// expect: touch-target darkmode/switch
+tokens
+  bg #F1F5F9
+  card #FFFFFF
+  ink #0F172A
+  muted #64748B
+  line #E2E8F0
+  primary #2563EB
+  danger #DC2626
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  overline 12/16/600
+
+component SettingRow label="Label" value="" glyph="user" tint=#EFF6FF tone=#2563EB
+  row w=fill px=16 py=12 gap=12 align=center role=button
+    row badge w=32 h=32 radius=8 fill={tint} align=center justify=center
+      icon mark "{glyph}" size=16 color={tone}
+    text label "{label}" style=$body color=$ink w=fill
+    text value "{value}" style=$small color=$muted
+    icon chev "chevron-right" size=20 color=$muted
+
+screen Settings w=390 h=844 fill=$bg
+  col page w=fill h=fill pad=16 gap=24
+    row top w=fill h=44 align=center gap=8
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "chevron-left" size=24 color=$ink
+      text title "Settings" size=20 lh=28 weight=700 color=$ink
+    row me w=fill pad=16 gap=12 align=center radius=16 fill=$card
+      image avatar "img/avatar2.jpg" w=56 h=56 radius=full alt="Maria Kovalenko"
+      col who w=fill gap=4
+        text "Maria Kovalenko" style=$body weight=600 color=$ink
+        text "maria@northwind.io" style=$small color=$muted
+      row edit h=44 px=12 align=center role=button
+        text "Edit" style=$small weight=600 color=$primary
+    col account gap=8 w=fill
+      text head "ACCOUNT" style=$overline color=#475569 tracking=0.5
+      col group w=fill radius=16 fill=$card clip=true
+        SettingRow profile label="Personal info" glyph="user"
+        divider
+        SettingRow security label="Password & security" glyph="shield" tint=#ECFDF5 tone=#047857
+        divider
+        SettingRow billing label="Billing" value="Pro" glyph="credit-card" tint=#FFFBEB tone=#B45309
+    col prefs gap=8 w=fill
+      text head "PREFERENCES" style=$overline color=#475569 tracking=0.5
+      col group w=fill radius=16 fill=$card clip=true
+        SettingRow notify label="Notifications" value="On" glyph="bell"
+        divider
+        SettingRow language label="Language" value="English" glyph="globe" py=16
+        divider
+        row darkmode w=fill px=16 py=12 gap=12 align=center
+          row badge w=32 h=32 radius=8 fill=#EEF2FF align=center justify=center
+            icon "moon" size=16 color=#4F46E5
+          text label "Dark mode" style=$body color=$ink w=fill
+          row switch w=40 h=24 radius=full fill=$primary pad=4 justify=end role=switch label="Dark mode"
+            rect knob w=16 h=16 radius=full fill=#FFFFFF
+    spacer
+    row signout w=fill h=52 radius=16 fill=$card align=center justify=center gap=8 role=button
+      icon "log-out" size=20 color=$danger
+      text "Sign out" style=$body weight=600 color=$danger

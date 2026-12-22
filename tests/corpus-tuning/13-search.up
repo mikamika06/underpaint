@@ -1,0 +1,53 @@
+// about: mobile search results for coffee places, with a search bar, wrapping filter chips, a sort control and result cards
+// expect: overlap searchbar
+// expect: spacing open
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  good #15803D
+  body 16/24
+  small 14/20
+
+component Chip label="Filter"
+  row h=40 px=16 radius=full stroke=$line align=center
+    text label "{label}" style=$small weight=500 color=$ink
+
+component Result name="Place" meta="" status="" img="img/result1.jpg"
+  row w=fill pad=12 gap=12 radius=16 stroke=$line align=center role=button
+    image thumb "{img}" w=88 h=88 radius=12 alt="{name}"
+    col info w=fill gap=4
+      text name "{name}" style=$body weight=600 color=$ink w=fill
+      row meta gap=4 align=center
+        icon "star" size=16 color=#B45309
+        text "{meta}" style=$small color=$muted
+      text status "{status}" style=$small weight=500 color=$good
+    icon "bookmark" size=20 color=$muted
+
+screen Search w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16 px=16 gap=16
+    row top w=fill gap=8 align=center
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "arrow-left" size=24 color=$ink
+      row searchbar h=48 w=fill px=12 radius=12 fill=#F1F5F9 align=center role=input
+        icon lens "search" pos=abs x=16 y=14 size=20 color=$muted
+        text query "coffee near me" style=$body color=$ink
+    row filters w=fill wrap=true gap=8 rowgap=8
+      row open h=40 px=12 radius=full fill=$ink align=center
+        text label "Open now" style=$small weight=500 color=#FFFFFF
+      Chip wifi label="Wi-Fi"
+      Chip outdoor label="Outdoor seating"
+      Chip cheap label="Under $10"
+      Chip rated label="4.5+ rating"
+      Chip pets label="Pet friendly"
+      Chip quiet label="Quiet"
+    row bar w=fill align=center justify=between
+      text count "24 places" style=$small weight=600 color=$ink
+      row sort h=44 px=8 gap=4 align=center role=button
+        text "Sort: Distance" style=$small weight=500 color=$ink
+        icon "chevron-down" size=16 color=$ink
+    col results w=fill gap=12
+      Result blackbird name="Blackbird Coffee" meta="4.8 · 0.3 km" status="Open until 22:00" img="img/result1.jpg"
+      Result lviv name="Lviv Croissants" meta="4.6 · 0.7 km" status="Open until 21:00" img="img/result2.jpg"
+      Result svit name="Svit Kavy" meta="4.7 · 1.1 km" status="Open until 20:00" img="img/result3.jpg"

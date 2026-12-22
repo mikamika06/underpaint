@@ -1,0 +1,13 @@
+[package]
+name = "underpaint-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+underpaint-core = { path = "../core" }
+serde_json = "1"

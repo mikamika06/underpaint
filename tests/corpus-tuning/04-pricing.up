@@ -1,0 +1,68 @@
+// about: tablet pricing page with a billing-period switch and three plan cards side by side
+// expect: overflow plans
+// expect: outside plans
+// expect: truncated team/desc
+// expect: contrast popular
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  display 40/48/800
+  h2 24/32/700
+  body 16/24
+  small 14/20
+
+component Feature label="Feature"
+  row gap=8 align=center w=fill
+    icon tick "check" size=16 color=#16A34A
+    text label "{label}" style=$small color=$ink w=fill
+
+component PlanCard name="Plan" price="$0" desc="" cta="Choose plan" ctafill=#FFFFFF ctaink=#0F172A hot=false
+  col w=280 pad=24 gap=16 radius=20 fill=$card stroke=$line
+    row head w=fill align=center justify=between gap=8
+      text name "{name}" style=$h2 color=$ink
+      row popular h=24 px=12 radius=full fill=#FBBF24 align=center visible={hot}
+        text "Most popular" size=12 lh=16 weight=600 color=#FFFFFF
+    row cost align=baseline gap=4
+      text price "{price}" style=$display color=$ink
+      text per "/ month" style=$small color=$muted
+    text desc "{desc}" style=$small color=$muted w=fill maxlines=2
+    divider
+    col slot gap=12 w=fill
+    row cta h=48 w=fill radius=12 fill={ctafill} stroke=$line align=center justify=center role=button
+      text label "{cta}" style=$body weight=600 color={ctaink}
+
+screen Pricing w=834 h=1194 fill=$bg
+  col page w=fill h=fill pad=32 gap=32
+    row nav w=fill h=44 align=center justify=between
+      row brand align=center gap=8
+        rect logo w=28 h=28 radius=8 fill=$primary
+        text "Northwind" size=18 weight=700 color=$ink
+      row signin h=44 px=16 align=center role=link
+        text "Sign in" style=$body weight=500 color=$ink
+    col intro w=fill gap=12 align=center
+      text title "Simple pricing for growing teams" size=32 lh=40 weight=800 color=$ink align=center
+      text sub "Start free, upgrade when you need more seats and automations." style=$body color=$muted
+    row period self=center h=52 pad=4 gap=4 radius=12 fill=#E2E8F0
+      row monthly h=44 px=20 radius=8 fill=$card align=center role=tab
+        text "Monthly" style=$small weight=600 color=$ink
+      row yearly h=44 px=20 radius=8 align=center gap=8 role=tab
+        text "Yearly" style=$small weight=600 color=$muted
+        text "-20%" style=$small weight=700 color=#166534
+    row plans gap=24 align=start
+      PlanCard starter name="Starter" price="$0" desc="For individuals trying things out." cta="Start free"
+        Feature label="Up to 3 projects"
+        Feature label="1 GB storage"
+        Feature label="Community support"
+      PlanCard team name="Team" price="$12" desc="Everything a small team needs to plan, track and ship work together, including guest access, unlimited boards and priority email support." cta="Start 14-day trial" ctafill=$primary ctaink=#FFFFFF hot=true
+        Feature label="Unlimited projects"
+        Feature label="50 GB storage"
+        Feature label="Automations"
+      PlanCard business name="Business" price="$29" desc="Advanced security and admin controls." cta="Contact sales"
+        Feature label="SSO and SCIM"
+        Feature label="Audit log"
+        Feature label="Dedicated manager"
+    text note "Prices in USD, billed monthly. Cancel any time." style=$small color=$muted self=center

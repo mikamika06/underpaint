@@ -1,0 +1,55 @@
+// about: mobile discover feed with underline tabs at the top and a five-item bottom navigation with an inbox badge
+// expect: alt-text compose
+// expect: spacing following
+// expect: overlap badge
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #E11D48
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component Tab label="Tab" ink=#475569 bar=transparent
+  col h=44 px=12 gap=8 justify=end role=tab
+    text label "{label}" style=$body weight=600 color={ink}
+    rect underline w=fill h=4 radius=full fill={bar}
+
+component NavItem label="Home" glyph="house" ink=#475569
+  col w=64 h=48 gap=4 align=center justify=center role=tab
+    icon mark "{glyph}" size=24 color={ink}
+    text label "{label}" style=$caption weight=500 color={ink}
+
+component Post title="Title" meta="" img="img/thumb1.jpg" alt=""
+  col w=fill gap=8
+    image cover "{img}" w=fill h=180 radius=16 fit=cover alt="{alt}"
+    text title "{title}" style=$body weight=600 color=$ink w=fill
+    text meta "{meta}" style=$small color=$muted
+
+screen Discover w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16
+    row header w=fill h=44 px=16 align=center justify=between
+      text title "Discover" style=$h1 color=$ink
+      image me "img/avatar3.jpg" w=36 h=36 radius=full alt="Your profile"
+    row tabs w=fill px=4 pt=8
+      Tab foryou label="For you" ink=#0F172A bar=$primary
+      Tab following label="Following" px=16
+      Tab trending label="Trending"
+    divider
+    col feed w=fill h=fill px=16 pt=16 gap=24 clip=true
+      Post p1 title="10 cafés in Lviv with the best filter coffee" meta="Food · 6 min read" img="img/attach.jpg" alt="Café terrace at sunset"
+      Post p2 title="A weekend in the Carpathians on a budget" meta="Travel · 9 min read" img="img/cover.jpg" alt="Mountain ridge in purple light"
+    row nav w=fill px=8 pt=8 pb=28 justify=between align=center fill=$bg stroke=$line
+      NavItem home label="Home" glyph="house" ink=$primary
+      NavItem explore label="Search" glyph="search"
+      row compose w=48 h=48 radius=full fill=$primary align=center justify=center role=button
+        icon "plus" size=24 color=#FFFFFF
+      col inbox w=64 h=48 gap=4 align=center justify=center role=tab
+        icon "inbox" size=24 color=$muted
+        text label "Inbox" style=$caption weight=500 color=$muted
+        row badge pos=abs x=36 y=24 h=20 px=4 radius=full fill=#DC2626 align=center
+          text "12" style=$caption weight=700 color=#FFFFFF
+      NavItem profile label="Profile" glyph="user"

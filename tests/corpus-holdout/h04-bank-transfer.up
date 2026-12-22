@@ -1,0 +1,64 @@
+// expect: syntax recipientphoto
+// expect: off-grid amountcard
+// expect: contrast placeholder
+// expect: truncated feenote
+
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #2563EB
+  title 20/28/700
+  label 14/20/600
+  body 15/20/500
+  meta 13/20
+  caption 12/16/600
+
+component Button label="Continue" tone=$primary
+  row h=48 px=20 radius=12 fill={tone} align=center justify=center role=button
+    text label "{label}" size=16 lh=24 weight=600 color=#FFFFFF
+
+component Tab label="Tab" tone=transparent ink=$muted
+  row w=fill h=44 radius=8 fill={tone} align=center justify=center role=tab
+    text tablabel "{label}" style=$label color={ink}
+
+screen Transfer w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=56 pb=32 px=20 gap=20
+    row header w=fill h=44 align=center gap=12
+      row back w=44 h=44 radius=12 align=center justify=center role=button label="Back"
+        icon backicon "arrow-left" size=20 color=$ink
+      text title "Send money" style=$title color=$ink
+    row segment w=fill pad=4 gap=4 radius=12 fill=$line
+      Tab domestic "Domestic" tone=$card ink=$ink
+      Tab international "International"
+    col fromcard w=fill pad=16 gap=12 radius=16 fill=$card stroke=$line
+      text fromlabel "FROM" style=$caption tracking=0.5 color=$muted
+      row account w=fill gap=12 align=center
+        row accticon w=40 h=40 radius=12 fill=#DBEAFE align=center justify=center
+          icon walleticon "wallet" size=20 color=#1D4ED8
+        col accinfo w=fill gap=0
+          text accname "Everyday Checking" style=$body color=$ink
+          text accmeta "•••• 8812 · Balance $6,420.18" style=$meta color=$muted
+    col tofield w=fill gap=8
+      text tolabel "To" style=$label color=$ink
+      row recipient w=fill h=56 px=16 gap=12 radius=12 fill=$card stroke=$line align=center role=input
+        Avatar recipientphoto "../corpus-tuning/img/avatar2.jpg" size=32 alt="Daniel Okafor"
+        col recipientinfo w=fill gap=0
+          text recipientname "Daniel Okafor" style=$body color=$ink
+          text recipientiban "IBAN PT50 •••• 3021" style=$meta color=$muted
+        icon recipientchevron "chevron-down" size=20 color=$muted
+    col amountcard w=fill pad=13 gap=8 radius=16 fill=$card stroke=$line align=center
+      text amountlabel "Amount" style=$meta color=$muted
+      text amount "$1,250.00" size=40 lh=48 weight=700 color=$ink
+      text rate "≈ €1,148.62 · 1 USD = 0.9189 EUR" style=$meta color=$muted
+    col notefield w=fill gap=8
+      text notelabel "Note" style=$label color=$ink
+      row note w=fill h=48 px=16 radius=12 fill=$card stroke=$line align=center role=input
+        text placeholder "Add a note (optional)" style=$body weight=400 color=#A0AEC0
+    row fee w=fill gap=8 align=start
+      icon feeicon "info" size=16 color=$muted
+      text feenote "Fee $2.50 · Arrives in 1–2 business days · Rate locked for 30 min, then refreshed at the market rate" style=$meta color=$muted w=fill maxlines=1
+    spacer
+    Button send "Send $1,252.50" w=fill

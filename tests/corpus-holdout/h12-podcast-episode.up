@@ -1,0 +1,54 @@
+// expect: missing-image art
+// expect: contrast meta
+// expect: syntax desc
+// expect: overlap c2/nowicon
+
+tokens
+  bg #FFFFFF
+  ink #18181B
+  muted #52525B
+  line #E4E4E7
+  accent #7C3AED
+  title 20/28/700
+  h3 18/24/700
+  item 15/20/500
+  meta 13/20
+
+component IconButton glyph="share" label="Share"
+  row w=44 h=44 radius=full align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$ink
+
+component Chapter time="00:00" label="Chapter"
+  row w=fill h=48 gap=12 align=center role=button
+    text time "{time}" style=$meta weight=500 color=$muted w=48
+    text label "{label}" style=$item color=$ink w=fill
+
+screen Episode w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=48 pb=24 px=20 gap=20
+    row topbar w=fill justify=between align=center
+      IconButton back glyph="chevron-left" label="Back"
+      row topactions gap=4
+        IconButton share glyph="share" label="Share episode"
+        IconButton more glyph="ellipsis" label="More options"
+    row showrow w=fill gap=16 align=center
+      image art "../corpus-tuning/img/podcast-cover.jpg" w=96 h=96 radius=16 fit=cover alt="Cover art of The Long Game"
+      col showinfo w=fill gap=4
+        text show "THE LONG GAME" size=12 lh=16 weight=700 tracking=0.5 color=$accent
+        text eptitle "Ep. 142: How small teams ship faster than big ones" style=$title color=$ink w=fill
+        text meta "Dec 19, 2026 · 48 min" style=$meta color=#9CA3AF
+    row playrow w=fill gap=12 align=center
+      row play h=48 px=20 gap=8 radius=full fill=$accent align=center role=button
+        icon playicon "play" size=20 color=#FFFFFF
+        text playlabel "Play episode" size=15 lh=20 weight=600 color=#FFFFFF
+      IconButton download glyph="download" label="Download episode"
+      IconButton save glyph="bookmark" label="Save episode"
+    text desc "Shreya Patel ran a nine-person product team that shipped more than the forty-person org next door. We talk about saying no, weekly releases, and why she stopped writing roadmaps." size=15 lineHeight=24 color=$muted w=fill
+    col chapters w=fill gap=8
+      text chaptitle "Chapters" style=$h3 color=$ink
+      col chapterlist w=fill gap=0
+        Chapter c1 time="00:00" label="Intro and guest"
+        Chapter c2 time="04:12" label="Why headcount slows you down"
+          icon nowicon "volume-2" pos=abs x=0 y=14 size=20 color=$accent
+        Chapter c3 time="17:40" label="Shipping weekly without burning out"
+        Chapter c4 time="31:05" label="Hiring the second engineer"
+        Chapter c5 time="42:30" label="Listener questions"

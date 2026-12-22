@@ -1,0 +1,70 @@
+// expect: missing-image map
+// expect: outside eta
+// expect: touch-target swap
+// expect: alt-text comfort/comfortimg
+// expect: overflow confirm/label
+
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  surface #F1F5F9
+  primary #111827
+  go #16A34A
+  stop #DC2626
+  body 15/20/500
+  title 16/24/600
+  meta 13/20
+  head 20/28/700
+
+component Button label="Continue" tone=$primary
+  row h=48 px=20 radius=12 fill={tone} align=center justify=center role=button
+    text label "{label}" style=$title color=#FFFFFF
+
+screen RideBooking w=390 h=844 fill=$bg
+  col page w=fill h=fill gap=0
+    stack mapview w=fill h=272
+      image map "../corpus-tuning/img/map.jpg" w=fill h=272 fit=cover alt="Map with the route from Rua Augusta to Lisbon Airport"
+      col overlay w=fill h=fill pt=56 px=16
+        row back w=44 h=44 radius=full fill=$bg shadow=md align=center justify=center role=button label="Back"
+          icon backicon "arrow-left" size=20 color=$ink
+      row eta pos=abs x=290 y=204 h=32 px=12 radius=full fill=$primary align=center
+        text etatext "Pickup in 4 min" size=13 lh=20 weight=600 color=#FFFFFF
+    col sheet w=fill h=fill pt=20 px=20 pb=24 gap=16
+      row route w=fill gap=12 align=center
+        col stops w=fill gap=8
+          row pickup w=fill h=48 px=16 gap=12 radius=12 fill=$surface align=center role=input
+            rect pickdot w=8 h=8 radius=full fill=$go
+            text pickuptext "Rua Augusta 24, Baixa" style=$body color=$ink
+          row dropoff w=fill h=48 px=16 gap=12 radius=12 fill=$surface align=center role=input
+            rect dropdot w=8 h=8 fill=$stop
+            text dropofftext "Lisbon Airport (LIS), Terminal 1" style=$body color=$ink
+        row swap w=32 h=32 radius=full stroke=$line align=center justify=center role=button label="Swap pickup and destination"
+          icon swapicon "arrow-up-down" size=16 color=$ink
+      text optionshead "Choose a ride" style=$head color=$ink
+      col options w=fill gap=8
+        row economy w=fill pad=12 gap=12 radius=16 stroke=$line align=center role=button
+          image economyimg "../corpus-tuning/img/thumb1.jpg" w=48 h=48 radius=8 fit=cover alt="Economy car"
+          col economyinfo w=fill gap=4
+            text economyname "Economy" style=$title color=$ink
+            text economymeta "4 seats · 3 min away" style=$meta color=$muted
+          text economyprice "$14.20" style=$title color=$ink
+        row comfort w=fill pad=12 gap=12 radius=16 stroke=2,$primary align=center role=button
+          image comfortimg "../corpus-tuning/img/thumb2.jpg" w=48 h=48 radius=8 fit=cover
+          col comfortinfo w=fill gap=4
+            text comfortname "Comfort" style=$title color=$ink
+            text comfortmeta "4 seats · 4 min away" style=$meta color=$muted
+          text comfortprice "$18.40" style=$title color=$ink
+        row xl w=fill pad=12 gap=12 radius=16 stroke=$line align=center role=button
+          image xlimg "../corpus-tuning/img/thumb3.jpg" w=48 h=48 radius=8 fit=cover alt="XL van"
+          col xlinfo w=fill gap=4
+            text xlname "XL" style=$title color=$ink
+            text xlmeta "6 seats · 7 min away" style=$meta color=$muted
+          text xlprice "$24.90" style=$title color=$ink
+      row payment w=fill h=48 gap=12 align=center role=button
+        icon cardicon "credit-card" size=20 color=$ink
+        text cardtext "Visa •••• 4242" style=$body color=$ink
+        spacer
+        icon cardchevron "chevron-right" size=20 color=$muted
+      Button confirm "Request Comfort · $18.40" w=220 self=center

@@ -1,0 +1,58 @@
+// about: mobile day agenda with a month header, a week strip, a current-time line and event cards by start time
+// expect: outside nowline
+// expect: truncated review/title
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #7C3AED
+  h2 24/32/700
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component Day letter="M" num="1" bg=transparent ink=#0F172A sub=#475569
+  col w=44 h=64 radius=12 fill={bg} align=center justify=center gap=4 role=button
+    text letter "{letter}" style=$caption color={sub}
+    text num "{num}" style=$body weight=600 color={ink}
+
+component Event time="09:00" end="10:00" title="Event" meta="" tint=#F5F3FF bar=#7C3AED
+  row w=fill gap=12 align=start
+    col when w=48 gap=4
+      text start "{time}" style=$small weight=600 color=$ink
+      text finish "{end}" style=$caption color=$muted
+    row card w=fill radius=12 fill={tint} clip=true
+      rect stripe w=4 h=fill fill={bar}
+      col copy w=fill pad=12 gap=4
+        text title "{title}" style=$body weight=600 color=$ink w=fill maxlines=1
+        text meta "{meta}" style=$small color=$muted
+
+screen Agenda w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16 px=16 pb=32 gap=16
+    row header w=fill h=44 align=center gap=4
+      text month "December 2026" style=$h2 color=$ink w=fill
+      row prev w=44 h=44 align=center justify=center role=button label="Previous week"
+        icon "chevron-left" size=20 color=$ink
+      row next w=44 h=44 align=center justify=center role=button label="Next week"
+        icon "chevron-right" size=20 color=$ink
+    row week w=fill justify=between
+      Day letter="M" num="21"
+      Day letter="T" num="22" bg=$primary ink=#FFFFFF sub=#EDE9FE
+      Day letter="W" num="23"
+      Day letter="T" num="24"
+      Day letter="F" num="25"
+      Day letter="S" num="26"
+      Day letter="S" num="27"
+    row dayhead w=fill align=center justify=between pt=8
+      text "Tuesday, 22 December" style=$body weight=600 color=$ink
+      text "4 events" style=$small color=$muted
+    col events w=fill gap=12
+      Event standup time="09:00" end="09:15" title="Daily standup" meta="Google Meet · 15 min"
+      Event review time="10:00" end="11:30" title="Quarterly planning review with design, product and engineering leads" meta="Room 4B · 90 min" tint=#EFF6FF bar=#2563EB
+      Event lunch time="12:30" end="13:30" title="Lunch with Priya" meta="Kryva Lypa café" tint=#ECFDF5 bar=#059669
+      Event interview time="15:00" end="16:00" title="Candidate interview" meta="Zoom · Middle designer" tint=#FFF7ED bar=#EA580C
+    spacer
+    row add self=end w=56 h=56 radius=16 fill=$primary align=center justify=center shadow=md role=button label="New event"
+      icon "plus" size=24 color=#FFFFFF
+  rect nowline pos=abs x=16 y=448 w=390 h=2 fill=#DC2626

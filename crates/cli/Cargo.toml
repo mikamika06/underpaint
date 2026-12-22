@@ -1,0 +1,17 @@
+[package]
+name = "underpaint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Figma for AI agents: an agent writes a screen, underpaint draws it and lists every overflow, overlap and low-contrast label."
+keywords = ["design", "ui", "mockup", "mcp", "accessibility"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "underpaint"
+path = "src/main.rs"
+
+[dependencies]
+underpaint-core = { path = "../core" }
+serde_json = "1"

@@ -1,0 +1,45 @@
+screen Flex w=390 h=hug fill=#F8FAFC
+  col page w=fill pad=16 gap=12
+    row a w=fill gap=8 pad=8 fill=#E2E8F0
+      rect r1 w=40 h=40 fill=#93C5FD
+      rect r2 w=fill h=40 fill=#60A5FA
+      rect r3 w=60 h=24 fill=#3B82F6
+    row b w=fill gap=8 align=center fill=#E2E8F0 h=80
+      rect w=30 h=30 fill=#FCA5A5
+      rect w=30 h=60 fill=#F87171
+      rect w=30 h=fill fill=#EF4444
+    row c w=fill justify=between pad=8,12 fill=#E2E8F0
+      rect w=40 h=20 fill=#86EFAC
+      rect w=40 h=20 fill=#4ADE80
+      rect w=40 h=20 fill=#22C55E
+    row d w=fill justify=evenly fill=#E2E8F0 py=8
+      rect w=40 h=20 fill=#C4B5FD
+      rect w=40 h=20 fill=#A78BFA
+    row e w=fill justify=around fill=#E2E8F0 py=8
+      rect w=40 h=20 fill=#FDE68A
+      rect w=40 h=20 fill=#FCD34D
+      rect w=40 h=20 fill=#FBBF24
+    row f w=fill justify=end gap=4 fill=#E2E8F0 pad=4
+      rect w=24 h=24 fill=#F9A8D4
+      rect w=24 h=24 fill=#F472B6
+    col g w=fill align=center gap=6 fill=#E2E8F0 pad=8
+      rect w=100 h=10 fill=#5EEAD4
+      rect w=fill h=10 fill=#2DD4BF
+      rect w=50 h=10 fill=#14B8A6 self=end
+    row h w=fill gap=8 fill=#E2E8F0 pad=8
+      rect w=fill grow=2 h=16 fill=#FDBA74
+      rect w=fill h=16 fill=#FB923C
+      spacer
+      rect w=30 h=16 fill=#F97316
+    row pile gap=-8 overlap=ok
+      rect w=32 h=32 radius=full fill=#F87171
+      rect w=32 h=32 radius=full fill=#FBBF24
+      rect w=32 h=32 radius=full fill=#34D399
+    row lines w=fill gap=8 align=center
+      divider w=fill
+      text "or" size=12
+      divider w=fill
+    row vlines h=40 gap=8
+      text "a" size=12
+      divider
+      text "b" size=12

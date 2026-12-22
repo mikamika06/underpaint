@@ -1,0 +1,133 @@
+// expect: off-grid summary
+// expect: spacing s1400
+// expect: missing-image doctor/photo
+// expect: contrast confirm/label
+// expect: clipped notes/notetext
+
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  subtle #64748B
+  line #E2E8F0
+  teal #0F766E
+  h1 28/36/700
+  h2 20/28/700
+  body 15/20/500
+  label 14/20/600
+  meta 13/20
+
+component IconButton glyph="chevron-left" label="Back"
+  row w=44 h=44 radius=12 stroke=$line fill=$card align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$ink
+
+component Day n="1" tone=transparent ink=$ink
+  row w=fill h=48 radius=12 fill={tone} align=center justify=center role=button
+    text num "{n}" style=$body color={ink}
+
+component Slot time="9:00 AM" tone=$card ink=$ink edge=$line
+  row h=44 px=16 radius=12 fill={tone} stroke={edge} align=center role=button
+    text time "{time}" style=$body color={ink}
+
+component Button label="Continue" tone=$teal
+  row h=48 px=20 radius=12 fill={tone} align=center justify=center role=button
+    text label "{label}" size=16 lh=24 weight=600 color=#FFFFFF
+
+screen Booking w=834 h=1194 fill=$bg
+  col page w=fill h=fill pt=48 pb=40 px=40 gap=24
+    row header w=fill gap=16 align=center
+      IconButton back glyph="chevron-left" label="Back"
+      col heading gap=0
+        text title "Book an appointment" style=$h1 color=$ink
+        text subtitle "Dr. Amara Nwosu · Dermatology" style=$body weight=400 color=$muted
+    col calendar w=fill pad=24 gap=16 radius=20 fill=$card stroke=$line
+      row monthbar w=fill justify=between align=center
+        text month "January 2027" style=$h2 color=$ink
+        row arrows gap=8
+          IconButton prevmonth glyph="chevron-left" label="Previous month"
+          IconButton nextmonth glyph="chevron-right" label="Next month"
+      row weekdays w=fill
+        text wd1 "Mon" style=$meta weight=600 color=$muted w=fill align=center
+        text wd2 "Tue" style=$meta weight=600 color=$muted w=fill align=center
+        text wd3 "Wed" style=$meta weight=600 color=$muted w=fill align=center
+        text wd4 "Thu" style=$meta weight=600 color=$muted w=fill align=center
+        text wd5 "Fri" style=$meta weight=600 color=$muted w=fill align=center
+        text wd6 "Sat" style=$meta weight=600 color=$muted w=fill align=center
+        text wd7 "Sun" style=$meta weight=600 color=$muted w=fill align=center
+      col weeks w=fill gap=4
+        row week1 w=fill
+          Day d28 n="28" ink=$subtle
+          Day d29 n="29" ink=$subtle
+          Day d30 n="30" ink=$subtle
+          Day d31 n="31" ink=$subtle
+          Day j1 n="1"
+          Day j2 n="2"
+          Day j3 n="3"
+        row week2 w=fill
+          Day j4 n="4"
+          Day j5 n="5"
+          Day j6 n="6"
+          Day j7 n="7"
+          Day j8 n="8"
+          Day j9 n="9"
+          Day j10 n="10"
+        row week3 w=fill
+          Day j11 n="11"
+          Day j12 n="12"
+          Day j13 n="13"
+          Day j14 n="14" tone=$teal ink=#FFFFFF
+          Day j15 n="15"
+          Day j16 n="16"
+          Day j17 n="17"
+        row week4 w=fill
+          Day j18 n="18"
+          Day j19 n="19"
+          Day j20 n="20"
+          Day j21 n="21"
+          Day j22 n="22"
+          Day j23 n="23"
+          Day j24 n="24"
+        row week5 w=fill
+          Day j25 n="25"
+          Day j26 n="26"
+          Day j27 n="27"
+          Day j28 n="28"
+          Day j29 n="29"
+          Day j30 n="30"
+          Day j31 n="31"
+    col slotscard w=fill pad=24 gap=16 radius=20 fill=$card stroke=$line
+      row slotshead w=fill justify=between align=center
+        text slotstitle "Available times" style=$h2 color=$ink
+        text slotsdate "Thursday, January 14" style=$body weight=400 color=$muted
+      row slots w=fill gap=12 wrap=true rowgap=12
+        Slot s0900 time="9:00 AM"
+        Slot s0930 time="9:30 AM"
+        Slot s1000 time="10:00 AM"
+        Slot s1030 time="10:30 AM" tone=$teal ink=#FFFFFF edge=$teal
+        Slot s1100 time="11:00 AM"
+        Slot s1330 time="1:30 PM"
+        Slot s1400 time="2:00 PM" px=20
+        Slot s1530 time="3:30 PM"
+    row bottom w=fill gap=24 align=start
+      col notesfield w=fill gap=8
+        text noteslabel "Notes for the doctor" style=$label color=$ink
+        row notes w=fill h=48 px=16 py=12 radius=12 fill=$card stroke=$line align=start clip=true role=input
+          text notetext "Recurring rash on both forearms since early December, worse after hot showers. Tried hydrocortisone cream for a week." style=$body weight=400 color=$ink w=fill
+      col summary w=fill pad=20 gap=18 radius=20 fill=$card stroke=$line
+        row doctor w=fill gap=12 align=center
+          image photo "../corpus-tuning/img/avatar7.jpg" w=48 h=48 radius=full alt="Dr. Amara Nwosu"
+          col doctorinfo gap=4
+            text doctorname "Dr. Amara Nwosu" size=16 lh=24 weight=600 color=$ink
+            text clinic "Dermatologist · Clínica Lumiar" style=$meta color=$muted
+        row when w=fill gap=8 align=center
+          icon whenicon "calendar" size=16 color=$muted
+          text whentext "Thu, Jan 14 · 10:30 AM" size=14 lh=20 weight=500 color=$ink
+        row where w=fill gap=8 align=center
+          icon whereicon "map-pin" size=16 color=$muted
+          text wheretext "Rua Prof. Lima Basto 87, Lisbon" size=14 lh=20 color=$ink
+        row price w=fill justify=between align=center
+          text pricelabel "Consultation" size=14 lh=20 color=$muted
+          text pricevalue "€65.00" size=14 lh=20 weight=600 color=$ink
+    spacer
+    Button confirm "Confirm booking" tone=#14B8A6 w=fill

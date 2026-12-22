@@ -1,0 +1,43 @@
+// about: mobile notifications feed grouped into today and earlier, with unread dots and a mark-all-read action
+// expect: truncated payment/body
+// expect: contrast markall
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #F1F5F9
+  primary #2563EB
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  overline 12/16/600
+
+component Notice title="Title" body="" time="" glyph="bell" tint=#EFF6FF tone=#2563EB unread=false
+  row w=fill px=16 py=16 gap=12 align=start
+    row badge w=40 h=40 radius=full fill={tint} align=center justify=center
+      icon mark "{glyph}" size=20 color={tone}
+    col content w=fill gap=4
+      row top w=fill gap=8 align=center
+        text title "{title}" style=$body weight=600 color=$ink w=fill
+        rect dot w=8 h=8 radius=full fill=$primary visible={unread}
+      text body "{body}" style=$small color=$muted w=fill maxlines=2
+      text time "{time}" size=12 lh=16 color=$muted
+
+screen Notifications w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16
+    row header w=fill h=44 px=16 align=center justify=between
+      text title "Notifications" style=$h1 color=$ink
+      row markall h=44 px=8 align=center role=button
+        text "Mark all as read" style=$small weight=600 color=#93C5FD
+    col today w=fill pt=16
+      row headrow w=fill px=16 pb=4
+        text head "TODAY" style=$overline tracking=0.5 color=$muted
+      Notice payment title="Payment failed" body="Your payment of $49.00 for the Pro plan failed because the card ending in 4242 has expired. Update your billing details before Dec 24 to keep your projects active." time="12 min ago" glyph="credit-card" tint=#FEF2F2 tone=#DC2626 unread=true
+      Notice mention title="Leo mentioned you" body="“@maria can you check the spacing on the pricing cards?”" time="1 h ago" glyph="at-sign" unread=true
+      Notice invite title="New team member" body="Priya Shah joined Website redesign." time="3 h ago" glyph="user-plus" tint=#ECFDF5 tone=#047857
+    divider
+    col earlier w=fill pt=16
+      row headrow w=fill px=16 pb=4
+        text head "EARLIER" style=$overline tracking=0.5 color=$muted
+      Notice deploy title="Deploy finished" body="Production build #482 is live." time="Yesterday" glyph="rocket" tint=#F5F3FF tone=#6D28D9
+      Notice comment title="New comment on Q1 roadmap" body="Tom: let's split onboarding into two milestones." time="Dec 19" glyph="message-circle"

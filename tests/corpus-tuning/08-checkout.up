@@ -1,0 +1,63 @@
+// about: mobile cart with two items, quantity steppers, promo code, order summary and a checkout button
+// expect: touch-target apply
+// expect: overflow speakers/price
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  soft #F8FAFC
+  primary #4F46E5
+  h2 24/32/700
+  body 16/24
+  small 14/20
+
+component CartItem name="Item" variant="" price="$0" img="img/thumb1.jpg" qty="1"
+  row w=fill gap=12 align=start
+    image thumb "{img}" w=72 h=72 radius=12 alt="{name}"
+    col info w=fill gap=4
+      text name "{name}" style=$body weight=600 color=$ink w=fill
+      text variant "{variant}" style=$small color=$muted
+      row stepper h=44 radius=full stroke=$line align=center
+        row minus w=44 h=44 align=center justify=center role=button label="Decrease quantity"
+          icon "minus" size=16 color=$ink
+        text count "{qty}" style=$body weight=600 color=$ink w=24 align=center
+        row plus w=44 h=44 align=center justify=center role=button label="Increase quantity"
+          icon "plus" size=16 color=$ink
+    row price w=56 justify=end
+      text amount "{price}" style=$body weight=600 color=$ink
+
+component Line label="Label" value="$0"
+  row w=fill justify=between
+    text label "{label}" style=$small color=$muted
+    text value "{value}" style=$small color=$ink
+
+screen Cart w=390 h=844 fill=$bg
+  col page w=fill h=fill pad=16 gap=20
+    row top w=fill h=44 align=center gap=8
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "arrow-left" size=24 color=$ink
+      text title "Your cart" style=$h2 color=$ink w=fill
+      text count "2 items" style=$small color=$muted
+    col items w=fill gap=16
+      CartItem speakers name="Studio monitor speakers" variant="Pair · Matte black" price="$1,249.00" img="img/thumb2.jpg"
+      divider
+      CartItem cable name="USB-C to USB-C cable" variant="2 m · White" price="$19.00" img="img/thumb1.jpg" qty="2"
+    row promo w=fill gap=8 align=center
+      row code h=48 w=fill px=16 gap=8 radius=12 stroke=$line align=center role=input
+        icon "ticket" size=20 color=$muted
+        text "Promo code" style=$body color=$muted
+      row apply h=36 px=16 radius=8 fill=$ink align=center role=button
+        text "Apply" style=$small weight=600 color=#FFFFFF
+    col summary w=fill pad=16 gap=12 radius=16 fill=$soft
+      Line subtotal label="Subtotal" value="$1,287.00"
+      Line shipping label="Shipping" value="Free"
+      Line tax label="Estimated tax" value="$103.16"
+      divider
+      row total w=fill justify=between align=center
+        text "Total" style=$body weight=700 color=$ink
+        text "$1,390.16" size=20 lh=28 weight=700 color=$ink
+    spacer
+    row checkout h=52 w=fill radius=12 fill=$primary align=center justify=center gap=8 role=button
+      icon "lock" size=16 color=#FFFFFF
+      text "Checkout · $1,390.16" style=$body weight=600 color=#FFFFFF

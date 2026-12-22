@@ -1,0 +1,147 @@
+pub mod ast;
+pub mod checks;
+pub mod diff;
+pub mod html;
+pub mod icons;
+pub mod image;
+pub mod layout;
+pub mod model;
+pub mod patch;
+pub mod render;
+pub mod svg;
+pub mod text;
+pub mod value;
+
+use std::path::{Path, PathBuf};
+
+pub use checks::{Defect, Report, Severity};
+pub use layout::{Rect, Scene};
+pub use text::TextEngine;
+pub use tiny_skia;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub struct Engine {
+    pub text: TextEngine,
+}
+
+impl Default for Engine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+pub struct Loaded {
+    pub doc: ast::Doc,
+    pub base: Option<PathBuf>,
+}
+
+impl Engine {
+    pub fn new() -> Engine {
+        Engine { text: TextEngine::new() }
+    }
+
+    pub fn parse(&self, src: &str, base: Option<&Path>) -> Result<Loaded, ast::ParseError> {
+        self.parse_with(src, base, &|p: &Path| std::fs::read_to_string(p).map_err(|e| e.to_string()))
+    }
+
+    pub fn parse_with(&self, src: &str, base: Option<&Path>, read: &dyn Fn(&Path) -> Result<String, String>) -> Result<Loaded, ast::ParseError> {
+        let mut doc = ast::parse(src)?;
+        let mut seen: Vec<PathBuf> = Vec::new();
+        let uses = std::mem::take(&mut doc.uses);
+        for u in &uses {
+            let p = match base {
+                Some(b) => b.join(u),
+                None => PathBuf::from(u),
+            };
+            if seen.contains(&p) {
+                continue;
+            }
+            seen.push(p.clone());
+            let text = read(&p).map_err(|e| ast::ParseError { line: 0, msg: format!("use \"{}\": {}", u, e) })?;
+            let other = ast::parse(&text).map_err(|e| ast::ParseError { line: e.line, msg: format!("in {}: {}", u, e.msg) })?;
+            model::merge_docs(&mut doc, other);
+        }
+        doc.uses = uses;
+        Ok(Loaded { doc, base: base.map(|b| b.to_path_buf()) })
+    }
+
+    pub fn scenes(&self, loaded: &Loaded) -> Vec<Scene> {
+        let base = loaded.base.clone();
+        let loader = move |src: &str| -> Result<Vec<u8>, String> {
+            let p = match &base {
+                Some(b) => b.join(src),
+                None => PathBuf::from(src),
+            };
+            std::fs::read(&p).map_err(|e| format!("{}: {}", src, e))
+        };
+        self.scenes_with(loaded, &loader)
+    }
+
+    pub fn scenes_with(&self, loaded: &Loaded, loader: &image::Loader) -> Vec<Scene> {
+        let ctx = layout::LayoutCtx { text: &self.text, loader };
+        model::resolve(&loaded.doc).iter().map(|s| layout::build_scene(s, &ctx)).collect()
+    }
+
+    pub fn check(&self, scene: &Scene) -> Report {
+        checks::run(scene, &self.text, None)
+    }
+
+    pub fn fit_scale(&self, scene: &Scene, scale: f32) -> f32 {
+        render::fit_scale(scene.w, scene.h, scale)
+    }
+
+    pub fn render(&self, scene: &Scene, scale: f32, overlay: Option<&Report>) -> tiny_skia::Pixmap {
+        let scale = self.fit_scale(scene, scale);
+        let mut pm = render::render(scene, &self.text, render::RenderOpts { scale, ..Default::default() });
+        if let Some(r) = overlay {
+            checks::draw_overlay(&mut pm, r, &self.text, scale, &checks::content_rects(scene));
+        }
+        pm
+    }
+
+    pub fn render_png(&self, scene: &Scene, scale: f32, overlay: Option<&Report>) -> Vec<u8> {
+        image::encode_png(&self.render(scene, scale, overlay))
+    }
+}
+
+pub fn layout_json(scene: &Scene) -> serde_json::Value {
+    let nodes: Vec<serde_json::Value> = scene
+        .nodes
+        .iter()
+        .map(|n| {
+            let mut v = serde_json::json!({
+                "path": n.path,
+                "kind": n.el.kind.as_str(),
+                "x": round2(n.rect.x),
+                "y": round2(n.rect.y),
+                "w": round2(n.rect.w),
+                "h": round2(n.rect.h),
+            });
+            if let Some(t) = &n.text {
+                v["text"] = serde_json::json!(n.el.text.clone().unwrap_or_default());
+                v["lines"] = serde_json::json!(t.lines.len());
+                v["text_w"] = serde_json::json!(round2(t.width));
+            }
+            v
+        })
+        .collect();
+    serde_json::json!({"screen": scene.name, "w": scene.w, "h": scene.h, "nodes": nodes})
+}
+
+fn round2(v: f32) -> f64 {
+    ((v as f64) * 100.0).round() / 100.0
+}
+
+pub fn pick_scene<'a>(scenes: &'a [Scene], name: Option<&str>) -> Result<&'a Scene, String> {
+    if scenes.is_empty() {
+        return Err("the file has no screen; add one: screen Main w=390 h=844".into());
+    }
+    match name {
+        None => Ok(&scenes[0]),
+        Some(n) => scenes
+            .iter()
+            .find(|s| s.name == n)
+            .ok_or_else(|| format!("no screen named {}; screens: {}", n, scenes.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(", "))),
+    }
+}

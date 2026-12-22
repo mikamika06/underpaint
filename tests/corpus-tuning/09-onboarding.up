@@ -1,0 +1,34 @@
+// about: first onboarding slide with a full-bleed illustration, headline over the image, pager dots and CTAs
+// expect: alt-text art
+// expect: contrast headline
+// expect: off-grid dots
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  primary #0369A1
+  display 32/40/800
+  body 16/24
+  small 14/20
+
+screen Onboarding w=390 h=844 fill=$bg
+  col page w=fill h=fill
+    stack hero w=fill h=480
+      image art "img/onboard.jpg" w=fill h=fill fit=cover
+      col overlay w=fill h=fill pt=64 px=24 gap=12
+        row skip self=end h=44 px=16 radius=full fill=#0F172ACC align=center role=button
+          text "Skip" style=$small weight=600 color=#FFFFFF
+        text headline "Plan your week in five minutes" style=$display color=#FFFFFF w=fill
+    col content w=fill h=fill px=24 pt=32 pb=40 gap=24
+      text step "STEP 1 OF 3" size=12 lh=16 weight=700 tracking=1 color=$primary
+      text lead "Drag tasks onto your calendar, and Northwind finds the free slots for you." style=$body color=$muted w=fill
+      row dots gap=6 align=center
+        rect active w=24 h=8 radius=full fill=$primary
+        rect w=8 h=8 radius=full fill=#CBD5E1
+        rect w=8 h=8 radius=full fill=#CBD5E1
+      spacer
+      col actions w=fill gap=8
+        row start h=52 w=fill radius=12 fill=$primary align=center justify=center role=button
+          text "Get started" style=$body weight=600 color=#FFFFFF
+        row login h=44 w=fill align=center justify=center role=link
+          text "I already have an account" style=$small weight=600 color=$ink

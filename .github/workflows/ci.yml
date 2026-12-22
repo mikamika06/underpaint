@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build
+        run: cargo build --locked --release -p underpaint
+      - name: Test (parser, layout, checks, CLI, MCP, 32 evaluation screens)
+        run: cargo test --locked
+      - name: Run the release binary on the demo
+        shell: bash
+        run: |
+          bin=target/release/underpaint
+          "$bin" version
+          "$bin" check demo/login-fixed.up
+          set +e
+          "$bin" check demo/login.up
+          code=$?
+          set -e
+          test "$code" -eq 1
+          "$bin" render demo/login.up --overlay -o login.png
+          test -s login.png
+
+  test-macos:
+    name: test (macos-latest)
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build
+        run: cargo build --locked --release -p underpaint
+      - name: Test
+        run: cargo test --locked
+
+  static-linux:
+    name: static Linux build (musl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install the pinned Rust toolchain and the musl target
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add x86_64-unknown-linux-musl
+      - name: Install musl tools
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: musl
+      - name: Build and test the static binary
+        run: cargo test --locked --release --target x86_64-unknown-linux-musl -p underpaint
+
+  layout-oracle:
+    name: layout against Chromium
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install --profile minimal
+      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Build
+        run: cargo build --locked --release -p underpaint
+      - name: Install Playwright and Chromium
+        working-directory: oracle
+        run: |
+          npm ci
+          npx playwright-core install --with-deps chromium-headless-shell
+      - name: Compare every box with Chromium (1 px tolerance)
+        working-directory: oracle
+        run: node compare.mjs ../screens ../tests/corpus-holdout cases ../demo
+
+  web:
+    name: WebAssembly build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install the pinned Rust toolchain and the wasm target
+        run: |
+          rustup toolchain install --profile minimal
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: wasm
+      - name: Build
+        run: cargo build --locked --release --target wasm32-unknown-unknown -p underpaint-wasm

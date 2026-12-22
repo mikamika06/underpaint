@@ -1,0 +1,71 @@
+// expect: contrast hilo
+// expect: truncated alerttext
+// expect: spacing wed
+// expect: clipped feels/note
+// expect: syntax humicon
+
+tokens
+  ink #FFFFFF
+  soft #DBEAFE
+  glass #FFFFFF1F
+  caption 12/16/600
+  label 14/20/600
+  value 16/24/600
+  stat 24/32/600
+
+component DayRow day="Mon" glyph="sun" lo="12°" hi="20°" lead=16 span=64
+  row w=fill py=12 gap=12 align=center
+    text dayname "{day}" style=$value color=$ink w=56
+    icon dayicon "{glyph}" size=20 color=$ink
+    text lo "{lo}" style=$value color=$soft w=40 align=right
+    row range w=fill h=4 radius=full fill=#FFFFFF26
+      rect lead w={lead} h=4
+      rect seg w={span} h=4 radius=full fill=linear(90,#38BDF8,#FACC15)
+    text hi "{hi}" style=$value color=$ink w=40 align=right
+
+component Hour time="Now" glyph="sun" temp="21°"
+  col align=center gap=8
+    text time "{time}" style=$label color=$ink
+    icon hicon "{glyph}" size=24 color=$ink
+    text temp "{temp}" style=$value color=$ink
+
+screen Weather w=390 h=hug fill=linear(180,#172554,#1E3A8A)
+  col page w=fill pt=64 pb=32 px=20 gap=20
+    col hero w=fill align=center gap=4
+      row location gap=4 align=center
+        icon pin "map-pin" size=20 color=$ink
+        text city "Lisbon" size=28 lh=36 weight=600 color=$ink
+      text temp "21°" size=96 lh=104 weight=300 color=$ink
+      text condition "Partly cloudy" size=20 lh=28 weight=500 color=$ink
+      text hilo "H:24°  L:15°" size=16 lh=24 weight=500 color=#FFFFFF66
+    row alert w=fill pad=12,16 gap=12 radius=16 fill=#FEF3C7 align=center
+      icon alerticon "triangle-exclamation-point" size=20 color=#B45309
+      text alerttext "Thunderstorm warning until 9:00 PM. Stay away from the riverside, gusts up to 70 km/h." size=14 lh=20 weight=500 color=#78350F w=fill maxlines=1
+    col hourly w=fill pad=16 gap=16 radius=20 fill=$glass
+      text hourlyhead "HOURLY FORECAST" style=$caption tracking=0.5 color=$soft
+      row hours w=fill justify=between
+        Hour now time="Now" glyph="cloud" temp="21°"
+        Hour h15 time="3 PM" glyph="sun" temp="23°"
+        Hour h16 time="4 PM" glyph="sun" temp="24°"
+        Hour h17 time="5 PM" glyph="cloud" temp="22°"
+        Hour h18 time="6 PM" glyph="zap" temp="19°"
+        Hour h19 time="7 PM" glyph="zap" temp="18°"
+    col daily w=fill px=16 pt=16 pb=4 radius=20 fill=$glass
+      text dailyhead "5-DAY FORECAST" style=$caption tracking=0.5 color=$soft
+      DayRow today day="Today" glyph="cloud" lo="15°" hi="24°" lead=24 span=72
+      DayRow tue day="Tue" glyph="sun" lo="16°" hi="26°" lead=32 span=80
+      DayRow wed day="Wed" glyph="zap" lo="14°" hi="20°" lead=16 span=48 py=16
+      DayRow thu day="Thu" glyph="cloud" lo="13°" hi="19°" lead=8 span=48
+      DayRow fri day="Fri" glyph="sun" lo="15°" hi="25°" lead=24 span=80
+    row details w=fill gap=12
+      col feels w=fill h=96 pad=16 gap=4 radius=20 fill=$glass clip=true
+        row feelshead gap=8 align=center
+          icon feelsicon "sun" size=16 color=$soft
+          text feelslabel "FEELS LIKE" style=$caption tracking=0.5 color=$soft
+        text feelsvalue "20°" style=$stat color=$ink
+        text note "Similar to the actual temperature thanks to a light breeze." size=13 lh=16 color=$soft w=fill
+      col humidity w=fill h=96 pad=16 gap=4 radius=20 fill=$glass clip=true
+        row humhead gap=8 align=center
+          icon humicon "droplet" size=16 color=$soft
+          text humlabel "HUMIDITY" style=$caption tracking=0.5 color=$soft
+        text humvalue "68%" style=$stat color=$ink

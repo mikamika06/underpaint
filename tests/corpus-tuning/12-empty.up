@@ -1,0 +1,35 @@
+// about: mobile projects tab in its empty state, with an illustration, a short message, a create button and a template suggestion
+// expect: overflow message/desc
+// expect: clipped template/desc
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  h1 28/36/700
+  h3 20/28/700
+  body 16/24
+  small 14/20
+
+screen Projects w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=16 px=24 pb=32 gap=24
+    row header w=fill h=44 align=center justify=between
+      text title "Projects" style=$h1 color=$ink
+      row add w=44 h=44 radius=12 fill=#EEF2FF align=center justify=center role=button label="New project"
+        icon "plus" size=20 color=$primary
+    col empty w=fill h=fill align=center justify=center gap=24
+      image art "img/empty.jpg" w=200 h=148 radius=24 alt=""
+      col message w=280 gap=8 align=center
+        text heading "No projects yet" style=$h3 color=$ink
+        text desc "Projects you create or get invited to will show up here." style=$small color=$muted align=center
+      row create h=48 px=24 gap=8 radius=12 fill=$primary align=center role=button
+        icon "plus" size=20 color=#FFFFFF
+        text "Create project" style=$body weight=600 color=#FFFFFF
+    row template w=fill h=72 pad=16 gap=12 radius=16 fill=#F8FAFC stroke=$line clip=true role=button
+      row tile w=40 h=40 radius=12 fill=#E0E7FF align=center justify=center
+        icon "layout-grid" size=20 color=$primary
+      col copy w=fill gap=4
+        text name "Start from a template" style=$body weight=600 color=$ink
+        text desc "Kanban, roadmap and sprint boards that are ready to use" style=$small color=$muted w=fill
+      icon "chevron-right" size=20 color=$muted

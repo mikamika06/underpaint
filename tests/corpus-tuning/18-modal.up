@@ -1,0 +1,47 @@
+// about: mobile delete-project confirmation dialog over a dimmed project list
+// expect: overflow dialog
+// expect: outside dialog
+// expect: touch-target close
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  danger #DC2626
+  h1 28/36/700
+  h3 20/28/700
+  body 16/24
+  small 14/20
+
+component ProjectRow name="Project" meta="" tint=#EEF2FF
+  row w=fill px=16 py=12 gap=12 align=center
+    rect swatch w=40 h=40 radius=12 fill={tint}
+    col copy w=fill gap=4
+      text name "{name}" style=$body weight=600 color=$ink
+      text meta "{meta}" style=$small color=$muted
+    icon "ellipsis-vertical" size=20 color=$muted
+
+screen DeleteDialog w=390 h=844 fill=$bg
+  stack root w=fill h=fill align=center justify=center
+    col behind w=fill h=fill pt=16 gap=8
+      row header w=fill h=44 px=16 align=center
+        text title "Projects" style=$h1 color=$ink
+      ProjectRow web name="Website redesign" meta="48 tasks · updated today"
+      ProjectRow app name="Mobile app v3" meta="112 tasks · updated yesterday" tint=#ECFDF5
+      ProjectRow brand name="Brand refresh" meta="23 tasks · updated Dec 18" tint=#FFF7ED
+      ProjectRow ops name="Ops handbook" meta="9 tasks · updated Dec 2" tint=#FDF2F8
+    rect scrim w=fill h=fill fill=#0F172A99
+    col dialog w=420 pad=24 gap=16 radius=20 fill=$bg shadow=lg
+      row top w=fill align=start justify=between
+        row warn w=48 h=48 radius=full fill=#FEE2E2 align=center justify=center
+          icon "trash" size=24 color=$danger
+        row close w=24 h=24 align=center justify=center role=button label="Close"
+          icon "x" size=20 color=$muted
+      text heading "Delete “Website redesign”?" style=$h3 color=$ink w=fill
+      text body "This permanently removes the project, its 48 tasks and all attached files. This can’t be undone." style=$body color=$muted w=fill
+      row actions w=fill gap=12 pt=8
+        row cancel h=48 w=fill radius=12 stroke=$line align=center justify=center role=button
+          text "Cancel" style=$body weight=600 color=$ink
+        row confirm h=48 w=fill radius=12 fill=$danger align=center justify=center role=button
+          text "Delete project" style=$body weight=600 color=#FFFFFF

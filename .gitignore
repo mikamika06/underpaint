@@ -1,0 +1,10 @@
+target/
+node_modules/
+/out/
+*.profraw
+/oracle/last-run.json
+/editor/dist/
+/team/
+/STATUS.md
+/publish.json
+.DS_Store

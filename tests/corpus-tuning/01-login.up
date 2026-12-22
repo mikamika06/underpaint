@@ -1,0 +1,55 @@
+// about: mobile login with email and password, social sign-in and a terms note at the bottom
+// expect: contrast terms
+// expect: touch-target reveal
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  field #F8FAFC
+  primary #4F46E5
+  h1 28/36/700
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component Field label="Label" value=""
+  col gap=8 w=fill
+    text label "{label}" style=$small weight=500 color=$ink
+    row box h=48 w=fill px=16 align=center radius=12 stroke=$line fill=$field role=input
+      text value "{value}" style=$body color=$ink
+
+component Social label="Continue" glyph="globe"
+  row h=48 w=fill radius=12 stroke=$line fill=$bg align=center justify=center gap=8 role=button
+    icon mark "{glyph}" size=20 color=$ink
+    text label "{label}" style=$body weight=500 color=$ink
+
+screen Login w=390 h=844 fill=$bg
+  col page w=fill h=fill pad=24 gap=24
+    row brand h=44 align=center gap=8
+      rect logo w=32 h=32 radius=8 fill=$primary
+      text name "Northwind" size=18 weight=700 color=$ink
+    col intro gap=8 w=fill
+      text title "Welcome back" style=$h1 color=$ink
+      text sub "Sign in to pick up where you left off." style=$body color=$muted w=fill
+    col form gap=16 w=fill
+      Field email label="Email" value="maria@northwind.io"
+      col pwd gap=8 w=fill
+        text label "Password" style=$small weight=500 color=$ink
+        row box h=48 w=fill pl=16 pr=8 align=center radius=12 stroke=$line fill=$field role=input
+          text value "••••••••••" style=$body color=$ink w=fill
+          row reveal w=32 h=32 align=center justify=center radius=8 role=button label="Show password"
+            icon "eye" size=20 color=$muted
+      row forgot h=44 align=center self=end role=link
+        text "Forgot password?" style=$small weight=500 color=$primary
+    row signin h=52 w=fill radius=12 fill=$primary align=center justify=center role=button
+      text "Sign in" style=$body weight=600 color=#FFFFFF
+    row orline w=fill align=center gap=12
+      divider w=fill h=1
+      text "or" style=$small color=$muted
+      divider w=fill h=1
+    col socials gap=12 w=fill
+      Social google label="Continue with Google" glyph="globe"
+      Social apple label="Continue with Apple" glyph="smartphone"
+    spacer
+    text terms "By continuing you agree to our Terms of Service and Privacy Policy." style=$caption color=#B6BFCC w=fill align=center

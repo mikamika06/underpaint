@@ -1,0 +1,99 @@
+// expect: overflow perf/label
+// expect: contrast c4/foot/duerow/due
+// expect: spacing review
+// expect: outside filtermenu
+
+tokens
+  bg #F1F5F9
+  card #FFFFFF
+  lane #F8FAFC
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  h2 20/28/700
+  strong 14/20/600
+  label 14/20/500
+  meta 13/20
+  tiny 12/16/500
+
+component Button label="New task" glyph="plus" tone=$primary
+  row h=44 px=16 gap=8 radius=8 fill={tone} align=center justify=center role=button
+    icon glyph "{glyph}" size=16 color=#FFFFFF
+    text label "{label}" style=$strong color=#FFFFFF
+
+component Tag label="Design" tone=#EDE9FE ink=#5B21B6
+  row h=24 px=8 radius=full fill={tone} align=center justify=center
+    text label "{label}" style=$tiny color={ink}
+
+component TaskCard title="Task" due="Dec 20" img="../corpus-tuning/img/avatar1.jpg" who="Assignee"
+  col w=fill pad=16 gap=12 radius=12 fill=$card stroke=$line shadow=sm role=button
+    row slot gap=8
+    text title "{title}" style=$strong color=$ink w=fill
+    row foot w=fill justify=between align=center
+      row duerow gap=4 align=center
+        icon dueicon "calendar" size=16 color=$muted
+        text due "{due}" style=$tiny color=$muted
+      image assignee "{img}" w=24 h=24 radius=full alt="{who}"
+
+component Lane title="Backlog" count="0" dot=#94A3B8
+  col w=320 pad=12 gap=12 radius=16 fill=$lane stroke=$line
+    row head w=fill h=32 px=4 gap=8 align=center
+      rect dot w=8 h=8 radius=full fill={dot}
+      text lanetitle "{title}" style=$strong color=$ink
+      text count "{count}" style=$meta weight=500 color=$muted
+
+screen Board w=1440 h=900 fill=$bg
+  col page w=fill h=fill gap=0
+    row topbar w=fill h=72 px=32 gap=16 align=center fill=$card
+      row boardicon w=40 h=40 radius=8 fill=#EEF2FF align=center justify=center
+        icon boardglyph "layout-grid" size=20 color=$primary
+      col boardinfo gap=0
+        text boardname "Website relaunch" style=$h2 color=$ink
+        text sprint "Sprint 14 · Dec 15 to Dec 29" style=$meta color=$muted
+      spacer
+      row avatars gap=-8 overlap=ok
+        image a1 "../corpus-tuning/img/avatar1.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt="Elena Petrova"
+        image a2 "../corpus-tuning/img/avatar2.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt="Marcus Lee"
+        image a3 "../corpus-tuning/img/avatar3.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt="Sofia Alvarez"
+        image a4 "../corpus-tuning/img/avatar4.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt="Tom Becker"
+      row invite w=44 h=44 radius=full stroke=$line align=center justify=center role=button label="Invite people"
+        icon inviteicon "user-plus" size=20 color=$ink
+      row filter h=44 px=16 gap=8 radius=8 stroke=$line align=center role=button
+        icon filtericon "list-filter" size=16 color=$ink
+        text filterlabel "Filter" style=$label color=$ink
+      Button newtask "New task"
+    row columns w=fill h=fill pad=32 gap=24 align=start
+      Lane backlog title="Backlog" count="3" dot=#94A3B8
+        TaskCard c1 title="Write release notes for the pricing page" due="Dec 27" img="../corpus-tuning/img/avatar5.jpg" who="Tom Becker"
+          Tag t1 "Content" tone=#DCFCE7 ink=#166534
+        TaskCard c2 title="Audit image sizes on the blog index" due="Dec 28" img="../corpus-tuning/img/avatar2.jpg" who="Marcus Lee"
+          Tag t2 "Performance" tone=#FEF3C7 ink=#92400E
+        TaskCard c3 title="Interview three customers about checkout" due="Jan 6" img="../corpus-tuning/img/avatar3.jpg" who="Sofia Alvarez"
+          Tag t3 "Research" tone=#F1F5F9 ink=#334155
+      Lane inprogress title="In progress" count="2" dot=#3B82F6
+        TaskCard c4 title="Fix layout shift on the hero video" due="Overdue · Dec 18" img="../corpus-tuning/img/avatar1.jpg" who="Elena Petrova" due.color=#F87171 dueicon.color=#F87171
+          Tag t4 "Bug" tone=#FEE2E2 ink=#991B1B w=72
+          Tag perf "Performance" tone=#FEF3C7 ink=#92400E w=72
+        TaskCard c5 title="Build the new pricing table component" due="Dec 23" img="../corpus-tuning/img/avatar4.jpg" who="Tom Becker"
+          Tag t5 "Frontend" tone=#DBEAFE ink=#1E40AF
+      Lane review title="In review" count="2" dot=#F59E0B pad=16
+        TaskCard c6 title="Homepage hero copy, version B" due="Dec 22" img="../corpus-tuning/img/avatar6.jpg" who="Priya Raman"
+          Tag t6 "Content" tone=#DCFCE7 ink=#166534
+        TaskCard c7 title="Navigation redesign for mobile" due="Dec 22" img="../corpus-tuning/img/avatar2.jpg" who="Marcus Lee"
+          Tag t7 "Design" tone=#EDE9FE ink=#5B21B6
+      Lane done title="Done" count="2" dot=#22C55E
+        TaskCard c8 title="Set up analytics events for sign-up" due="Dec 17" img="../corpus-tuning/img/avatar5.jpg" who="Tom Becker"
+          Tag t8 "Frontend" tone=#DBEAFE ink=#1E40AF
+        TaskCard c9 title="New footer illustration" due="Dec 16" img="../corpus-tuning/img/avatar3.jpg" who="Sofia Alvarez"
+          Tag t9 "Design" tone=#EDE9FE ink=#5B21B6
+    col filtermenu pos=abs x=1280 y=64 w=220 pad=8 gap=4 radius=12 fill=$card stroke=$line shadow=lg overlap=ok
+      row f1 w=fill h=44 px=12 gap=12 radius=8 fill=#EEF2FF align=center role=checkbox
+        icon f1icon "check" size=16 color=$primary
+        text f1label "Assigned to me" style=$label color=$ink
+      row f2 w=fill h=44 px=12 gap=12 radius=8 align=center role=checkbox
+        icon f2icon "check" size=16 color=$primary
+        text f2label "Due this week" style=$label color=$ink
+      row f3 w=fill h=44 px=12 gap=12 radius=8 align=center role=checkbox
+        rect f3box w=16 h=16
+        text f3label "High priority" style=$label color=$ink

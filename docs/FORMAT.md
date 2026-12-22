@@ -1,0 +1,215 @@
+# The `.up` format, version 2 (contract)
+
+This is the reference every part of Underpaint builds against: the parser and printer, the editor, the
+exporters, the checker, the built-in kit and the agent guide. It extends the version 1 format (the
+`tests/corpus-*` screens must keep parsing and keep their meaning). The agent guide (`AGENTS.md`, printed by
+`underpaint guide`) is a shorter teaching version of this file.
+
+A document is a text file. Indentation is two spaces. `//` starts a comment. A line is
+
+```
+kind [name] ["content"] key=value key="value with spaces" ...
+```
+
+Values never contain spaces unless quoted. Lists inside a value use `,`; several paints or effects in one
+value are separated by `;`.
+
+## 1. Top-level blocks
+
+```
+use "kit.up"                       // import tokens, styles and components (path relative to this file)
+use "underpaint:kit"               // the built-in kit (section 9)
+
+tokens modes=light,dark            // modes are optional; without them each token has one value
+  bg        #FFFFFF  #0B0B0C       // one value per mode, in the order of modes=
+  ink       #0B0B0C  #F4F4F5
+  accent    #5B5BD6               // one value: same in every mode
+  space.4   16                     // numbers
+  radius.lg 16
+  h1        32/40/700              // type shorthand size/line-height/weight (version 1)
+
+styles                             // named prop bundles; applied with style=name or style=a,b
+  title  font="Instrument Serif" size=40 lh=44 tracking=-0.8
+  card   fill=$surface radius=20 pad=20 shadow=$shadow.2
+  label  size=13 weight=500 color=$muted case=upper tracking=0.6
+
+component Button label="Button" variant=primary|secondary|ghost size=md|sm|lg icon=none
+  row root h=44 px=18 gap=8 radius=12 fill=$accent align=center justify=center role=button
+    icon lead "{icon}" size=18 color=$onAccent visible={icon!=none}
+    text label "{label}" size=15 weight=600 color=$onAccent
+  when variant=secondary
+    root.fill=$surface2 label.color=$ink lead.color=$ink
+  when variant=ghost
+    root.fill=transparent label.color=$accent
+  when size=sm
+    root.h=32 root.px=12 label.size=13
+
+page "Mobile" bg=#E9E9EC
+  screen Home w=393 h=852 x=0 y=0 fill=$bg
+    ...
+  screen Settings w=393 h=852 x=473 y=0
+    ...
+```
+
+- `screen` blocks written outside any `page` belong to a page named `Page 1` (version 1 files).
+- Top-level frames on a page have canvas coordinates `x`, `y`. When missing, the printer lays them out left to
+  right with an 80 px gap and writes the values back.
+- `tokens` may appear once per file; imported files merge (later wins).
+- A `$name` reference resolves through tokens; `$a.b` names are plain names with dots.
+
+## 2. Node kinds
+
+| kind | meaning |
+|---|---|
+| `screen` | a top-level frame (artboard). Needs `w`, `h` (`h=hug` for a scrolling page) or `device=` |
+| `frame` | a frame; `layout=col` by default (`row`, `col`, `stack`, `grid`, `none`) |
+| `row`, `col`, `stack`, `grid` | shorthands for `frame layout=...` |
+| `free` | shorthand for `frame layout=none`: children are placed by `x`, `y` and pinned by constraints |
+| `rect`, `ellipse` | shapes |
+| `line` | a line from the node's top-left to bottom-right; `w=120 h=0` is horizontal |
+| `polygon` | `sides=6` |
+| `star` | `points=5 inner=0.45` |
+| `path` | `d="M0 0 L24 12 L0 24 Z"`; the path is drawn in a box `vw` x `vh` (default: its bounds) scaled to `w` x `h` |
+| `text "..."` | text; `\n` breaks a line; `span` children style parts of it (section 5) |
+| `span "..."` | a run inside a text |
+| `image "src"` | an image (section 7) |
+| `icon "name"` | an icon from a bundled set (section 8) |
+| `chart` | a data chart drawn as vectors (section 6) |
+| `divider`, `spacer`, `slot` | as in version 1 |
+| `Capitalized` | an instance of a component |
+
+`device=` presets for screens: `iphone` 393x852, `iphone-se` 375x667, `iphone-max` 430x932, `android` 412x915,
+`ipad` 820x1180, `laptop` 1280x832, `desktop` 1440x1024, `web` 1440 x hug.
+
+## 3. Layout
+
+Everything from version 1 stays: `w`/`h` as a number, `fill` or `hug`; `minw maxw minh maxh`; `aspect=16:9`;
+`grow=1`; `gap`, `rowgap`; `pad`, `px`, `py`, `pt pr pb pl`; `align=start|center|end|stretch|baseline`;
+`justify=start|center|end|between|around|evenly`; `wrap=true`; `self=`; `pos=abs` with `x y right bottom`;
+`clip=true`; negative gap.
+
+New:
+
+- **Grid.** `grid cols=3` (equal columns), `cols=240,1fr,2fr` (px and fractions), `rows=` likewise (default
+  auto rows), `gap=` or `colgap=` and `rowgap=`. Children: `span=2`, `rowspan=2`, `col=1 row=2` (1-based).
+- **Free frames.** In `free` (or `layout=none`) children need `x`, `y`, `w`, `h`. Constraints say how a child
+  follows when the frame is resized: `ch=left|right|lr|center|scale` (default `left`) and
+  `cv=top|bottom|tb|center|scale` (default `top`). `lr` keeps both side distances (stretches). `pos=abs`
+  children inside auto layout take the same constraints.
+- **Rotation.** `rotate=12` (degrees, clockwise, around the centre). Layout uses the unrotated box.
+- **Responsive range.** `responsive=320..430` on a screen: the checker lays the screen out again at each end
+  of the range and at 375 and reports what breaks. A screen with `w=fill` children is expected to stretch.
+- **Variable mode.** `mode=dark` on a screen or any frame picks that mode for the tokens inside it.
+
+## 4. Paint and effects
+
+- **Fills.** `fill=` takes one paint or several separated by `;`, **first on top** (CSS order):
+  - colour: `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `$token`, `white`, `black`, `transparent`;
+  - `linear(angle, stop, stop, ...)`: angle in degrees, CSS convention (0 = to top, 90 = to right,
+    180 = to bottom); a stop is `colour` or `colour pos%`;
+  - `radial(stop, stop, ...)` or `radial(at 30% 20%, stop, ...)`: circle from that centre to the farthest corner;
+  - `image(src, cover|contain|fill)`: an image as a fill of any frame or shape.
+  - Example: `fill=linear(160,#FFFFFF14,#FFFFFF00);#17171A`.
+- **Strokes.** `stroke=1,#E4E4E7` or `stroke=2,$accent,outside` (`inside` default, `center`, `outside`);
+  `dash=4,4`; `sides=bottom` or `sides=top,bottom` draws only those sides (frames and rects).
+- **Radius.** `radius=12`, `radius=12,12,0,0` (tl, tr, br, bl), `radius=full`.
+- **Effects.**
+  - `shadow=x,y,blur[,spread],colour`; several separated by `;`; presets `sm`, `md`, `lg`, `xl`, and tokens;
+  - `inner=x,y,blur[,spread],colour` inner shadow;
+  - `blur=8` blurs the node itself; `bgblur=24` blurs what is behind it (frosted glass, needs a translucent fill);
+  - `opacity=0.6`; `blend=multiply|screen|overlay|darken|lighten|color-dodge|color-burn|soft-light|hard-light|difference|exclusion|luminosity|color|hue|saturation`.
+- `color=` on a frame is inherited by the text and icons inside it (version 1).
+
+## 5. Text
+
+- `font="Inter"` (family; section 10), `size=16`, `weight=100..900|regular|medium|semibold|bold`,
+  `italic=true`, `lh=24` (px) or `lh=1.4` (multiple), `tracking=-0.4` (px), `align=left|center|right|justify`,
+  `valign=top|center|bottom` (fixed-height text), `case=upper|lower|title`, `underline=true`, `strike=true`,
+  `maxlines=2`, `tabular=true` (tabular numbers), `features=ss01,cv11` (OpenType features).
+- Sizing: `w=hug` (default) is one line as wide as the content; a number, `fill` or `maxw` wraps; `h` is
+  `hug` unless fixed.
+- **Spans.** Children of a text style ranges of it. The parent's content comes first, then each span in order:
+
+  ```
+  text total "Total " size=15 color=$muted
+    span "$1,204.00" weight=600 color=$ink tabular=true
+    span " this month"
+  ```
+
+  Spans take `font size weight italic color tracking underline strike case features tabular`.
+
+## 6. Charts
+
+`chart` draws data as vector shapes inside its box. It is a real node: it can be sized, filled, exported.
+
+```
+chart spend kind=area data="12,18,14,22,19,28,24,31" w=fill h=120 color=$accent fill=linear(180,$accent 30%,#5B5BD600) smooth=true
+chart split kind=donut data="42,28,18,12" colors="$accent,$teal,$amber,$rose" w=160 h=160 thickness=18 gap=2
+chart weekly kind=bar data="4,7,5,9,6,3,8" w=fill h=96 color=$accent radius=4 barwidth=0.6 highlight=3
+```
+
+`kind=line|area|bar|donut|spark` (spark = line without padding). Props: `data`, `min`, `max` (default from the
+data, 0 for bars), `color`, `colors`, `fill`, `sw` (line width, default 2), `smooth`, `radius` (bars),
+`barwidth` (0..1 of the slot), `highlight` (0-based index drawn in `color`, others at 35 % opacity),
+`thickness` and `gap` (donut, gap in degrees), `dots=true` (line points), `grid=3` (horizontal guide lines in
+`gridcolor`). Axis labels are ordinary text nodes laid out by the author.
+
+## 7. Images
+
+- `image "photo.jpg"`: a PNG, JPEG or WebP path relative to the file. Always give `alt` (`alt=""` if decorative).
+- `image "lib:portrait-03"`: the built-in image library (`underpaint images` lists it with sizes and tags):
+  portraits, album covers, products, places, food, textures. Every file is our own, licensed with the project.
+- `image "art:aura/7"`: procedural artwork drawn by the engine, `name/seed`; names: `aura` (soft mesh
+  gradient), `grain` (gradient with film grain), `blobs`, `waves`, `rings`, `grid`, `noise`. Colours follow
+  `colors="$accent,$teal,#F5D0FE"` when given.
+- `fit=cover|contain|fill`; a `hug` side follows the image's aspect ratio (version 1).
+
+## 8. Icons
+
+`icon "name"` with `size=` (default 20), `color=`, `sw=` (stroke width, outline sets only).
+
+- Lucide (ISC), outline: `icon "heart"` or `icon "lucide:heart"`.
+- Phosphor (MIT): `icon "ph:heart"` (regular), `ph:heart-fill`, `ph:heart-duotone`, `ph:heart-bold`,
+  `ph:heart-light`, `ph:heart-thin`.
+- `underpaint icons QUERY` searches names and tags in both sets.
+
+## 9. Components and variants
+
+- `component Name param=default ...` has exactly one root node. Parameters:
+  - text or value parameters: `label="Button"`, used as `{label}` anywhere in strings or values;
+  - variant properties: `variant=primary|secondary|ghost` (first value is the default);
+  - booleans: `showIcon=true`; expressions in values: `{icon!=none}`, `{showIcon}`, `{!showIcon}`.
+- `when prop=value [prop2=value2]` blocks after the root list overrides for that combination:
+  `layer.prop=value` where `layer` is the name of a layer in the root (`root` is the root itself, and so is
+  its name). Several `when` blocks can apply; later ones win.
+- Instance: `Button [nodename] ["first text param"] variant=ghost size=sm w=fill`. Keys that are not
+  parameters go to the instance root. `label.color=#000`, `lead.visible=false` override inner layers.
+  Children written under an instance replace its `slot` (version 1 rules).
+- In the editor a component appears as a component set: one tile per variant combination.
+
+## 10. Fonts
+
+Bundled families (all SIL Open Font License, files in `assets/fonts/`): **Inter** (default UI sans,
+optical sizes), **Geist**, **Manrope**, **Plus Jakarta Sans**, **DM Sans**, **Space Grotesk**,
+**Instrument Serif**, **Fraunces**, **Newsreader**, **JetBrains Mono**, **Geist Mono**. `underpaint fonts`
+lists them with their weights and axes. A font file next to the document can be added with
+`use font "MyFont.ttf"`; characters a font cannot draw fall back to Inter, then to a symbol font, and are
+reported by the checker when nothing can draw them.
+
+## 11. Accessibility and intent
+
+As in version 1: `role=button|link|input|checkbox|switch|tab|...`, `label="Close"` for icon-only controls,
+`alt=` for images, `overlap=ok`, `ignore=check1,check2`, screen options `grid=4|8`, `target=44|48`.
+New: `href="#"` and `name=` on a component parameter only affect code export.
+
+## 12. Canonical printing
+
+`underpaint fmt` and every save from the editor print the document in one canonical way:
+
+- blocks in the order `use`, `tokens`, `styles`, `component`s, `page`s;
+- props in their authored order; a prop changed in the editor keeps its place, a new prop goes at the end;
+- comments on their own line stay attached to the following node; trailing comments stay on their line;
+- numbers printed without a trailing `.0` and with at most 2 decimals;
+- values quoted only when they need it.
+
+Parsing a printed file and printing it again gives the same bytes.

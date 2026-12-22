@@ -1,0 +1,63 @@
+// about: desktop marketing landing hero with top navigation, headline, two calls to action, social proof, product screenshot and a logo strip
+// expect: overflow trial/label
+// expect: alt-text shot
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  display 56/64/800
+  lead 20/32
+  body 16/24
+  small 14/20
+
+component NavLink label="Link"
+  row h=44 px=8 align=center role=link
+    text "{label}" style=$body weight=500 color=$ink
+
+component Logo name="Acme"
+  text "{name}" size=24 lh=32 weight=800 color=$muted tracking=-0.5
+
+screen Landing w=1280 h=800 fill=linear(180,#FFFFFF,#EEF2FF)
+  col page w=fill h=fill
+    row nav w=fill h=80 px=64 align=center justify=between
+      row brand align=center gap=12
+        rect mark w=32 h=32 radius=8 fill=$primary
+        text "Northwind" size=20 lh=28 weight=800 color=$ink
+      row links gap=24 align=center
+        NavLink label="Product"
+        NavLink label="Pricing"
+        NavLink label="Customers"
+        NavLink label="Docs"
+      row navactions gap=12 align=center
+        row login h=44 px=16 align=center role=link
+          text "Log in" style=$body weight=500 color=$ink
+        row getstarted h=44 px=20 radius=12 fill=$ink align=center role=button
+          text "Get started" style=$body weight=600 color=#FFFFFF
+    row hero w=fill h=fill px=64 gap=64 align=center
+      col copy w=fill gap=24
+        row eyebrow h=32 px=12 gap=8 radius=full fill=#E0E7FF align=center
+          rect w=8 h=8 radius=full fill=$primary
+          text "New: Workflows 2.0" style=$small weight=600 color=#3730A3
+        text headline "Ship product updates your customers actually read" style=$display color=$ink w=fill
+        text sub "Northwind turns your changelog into targeted in-app announcements, emails and release notes, all from one editor." style=$lead color=$muted w=fill
+        row ctas gap=12 align=center
+          row trial w=160 h=52 px=20 radius=12 fill=$primary align=center justify=center role=button
+            text label "Start your free trial" size=18 lh=24 weight=600 color=#FFFFFF
+          row demo h=52 px=24 gap=8 radius=12 fill=#FFFFFF stroke=$line align=center role=button
+            icon "play" size=16 color=$ink
+            text "Book a demo" size=18 lh=24 weight=600 color=$ink
+        row proof gap=12 align=center
+          row faces gap=-8 overlap=ok
+            image f1 "img/avatar1.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt=""
+            image f2 "img/avatar2.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt=""
+            image f3 "img/avatar3.jpg" w=32 h=32 radius=full stroke=2,#FFFFFF alt=""
+          text "Trusted by 4,000+ product teams" style=$small weight=500 color=$muted
+      image shot "img/app-shot.jpg" w=600 h=376 radius=16 shadow=lg
+    row logos w=fill px=64 pb=48 gap=64 align=center justify=center
+      Logo name="ACME"
+      Logo name="Globex"
+      Logo name="Initech"
+      Logo name="Umbrella"
+      Logo name="Hooli"

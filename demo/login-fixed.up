@@ -1,0 +1,35 @@
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  hint #64748B
+  line #E2E8F0
+  primary #2563EB
+  h1 28/36/700
+  body 16/24
+  small 14/20
+
+component Field label="Label" placeholder=""
+  col gap=8 w=fill
+    text label "{label}" style=$small weight=500 color=$ink
+    row box h=48 w=fill px=16 align=center radius=10 stroke=$line fill=#F8FAFC role=input
+      text value "{placeholder}" style=$body color=#64748B
+
+screen Login w=390 h=844 fill=$bg
+  col page w=fill h=fill pad=24 gap=24
+    row top w=fill justify=between align=center
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "arrow-left" size=24 color=$ink
+      text help "Help" style=$small color=$primary
+    col intro gap=8
+      text title "Welcome back" style=$h1 color=$ink
+      text sub "Sign in to continue to your workspace" style=$body color=$muted
+    col form gap=16 w=fill
+      Field email label="Email" placeholder="you@company.com"
+      Field password label="Password" placeholder="Your password"
+      text hint "Use at least 8 characters" style=$small color=$hint
+    row actions w=fill justify=between align=center
+      row forgot h=44 align=center role=link
+        text "Forgot password?" style=$small color=$primary
+      row signin w=120 h=48 px=12 radius=10 fill=$primary justify=center align=center role=button
+        text label "Sign in" size=18 weight=600 color=#FFFFFF

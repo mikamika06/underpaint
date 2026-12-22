@@ -1,0 +1,18 @@
+screen Text w=390 h=800 fill=#FFFFFF
+  col page w=fill pad=20 gap=10
+    text t1 "Hug single line" size=16
+    text t2 "Bold heading text" size=28 weight=700 lh=36
+    text t3 "A paragraph that wraps across several lines because it is long enough to need more than one line in this column." w=fill size=15 lh=22
+    text t4 "Centered wrapping text that also needs a couple of lines to fit inside" w=200 align=center size=14 lh=20
+    text t5 "Right aligned" w=fill align=right size=13
+    text t6 "Clamped text that is far too long for two lines in a narrow box so it gets an ellipsis at the end of line two" w=180 maxlines=2 size=14 lh=20
+    row r w=fill gap=8 align=center
+      text r1 "Label" size=12 weight=500
+      text r2 "Fill text in a row that wraps when the row is narrow enough" w=fill size=14 lh=20
+      text r3 "End" size=12
+    text t7 "UPPER case tracking" case=upper tracking=1 size=12 weight=600
+    text t8 "Line one\nLine two is longer\nThree" size=14 lh=18
+    text t9 "Medium 500 weight at seventeen" size=17 weight=500
+    text t10 "Maxw wraps this text when it is longer than the limit" maxw=160 size=14 lh=20
+    text t11 "Hello, world! 123 — “quotes” and ‘apostrophes’ … fi fl ffi" size=16
+    text t12 "Привіт, світе! Українська мова" size=16 weight=600

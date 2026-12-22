@@ -1,0 +1,78 @@
+// expect: alt-text hero
+// expect: overlap byline
+// expect: spacing kcal
+// expect: truncated step3/body
+
+tokens
+  bg #FFFFFF
+  ink #1C1917
+  muted #57534E
+  line #E7E5E4
+  chip #F5F5F4
+  accent #C2410C
+  display 28/36/700
+  section 20/28/700
+  body 16/24
+  item 15/24
+  meta 13/20/500
+
+component IconCircle glyph="arrow-left" label="Back"
+  row w=44 h=44 radius=full fill=$bg shadow=md align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$ink
+
+component MetaChip glyph="clock" label="35 min"
+  row h=32 px=16 gap=8 radius=full fill=$chip align=center
+    icon glyph "{glyph}" size=16 color=$muted
+    text label "{label}" style=$meta color=$ink
+
+component Ingredient label="1 cup rice"
+  row w=fill h=44 gap=12 align=center role=checkbox label="{label}"
+    rect box w=20 h=20 radius=4 stroke=2,#A8A29E
+    text label "{label}" style=$item color=$ink
+
+component Step n="1" text="Step"
+  row w=fill gap=12 align=start
+    row num w=28 h=28 radius=full fill=$accent align=center justify=center
+      text n "{n}" size=13 lh=20 weight=700 color=#FFFFFF
+    text body "{text}" style=$item color=$ink w=fill maxlines=2
+
+component Button label="Continue" tone=$accent
+  row h=48 px=20 radius=12 fill={tone} align=center justify=center role=button
+    text label "{label}" size=16 lh=24 weight=600 color=#FFFFFF
+
+screen Recipe w=390 h=hug fill=$bg
+  col page w=fill gap=0
+    stack herostack w=fill h=280
+      image hero "../corpus-tuning/img/product.jpg" w=fill h=280 fit=cover
+      col heroveil w=fill h=fill pt=56 px=16
+        row herobar w=fill justify=between align=center
+          IconCircle back glyph="arrow-left" label="Back"
+          row heroactions gap=8
+            IconCircle save glyph="bookmark" label="Save recipe"
+            IconCircle share glyph="share" label="Share recipe"
+    col content w=fill pt=24 px=20 pb=32 gap=24
+      stack heading w=fill
+        text title "Charred Miso Aubergine with Sesame Rice" style=$display color=$ink w=fill
+        text byline "By Hana Ito · 4.8 ★ (1,204 reviews)" size=14 lh=20 color=$muted
+      row meta w=fill gap=8
+        MetaChip time glyph="clock" label="35 min"
+        MetaChip serves glyph="users" label="4 servings"
+        MetaChip kcal glyph="flame" label="520 kcal" px=12
+      text desc "A weeknight favourite: sweet-salty glazed aubergine, roasted until silky and served over sticky sesame rice." style=$body color=$muted w=fill
+      col ingredients w=fill gap=4
+        row ingredhead w=fill justify=between align=center
+          text ingredtitle "Ingredients" style=$section color=$ink
+          text ingredcount "6 items" size=14 lh=20 color=$muted
+        Ingredient aubergine label="2 medium aubergines"
+        Ingredient miso label="3 tbsp white miso paste"
+        Ingredient mirin label="2 tbsp mirin"
+        Ingredient sugar label="1 tbsp light brown sugar"
+        Ingredient oil label="1 tbsp toasted sesame oil"
+        Ingredient rice label="300 g sushi rice, cooked"
+      col method w=fill gap=16
+        text methodtitle "Method" style=$section color=$ink
+        Step step1 n="1" text="Halve the aubergines lengthways and score the flesh in a deep crisscross pattern."
+        Step step2 n="2" text="Whisk the miso, mirin, sugar and sesame oil into a smooth glaze."
+        Step step3 n="3" text="Brush the glaze over the cut sides, then roast at 220°C for 15 minutes. Reduce the heat to 160°C and roast for another 25 minutes, basting every 10 minutes so the glaze does not burn."
+        Step step4 n="4" text="Scatter with sesame seeds and spring onions and serve over the rice."
+      Button cook "Start cooking" w=fill

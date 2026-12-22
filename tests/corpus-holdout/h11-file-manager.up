@@ -1,0 +1,78 @@
+// expect: overflow search
+// expect: syntax storage
+// expect: touch-target manage
+// expect: outside toast
+
+tokens
+  bg #FFFFFF
+  ink #111827
+  muted #4B5563
+  line #E5E7EB
+  field #F3F4F6
+  primary #2563EB
+  h1 28/36/700
+  h3 18/24/700
+  name 15/20/600
+  item 15/20/500
+  meta 13/20
+
+component IconButton glyph="ellipsis-vertical" label="More"
+  row w=44 h=44 radius=12 align=center justify=center role=button label="{label}"
+    icon glyph "{glyph}" size=20 color=$muted
+
+component FolderTile name="Design" count="0 files" tint=#DBEAFE ink=#1D4ED8
+  row w=fill pad=16 gap=12 radius=16 stroke=$line align=center role=button
+    row box w=40 h=40 radius=12 fill={tint} align=center justify=center
+      icon glyph "folder" size=20 color={ink}
+    col info gap=0
+      text name "{name}" style=$name color=$ink
+      text count "{count}" style=$meta color=$muted
+
+component FileRow name="file.pdf" meta="1 MB" glyph="file-text" tint=#F3F4F6 ink=#374151
+  row w=fill h=56 gap=12 align=center
+    row box w=40 h=40 radius=12 fill={tint} align=center justify=center
+      icon glyph "{glyph}" size=20 color={ink}
+    col info w=fill gap=0
+      text name "{name}" style=$item color=$ink
+      text meta "{meta}" style=$meta color=$muted
+    IconButton more glyph="ellipsis-vertical" label="More options for {name}"
+
+screen Files w=390 h=844 fill=$bg
+  col page w=fill h=fill pt=56 pb=24 px=20 gap=20
+    row header w=fill align=center justify=between
+      text title "Files" style=$h1 color=$ink
+      row headactions gap=4
+        IconButton viewtoggle glyph="layout-grid" label="Switch to grid view"
+        IconButton menu glyph="ellipsis-vertical" label="More options"
+    row search w=360 h=44 px=12 gap=8 radius=12 fill=$field align=center role=input
+      icon searchicon "search" size=16 color=$muted
+      text searchhint "Search files and folders" size=15 lh=20 color=$muted
+    col storage w=fill pad=16 gap=12 radius=16 fill=$surface2
+      row storagehead w=fill align=center justify=between
+        text storagetitle "Storage" style=$name color=$ink
+        row manage role=link
+          text managetext "Manage" size=14 lh=20 weight=600 color=$primary
+      row storagebar w=fill h=8 radius=full fill=$line
+        rect storageused w=200 h=8 radius=full fill=$primary
+      text storagetext "68.4 GB of 100 GB used" style=$meta color=$muted
+    col quick w=fill gap=12
+      text quicktitle "Quick access" style=$h3 color=$ink
+      row quickrow1 w=fill gap=12
+        FolderTile design name="Design" count="128 files"
+        FolderTile invoices name="Invoices" count="342 files" tint=#DCFCE7 ink=#15803D
+      row quickrow2 w=fill gap=12
+        FolderTile photos name="Photos" count="1,204 files" tint=#FEF3C7 ink=#B45309
+        FolderTile contracts name="Contracts" count="57 files" tint=#FCE7F3 ink=#BE185D
+    col recent w=fill gap=8
+      text recenttitle "Recent files" style=$h3 color=$ink
+      col files w=fill gap=0
+        FileRow f1 name="Q4-report.pdf" meta="2.4 MB · Edited 2h ago" glyph="file-text" tint=#FEE2E2 ink=#B91C1C
+        FileRow f2 name="Brand guidelines.fig" meta="18.1 MB · Edited yesterday" glyph="palette" tint=#EDE9FE ink=#6D28D9
+        FileRow f3 name="Team offsite.jpg" meta="4.7 MB · Edited Dec 19" glyph="image" tint=#DBEAFE ink=#1D4ED8
+        FileRow f4 name="Budget 2027.xlsx" meta="312 KB · Edited Dec 18" glyph="file" tint=#DCFCE7 ink=#15803D
+    row toast pos=abs x=16 y=800 w=358 h=56 pl=16 pr=8 gap=12 radius=12 fill=$ink align=center
+      icon toasticon "circle-check" size=20 color=#4ADE80
+      text toasttext "Q4-report.pdf uploaded" size=14 lh=20 weight=500 color=#FFFFFF
+      spacer
+      row undo h=44 px=12 radius=8 align=center role=button
+        text undotext "Undo" size=14 lh=20 weight=600 color=#93C5FD

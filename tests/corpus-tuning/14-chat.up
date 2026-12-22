@@ -1,0 +1,52 @@
+// about: mobile chat thread with a contact header, incoming and outgoing bubbles, a photo attachment and a composer
+// expect: overflow longmsg
+// expect: outside longmsg
+// expect: touch-target send
+// expect: alt-text photo
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #2563EB
+  incoming #F1F5F9
+  body 16/24
+  small 14/20
+  caption 12/16
+
+component In msg="Hi"
+  row px=16 py=8 radius=16,16,16,4 fill=$incoming
+    text body "{msg}" style=$body color=$ink maxw=248
+
+component Out msg="Hi"
+  row self=end px=16 py=8 radius=16,16,4,16 fill=$primary
+    text body "{msg}" style=$body color=#FFFFFF maxw=248
+
+screen Chat w=390 h=844 fill=$bg
+  col page w=fill h=fill
+    row header w=fill pt=48 pb=8 px=8 gap=8 align=center stroke=$line
+      row back w=44 h=44 align=center justify=center role=button label="Back"
+        icon "chevron-left" size=24 color=$ink
+      image avatar "img/avatar1.jpg" w=40 h=40 radius=full alt="Anna Petrenko"
+      col who w=fill
+        text "Anna Petrenko" style=$body weight=600 color=$ink
+        text "Online" style=$caption color=#15803D
+      row call w=44 h=44 align=center justify=center role=button label="Call Anna"
+        icon "phone" size=20 color=$ink
+    col thread w=fill h=fill px=16 py=16 gap=8
+      text day "Today" style=$caption weight=600 color=$muted self=center
+      In m1 msg="Hey! Did you get a chance to look at the venue options?"
+      Out m2 msg="Yes, the second one looks great"
+      In m3 msg="Here is the hall from the photos they sent"
+      image photo "img/attach.jpg" w=240 h=160 radius=16
+      row longmsg self=end px=16 py=8 radius=16,16,4,16 fill=$primary
+        text body "Sounds good! I will send over the updated deck tonight." style=$body color=#FFFFFF
+      Out m5 msg="Perfect, see you at 3!"
+      text seen "Seen 9:41" style=$caption color=$muted self=end
+    row composer w=fill px=8 pt=8 pb=32 gap=8 align=center stroke=$line
+      row attach w=44 h=44 align=center justify=center role=button label="Add attachment"
+        icon "paperclip" size=20 color=$muted
+      row input h=44 w=fill px=16 radius=full fill=$incoming align=center role=input
+        text "Message" style=$body color=$muted
+      row send w=36 h=36 radius=full fill=$primary align=center justify=center role=button label="Send"
+        icon "send" size=16 color=#FFFFFF

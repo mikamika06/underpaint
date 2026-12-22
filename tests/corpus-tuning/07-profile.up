@@ -1,0 +1,47 @@
+// about: mobile profile with cover photo, overlapping avatar, bio, stats, actions and a grid of recent posts
+// expect: alt-text cover
+// expect: overlap avatar
+// expect: off-grid cover
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #2563EB
+  h2 24/32/700
+  body 16/24
+  small 14/20
+
+component Stat value="0" label="Label"
+  col w=fill gap=4 align=center
+    text value "{value}" size=20 lh=28 weight=700 color=$ink
+    text label "{label}" style=$small color=$muted
+
+screen Profile w=390 h=844 fill=$bg
+  col page w=fill h=fill
+    image cover "img/cover.jpg" w=fill h=150 fit=cover
+    image avatar "img/avatar4.jpg" pos=abs x=24 y=110 w=88 h=88 radius=full stroke=4,#FFFFFF alt="Olena Marchuk"
+    col info w=fill px=24 pt=16 gap=8
+      text name "Olena Marchuk" style=$h2 color=$ink
+      text handle "@olena.makes · Product designer in Lviv" style=$small color=$muted
+      text bio "Designing calm interfaces for busy people. Currently building design systems at Northwind." style=$body color=$ink w=fill
+    row stats w=fill px=24 py=16 align=center
+      Stat posts value="128" label="Posts"
+      divider w=1 h=32
+      Stat followers value="4.2k" label="Followers"
+      divider w=1 h=32
+      Stat following value="312" label="Following"
+    row actions w=fill px=24 gap=12
+      row edit h=44 w=fill radius=12 fill=$primary align=center justify=center role=button
+        text "Edit profile" style=$body weight=600 color=#FFFFFF
+      row share w=44 h=44 radius=12 stroke=$line align=center justify=center role=button label="Share profile"
+        icon "share" size=20 color=$ink
+    col posts w=fill pt=24 gap=4
+      row grid1 w=fill gap=4
+        image p1 "img/thumb1.jpg" w=fill aspect=1:1 alt="Sunset over the Lviv opera house"
+        image p2 "img/thumb2.jpg" w=fill aspect=1:1 alt="Desk setup with a blue keyboard"
+        image p3 "img/thumb3.jpg" w=fill aspect=1:1 alt="Pink tulips on a windowsill"
+      row grid2 w=fill gap=4
+        image p4 "img/result1.jpg" w=fill aspect=1:1 alt="Green tea in a ceramic cup"
+        image p5 "img/result2.jpg" w=fill aspect=1:1 alt="Red tram on a cobblestone street"
+        image p6 "img/result3.jpg" w=fill aspect=1:1 alt="Sketchbook with wireframes"

@@ -1,0 +1,55 @@
+// about: mobile shipping address form after a failed submit, with an error banner and inline field errors
+// expect: contrast banner/msg
+// expect: truncated email/error
+// expect: off-grid country/select
+// expect: clipped country/select/value
+tokens
+  bg #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #CBD5E1
+  danger #B91C1C
+  primary #2563EB
+  h2 24/32/700
+  body 16/24
+  small 14/20
+
+component Field label="Label" value=""
+  col gap=8 w=fill
+    text label "{label}" style=$small weight=500 color=$ink
+    row box h=48 w=fill px=16 radius=12 stroke=$line align=center role=input
+      text value "{value}" style=$body color=$ink
+
+component BadField label="Label" value="" error=""
+  col gap=8 w=fill
+    text label "{label}" style=$small weight=500 color=$danger
+    row box h=48 w=fill px=16 gap=8 radius=12 stroke=2,$danger fill=#FEF2F2 align=center role=input
+      text value "{value}" style=$body color=$ink w=fill
+      icon "circle-alert" size=20 color=$danger
+    text error "{error}" style=$small color=$danger w=fill maxlines=1
+
+screen Shipping w=390 h=hug fill=$bg
+  col page w=fill pt=16 px=24 pb=40 gap=20
+    row top w=fill h=44 align=center gap=8
+      row back w=44 h=44 align=center role=button label="Back"
+        icon "arrow-left" size=24 color=$ink
+      text title "Shipping address" style=$h2 color=$ink
+    row banner w=fill pad=16 gap=12 radius=12 fill=#FEF2F2 align=center
+      icon "triangle-alert" size=20 color=$danger
+      text msg "Please fix 2 fields before continuing." style=$small weight=500 color=#F87171 w=fill
+    row names w=fill gap=12
+      Field first label="First name" value="Maria"
+      Field last label="Last name" value="Kovalenko"
+    BadField email label="Email" value="maria@northwind" error="This email is already linked to another account. Sign in or use a different address."
+    Field street label="Street address" value="Shevchenka Ave 14, apt 7"
+    row cityzip w=fill gap=12 align=start
+      Field city label="City" value="Lviv"
+      BadField zip label="ZIP code" value="7900" error="Enter 5 digits"
+    col country gap=8 w=fill
+      text label "Country" style=$small weight=500 color=$ink
+      row select h=46 w=fill px=16 gap=8 radius=12 stroke=$line align=center clip=true role=input
+        text value "United Kingdom of Great Britain and Northern Ireland" style=$body color=$ink w=fill
+        icon "chevron-down" size=20 color=$muted
+    Field phone label="Phone" value="+380 67 123 4567"
+    row save h=52 w=fill radius=12 fill=$primary align=center justify=center role=button
+      text "Save address" style=$body weight=600 color=#FFFFFF

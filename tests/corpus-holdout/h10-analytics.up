@@ -1,0 +1,112 @@
+// expect: overflow revenue/value
+// expect: off-grid export
+// expect: spacing churn
+// expect: clipped p3/cell/path
+
+tokens
+  bg #F8FAFC
+  card #FFFFFF
+  ink #0F172A
+  muted #475569
+  line #E2E8F0
+  primary #4F46E5
+  bar #C7D2FE
+  side #0F172A
+  sideink #CBD5E1
+  sideactive #1E293B
+  h1 28/36/700
+  h3 18/24/600
+  label 14/20/500
+  strong 14/20/600
+  meta 13/20
+  tiny 12/16/600
+
+component NavItem label="Overview" glyph="layout-dashboard" tone=transparent ink=$sideink
+  row w=fill h=44 px=12 gap=12 radius=8 fill={tone} align=center role=link
+    icon glyph "{glyph}" size=20 color={ink}
+    text label "{label}" style=$label color={ink}
+
+component Kpi label="Revenue" value="$0" delta="+0%" sub="vs last period"
+  col w=fill pad=20 gap=8 radius=16 fill=$card stroke=$line
+    row top w=fill justify=between align=center
+      text label "{label}" style=$label color=$muted
+      row delta h=24 px=8 radius=full fill=#DCFCE7 align=center
+        text deltatext "{delta}" style=$tiny color=#166534
+    text value "{value}" size=36 lh=44 weight=700 color=$ink
+    text sub "{sub}" style=$meta color=$muted
+
+component PageRow path="/" views="0" bounce="0%"
+  row w=fill h=44 gap=16 align=center
+    row cell w=240 clip=true
+      text path "{path}" style=$label color=$ink
+    text views "{views}" style=$label color=$ink w=80 align=right
+    text bounce "{bounce}" style=$label color=$muted w=80 align=right
+
+screen Analytics w=1440 h=900 fill=$bg
+  row app w=fill h=fill gap=0
+    col sidebar w=240 h=fill pad=16 gap=24 fill=$side
+      row brand h=44 px=8 gap=8 align=center
+        icon brandicon "activity" size=20 color=#A5B4FC
+        text brandname "Metricly" size=18 lh=24 weight=700 color=#FFFFFF
+      col nav w=fill gap=4
+        NavItem overview label="Overview" glyph="layout-dashboard" tone=$sideactive ink=#FFFFFF
+        NavItem audience label="Audience" glyph="users"
+        NavItem acquisition label="Acquisition" glyph="globe"
+        NavItem revenuenav label="Revenue" glyph="dollar-sign"
+        NavItem reports label="Reports" glyph="file-text"
+        NavItem settings label="Settings" glyph="settings"
+      spacer
+      row account w=fill px=8 gap=12 align=center
+        image me "../corpus-tuning/img/avatar4.jpg" w=32 h=32 radius=full alt="Jonas Weber"
+        col accountinfo gap=0
+          text accountname "Jonas Weber" style=$strong color=#FFFFFF
+          text accountrole "Growth lead" style=$meta color=$sideink
+    col main w=fill h=fill pad=32 gap=24
+      row header w=fill gap=12 align=center
+        col heading gap=0
+          text title "Overview" style=$h1 color=$ink
+          text subtitle "Last 30 days, compared with the previous period" style=$label weight=400 color=$muted
+        spacer
+        row range h=44 px=16 gap=8 radius=8 fill=$card stroke=$line align=center role=button
+          icon rangeicon "calendar" size=16 color=$ink
+          text rangetext "Nov 22 – Dec 21, 2026" style=$label color=$ink
+          icon rangechevron "chevron-down" size=16 color=$muted
+        row export h=44 px=14 gap=8 radius=8 fill=$primary align=center role=button
+          icon exporticon "download" size=16 color=#FFFFFF
+          text exporttext "Export" style=$strong color=#FFFFFF
+      row kpis w=fill gap=24
+        Kpi revenue label="Revenue" value="$1,284,930.42" delta="+12.4%" sub="vs $1,142,800 last period"
+        Kpi users label="Active users" value="48,210" delta="+5.1%" sub="vs 45,870 last period"
+        Kpi conversion label="Conversion" value="3.42%" delta="+0.3 pt" sub="vs 3.12% last period"
+        Kpi churn label="Churn" value="1.8%" delta="−0.2 pt" sub="vs 2.0% last period" pad=24
+      row middle w=fill h=fill gap=24
+        col chartcard w=fill h=fill pad=24 gap=16 radius=16 fill=$card stroke=$line
+          row charthead w=fill justify=between align=center
+            text charttitle "Revenue per day" style=$h3 color=$ink
+            text chartscale "Daily, USD" style=$label weight=400 color=$muted
+          row bars w=fill h=fill gap=8 align=end
+            rect b1 w=fill h=160 radius=4 fill=$bar
+            rect b2 w=fill h=200 radius=4 fill=$bar
+            rect b3 w=fill h=184 radius=4 fill=$bar
+            rect b4 w=fill h=240 radius=4 fill=$bar
+            rect b5 w=fill h=216 radius=4 fill=$bar
+            rect b6 w=fill h=264 radius=4 fill=$bar
+            rect b7 w=fill h=248 radius=4 fill=$bar
+            rect b8 w=fill h=296 radius=4 fill=$bar
+            rect b9 w=fill h=280 radius=4 fill=$bar
+            rect b10 w=fill h=328 radius=4 fill=$bar
+            rect b11 w=fill h=312 radius=4 fill=$bar
+            rect b12 w=fill h=360 radius=4 fill=$bar
+            rect b13 w=fill h=392 radius=4 fill=$bar
+            rect b14 w=fill h=432 radius=4 fill=$primary
+        col pagescard w=480 h=fill pad=24 gap=12 radius=16 fill=$card stroke=$line
+          text pagestitle "Top pages" style=$h3 color=$ink
+          row tablehead w=fill gap=16 align=center
+            text colpage "PAGE" style=$tiny tracking=0.5 color=$muted w=240
+            text colviews "VIEWS" style=$tiny tracking=0.5 color=$muted w=80 align=right
+            text colbounce "BOUNCE" style=$tiny tracking=0.5 color=$muted w=80 align=right
+          PageRow p1 path="/pricing" views="182,401" bounce="31%"
+          PageRow p2 path="/blog/2026-state-of-retention" views="96,230" bounce="54%"
+          PageRow p3 path="/docs/getting-started/install-the-sdk-on-react-native" views="71,882" bounce="22%"
+          PageRow p4 path="/signup" views="64,015" bounce="18%"
+          PageRow p5 path="/changelog" views="40,377" bounce="47%"
