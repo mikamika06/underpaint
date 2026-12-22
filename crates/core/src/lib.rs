@@ -1,14 +1,17 @@
 pub mod ast;
 pub mod checks;
 pub mod diff;
+pub mod doc;
 pub mod html;
 pub mod icons;
 pub mod image;
 pub mod import;
 pub mod layout;
 pub mod model;
+pub mod ops;
 pub mod patch;
 pub mod render;
+pub mod rtree;
 pub mod svg;
 pub mod text;
 pub mod value;
@@ -50,7 +53,8 @@ impl Engine {
         let mut doc = ast::parse(src)?;
         let mut seen: Vec<PathBuf> = Vec::new();
         let uses = std::mem::take(&mut doc.uses);
-        for u in &uses {
+        for u in uses.iter().filter(|u| !u.font) {
+            let u = &u.path;
             let p = match base {
                 Some(b) => b.join(u),
                 None => PathBuf::from(u),

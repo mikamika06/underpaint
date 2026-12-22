@@ -1,4 +1,6 @@
-use crate::image::{load_image, ImageData, Loader};
+use crate::image::{b64_decode, decode, ImageData, Loader};
+use std::cell::RefCell;
+use std::collections::HashMap;
 use crate::model::*;
 use crate::text::{TextEngine, TextLayout, TextSpec};
 use crate::value::SizeSpec;
@@ -66,6 +68,7 @@ pub struct SNode {
     pub image: Option<Rc<ImageData>>,
     pub image_error: Option<String>,
     pub in_stack: bool,
+    pub sub: Option<String>,
 }
 
 impl SNode {
@@ -213,6 +216,7 @@ fn flatten(el: &El, parent: Option<usize>, parent_path: &str, seg: String, depth
         image: None,
         image_error: None,
         in_stack,
+        sub: None,
     });
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
     for c in &el.children {
@@ -450,6 +454,48 @@ fn measure_image(img: Option<&ImageData>, e: &El, known: Size<Option<f32>>) -> S
     }
 }
 
+const IMAGE_CACHE_BYTES: usize = 256 << 20;
+
+thread_local! {
+    static DECODED: RefCell<(HashMap<u64, Rc<ImageData>>, usize)> = RefCell::new((HashMap::new(), 0));
+}
+
+fn content_hash(b: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ (b.len() as u64);
+    let mut chunks = b.chunks_exact(8);
+    for c in &mut chunks {
+        let v = u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]]);
+        h = (h ^ v).wrapping_mul(0x0000_0100_0000_01b3).rotate_left(29);
+    }
+    for &x in chunks.remainder() {
+        h = (h ^ x as u64).wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+pub fn load_image_cached(loader: &Loader, src: &str) -> Result<Rc<ImageData>, String> {
+    let bytes = match src.strip_prefix("data:") {
+        Some(rest) => b64_decode(&rest[rest.find(',').ok_or("bad data URI")? + 1..])?,
+        None => loader(src)?,
+    };
+    let key = content_hash(&bytes);
+    if let Some(img) = DECODED.with(|c| c.borrow().0.get(&key).cloned()) {
+        return Ok(img);
+    }
+    let img = Rc::new(decode(&bytes)?);
+    let size = img.w as usize * img.h as usize * 4;
+    DECODED.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.1 + size > IMAGE_CACHE_BYTES {
+            c.0.clear();
+            c.1 = 0;
+        }
+        c.0.insert(key, img.clone());
+        c.1 += size;
+    });
+    Ok(img)
+}
+
 pub fn image_keeps_aspect(e: &El) -> bool {
     e.aspect.is_some() || e.w == SizeSpec::Hug || e.h == SizeSpec::Hug
 }
@@ -457,12 +503,27 @@ pub fn image_keeps_aspect(e: &El) -> bool {
 pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
     let mut nodes = Vec::new();
     flatten(&screen.root, None, "", screen.name.clone(), 0, false, &mut nodes);
+    for i in 0..nodes.len() {
+        if !nodes[i].el.inner {
+            continue;
+        }
+        let id = nodes[i].el.id;
+        let mut cur = nodes[i].parent;
+        while let Some(p) = cur {
+            if nodes[p].el.id == id && !nodes[p].el.inner {
+                let base = nodes[p].path.len() + 1;
+                nodes[i].sub = nodes[i].path.get(base..).map(|s| s.to_string());
+                break;
+            }
+            cur = nodes[p].parent;
+        }
+    }
     let mut diags = screen.diags.clone();
     for n in nodes.iter_mut() {
         if n.el.kind == Kind::Image {
             match &n.el.src {
-                Some(src) => match load_image(ctx.loader, src) {
-                    Ok(img) => n.image = Some(Rc::new(img)),
+                Some(src) => match load_image_cached(ctx.loader, src) {
+                    Ok(img) => n.image = Some(img),
                     Err(e) => n.image_error = Some(e),
                 },
                 None => n.image_error = Some("image has no src".into()),
