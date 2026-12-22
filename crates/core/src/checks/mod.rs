@@ -70,9 +70,9 @@ impl Mark {
     pub fn to_json(&self) -> Value {
         let p = |v: (f32, f32)| json!([round1(v.0), round1(v.1)]);
         match self {
-            Mark::Measure { from, to, label } => json!({"t": "measure", "from": p(*from), "to": p(*to), "label": label}),
-            Mark::Guide { from, to } => json!({"t": "guide", "from": p(*from), "to": p(*to)}),
-            Mark::Ref(r) => json!({"t": "ref", "rect": [round1(r.x), round1(r.y), round1(r.w), round1(r.h)]}),
+            Mark::Measure { from, to, label } => json!({"kind": "measure", "from": p(*from), "to": p(*to), "label": label}),
+            Mark::Guide { from, to } => json!({"kind": "guide", "from": p(*from), "to": p(*to)}),
+            Mark::Ref(r) => json!({"kind": "ref", "rect": [round1(r.x), round1(r.y), round1(r.w), round1(r.h)]}),
         }
     }
 }
