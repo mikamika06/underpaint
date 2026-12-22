@@ -31,7 +31,7 @@ export function effectExtent(n: RNode): number {
   let e = 0;
   for (const f of n.effects) {
     if (f.t === 'drop') e = Math.max(e, Math.abs(f.x) + Math.abs(f.y) + Math.max(0, f.spread) + f.blur * 1.5 + 1);
-    else if (f.t === 'blur') e = Math.max(e, f.r * 1.5 + 1);
+    else if (f.t === 'blur') e = Math.max(e, f.r * 3 + 1);
   }
   for (const s of n.strokes) if (s.align !== 'inside') e = Math.max(e, s.w + 1);
   if (n.shape) for (const p of n.shape.paths) if (p.stroke) e = Math.max(e, p.sw / 2 + 1);
@@ -177,7 +177,7 @@ export class Renderer {
     }
     const cw = ctx.canvas.width, ch = ctx.canvas.height;
     const sc = scaleOf(b);
-    const sigma = layerBlur ? (layerBlur.r / 2) * sc : 0;
+    const sigma = layerBlur ? layerBlur.r * sc : 0;
     const area = vb ?? boundsOf(n.m, 0, 0, n.w, n.h);
     let dr = boundsOf(b, area.x, area.y, area.w, area.h);
     const screen = inflate({ x: 0, y: 0, w: cw, h: ch }, sigma * 3);
@@ -454,7 +454,7 @@ export class Renderer {
           ctx.lineWidth = sp.sw;
           ctx.lineCap = sp.cap ?? 'butt';
           ctx.lineJoin = sp.join ?? 'miter';
-          ctx.setLineDash(missing ? [3, 2] : []);
+          ctx.setLineDash(missing ? [3, 2] : sp.dash ?? []);
           ctx.stroke(p);
           if (missing) ctx.setLineDash([]);
         }
@@ -484,8 +484,8 @@ export class Renderer {
     setM(ctx, M);
     ctx.strokeStyle = st;
     ctx.setLineDash(s.dash && s.dash.length ? s.dash : []);
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'miter';
+    ctx.lineCap = s.cap ?? 'butt';
+    ctx.lineJoin = s.join ?? 'miter';
     const sw = s.w;
     const sides = (s.sides || 'all').split(',').map((x) => x.trim()).filter(Boolean);
     if (shapeGeom) {

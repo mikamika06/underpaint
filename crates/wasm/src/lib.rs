@@ -97,7 +97,7 @@ pub extern "C" fn up_bin_len() -> usize {
 
 #[no_mangle]
 pub extern "C" fn up_version() -> i32 {
-    out_json(&json!({"version": underpaint_core::VERSION, "format": 2}));
+    out_json(&json!({"version": underpaint_core::VERSION, "format": 2, "embed_fonts": underpaint_core::EMBED_FONTS}));
     1
 }
 

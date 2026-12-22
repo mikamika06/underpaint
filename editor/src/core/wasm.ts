@@ -172,6 +172,57 @@ class Raw {
   }
 }
 
+export class FontLoader {
+  private readonly done = new Set<string>();
+  private readonly busy = new Map<string, Promise<boolean>>();
+  private readonly listeners = new Set<(files: string[]) => void>();
+
+  constructor(
+    private readonly base: string,
+    private readonly add: (bytes: Uint8Array) => void,
+  ) {}
+
+  load(file: string): Promise<boolean> {
+    if (this.done.has(file)) return Promise.resolve(false);
+    const hit = this.busy.get(file);
+    if (hit) return hit;
+    const job = (async () => {
+      try {
+        const res = await fetch(this.base + encodeURIComponent(file));
+        if (!res.ok) return false;
+        this.add(new Uint8Array(await res.arrayBuffer()));
+        return true;
+      } catch {
+        return false;
+      } finally {
+        this.done.add(file);
+        this.busy.delete(file);
+      }
+    })();
+    this.busy.set(file, job);
+    return job;
+  }
+
+  async loadAll(files: string[]): Promise<number> {
+    const got = await Promise.all(files.map((f) => this.load(f)));
+    return got.filter(Boolean).length;
+  }
+
+  want(files: string[]): void {
+    const fresh = files.filter((f) => !this.done.has(f) && !this.busy.has(f));
+    if (!fresh.length) return;
+    void Promise.all(fresh.map((f) => this.load(f))).then((got) => {
+      const added = fresh.filter((_, i) => got[i]);
+      if (added.length) for (const l of this.listeners) l(added);
+    });
+  }
+
+  onLoad(listener: (files: string[]) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+}
+
 export class Doc {
   pages: PageInfo[];
   private closed = false;
@@ -180,6 +231,7 @@ export class Doc {
     private readonly raw: Raw,
     readonly handle: number,
     pages: PageInfo[],
+    private readonly fonts: FontLoader,
   ) {
     this.pages = pages;
   }
@@ -242,7 +294,23 @@ export class Doc {
   }
 
   renderTree(page: number, mode: string | null = null): RenderTree {
-    return JSON.parse(this.renderTreeText(page, mode)) as RenderTree;
+    const tree = JSON.parse(this.renderTreeText(page, mode)) as RenderTree;
+    if (tree.missing_fonts?.length) this.fonts.want(tree.missing_fonts);
+    return tree;
+  }
+
+  async renderTreeReady(page: number, mode: string | null = null): Promise<RenderTree> {
+    let tree = this.renderTree(page, mode);
+    for (let round = 0; round < 3 && tree.missing_fonts?.length; round++) {
+      const added = await this.fonts.loadAll(tree.missing_fonts);
+      if (!added || this.closed) break;
+      tree = this.renderTree(page, mode);
+    }
+    return tree;
+  }
+
+  async loadFonts(files: string[]): Promise<number> {
+    return this.fonts.loadAll(files);
   }
 
   png(node: number, scale = 1): PngResult {
@@ -268,9 +336,11 @@ export class Doc {
 export class Core {
   private readonly raw: Raw;
   private readonly glyphs = new Map<string, string>();
+  readonly fonts: FontLoader;
 
-  constructor(exports: Exports) {
+  constructor(exports: Exports, fontBase = 'fonts/') {
     this.raw = new Raw(exports);
+    this.fonts = new FontLoader(fontBase, (bytes) => this.addFont(bytes));
   }
 
   get version(): { version: string; format: number } {
@@ -282,7 +352,7 @@ export class Core {
     const h = this.raw.with([text], ([p, l]) => this.raw.x.up_doc_open(p, l));
     const r = this.raw.json<{ ok: boolean; pages: PageInfo[]; errors: CoreError[] }>();
     if (!h) throw new CoreFailure(r.errors);
-    return new Doc(this.raw, h, r.pages);
+    return new Doc(this.raw, h, r.pages, this.fonts);
   }
 
   glyphPath(font: string, gid: number): string {
@@ -310,8 +380,12 @@ export class Core {
   }
 }
 
-export async function loadCore(source: string | URL | BufferSource): Promise<Core> {
+export async function loadCore(source: string | URL | BufferSource, opts: { fonts?: string } = {}): Promise<Core> {
   let instance: WebAssembly.Instance;
+  let fontBase = opts.fonts;
+  if (fontBase === undefined) {
+    fontBase = typeof source === 'string' || source instanceof URL ? new URL('fonts/', new URL(String(source), globalThis.location?.href ?? 'http://localhost/')).href : 'fonts/';
+  }
   if (typeof source === 'string' || source instanceof URL) {
     const res = await fetch(source);
     if (!res.ok) throw new Error(`cannot load the core from ${String(source)}: HTTP ${res.status}`);
@@ -323,5 +397,5 @@ export async function loadCore(source: string | URL | BufferSource): Promise<Cor
   } else {
     instance = (await WebAssembly.instantiate(source, {})).instance;
   }
-  return new Core(instance.exports as unknown as Exports);
+  return new Core(instance.exports as unknown as Exports, fontBase);
 }

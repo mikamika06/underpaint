@@ -35,6 +35,7 @@ export async function bootCore(): Promise<void> {
   if (rawCore) return;
   rawCore = await loadCore(new URL('underpaint.wasm', document.baseURI));
   store.setCore(adaptCore(rawCore as unknown as Parameters<typeof adaptCore>[0]));
+  rawCore.fonts.onLoad(() => store.refresh());
 }
 
 export function openText(text: string, name = 'Untitled.up', key?: string): number[] {
