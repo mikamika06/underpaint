@@ -238,9 +238,8 @@ fn call(eng: &Engine, name: &str, args: &Value) -> Result<Vec<Value>, String> {
             Ok(vec![text_content(serde_json::to_string_pretty(&layout_json(s)).unwrap())])
         }
         "icons" => {
-            let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("").to_ascii_lowercase();
-            let names: Vec<String> = icons::names().into_iter().filter(|n| n.contains(&q)).collect();
-            Ok(vec![text_content(names.join(" "))])
+            let q = args.get("query").and_then(|v| v.as_str()).unwrap_or("");
+            Ok(vec![text_content(icons::listing(q, 30))])
         }
         "measure" => {
             let t = args.get("text").and_then(|v| v.as_str()).ok_or("text is required")?;

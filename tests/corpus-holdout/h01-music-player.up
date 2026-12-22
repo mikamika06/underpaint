@@ -43,7 +43,7 @@ screen NowPlaying w=390 h=844 fill=$bg
         text total "3:52" style=$caption color=$muted
     row controls w=fill align=center justify=between
       row shuffle w=44 h=44 align=center justify=center role=button label="Shuffle"
-        icon shuffleicon "shuffle" size=24 color=$muted
+        icon shuffleicon "shuffle-arrows" size=24 color=$muted
       IconButton prev glyph="skip-back" label="Previous" size=56
       row play w=72 h=72 radius=full fill=$ink align=center justify=center role=button label="Pause"
         icon pauseicon "pause" size=32 color=$bg

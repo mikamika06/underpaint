@@ -471,11 +471,15 @@ pub fn build_scene(screen: &Screen, ctx: &LayoutCtx) -> Scene {
         if n.el.kind == Kind::Icon {
             let name = n.el.icon.clone().unwrap_or_default();
             if crate::icons::lookup(&name).is_none() {
+                let drew = crate::icons::substitute(&name);
                 diags.push(Diag {
                     line: n.el.line,
                     path: n.path.clone(),
-                    msg: format!("unknown icon `{}`; run `underpaint icons` for the list{}", name, crate::icons::suggest(&name)),
-                    error: true,
+                    msg: match &drew {
+                        Some(d) => format!("unknown icon `{}`; drew `{}` (closest by meaning); write `icon \"{}\"` or search `underpaint icons {}`{}", name, d, d, name.replace([':', '-'], " "), crate::icons::suggest(&name)),
+                        None => format!("unknown icon `{}`; search by meaning with `underpaint icons QUERY`{}", name, crate::icons::suggest(&name)),
+                    },
+                    error: drew.is_none(),
                 });
             }
         }

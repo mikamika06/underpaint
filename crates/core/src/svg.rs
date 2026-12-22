@@ -171,22 +171,8 @@ impl<'a> W<'a> {
                 }
             }
             Kind::Icon => {
-                if let Some(icon) = crate::icons::lookup(e.icon.as_deref().unwrap_or("")) {
-                    let k = (r.w / 24.0).min(r.h / 24.0);
-                    let ox = r.x + (r.w - 24.0 * k) / 2.0;
-                    let oy = r.y + (r.h - 24.0 * k) / 2.0;
-                    let c = e.color;
-                    let _ = write!(
-                        self.body,
-                        "<g transform=\"translate({} {}) scale({})\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{}\" stroke-width=\"{}\" stroke-linecap=\"round\" stroke-linejoin=\"round\">{}</g>",
-                        f(ox),
-                        f(oy),
-                        f(k),
-                        Color { a: 1.0, ..c }.hex(),
-                        f(c.a),
-                        f(e.icon_stroke),
-                        icon.svg
-                    );
+                if let Some(icon) = crate::icons::resolve(e.icon.as_deref().unwrap_or("")) {
+                    self.body.push_str(&crate::icons::svg_group(icon, r.x, r.y, r.w, r.h, e.color, e.icon_stroke));
                 }
             }
             Kind::Text => {

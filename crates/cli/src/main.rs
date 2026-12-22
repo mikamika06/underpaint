@@ -288,13 +288,8 @@ fn cmd_fmt(a: &Args) {
 }
 
 fn cmd_icons(a: &Args) {
-    let q = a.pos.get(1).map(|s| s.to_ascii_lowercase());
-    let names: Vec<String> = icons::names().into_iter().filter(|n| q.as_ref().map(|q| n.contains(q.as_str())).unwrap_or(true)).collect();
-    println!("{}", names.join("\n"));
-    if q.is_none() {
-        let al: Vec<String> = icons::aliases().into_iter().map(|(a, b)| format!("{}={}", a, b)).collect();
-        eprintln!("{} icons from Lucide (ISC licence). Aliases: {}", names.len(), al.join(" "));
-    }
+    let q = a.pos[1..].join(" ");
+    println!("{}", icons::listing(&q, 30));
 }
 
 fn cmd_measure(a: &Args) {

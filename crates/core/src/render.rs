@@ -304,19 +304,14 @@ impl<'a> Painter<'a> {
         let n = &self.scene.nodes[i];
         let r = n.rect;
         let name = n.el.icon.clone().unwrap_or_default();
-        let Some(icon) = crate::icons::lookup(&name) else {
+        let Some(icon) = crate::icons::resolve(&name) else {
             if let Some(path) = rrect_path(r, [2.0; 4]) {
                 let stroke = Stroke { width: 1.5, dash: tiny_skia::StrokeDash::new(vec![3.0, 2.0], 0.0), ..Default::default() };
                 pm.stroke_path(&path, &solid(n.el.color), &stroke, self.ts, mask);
             }
             return;
         };
-        let k = (r.w / 24.0).min(r.h / 24.0);
-        let ox = r.x + (r.w - 24.0 * k) / 2.0;
-        let oy = r.y + (r.h - 24.0 * k) / 2.0;
-        let ts = self.ts.pre_concat(Transform::from_row(k, 0.0, 0.0, k, ox, oy));
-        let stroke = Stroke { width: n.el.icon_stroke, line_cap: LineCap::Round, line_join: LineJoin::Round, ..Default::default() };
-        pm.stroke_path(&icon.path, &solid(n.el.color), &stroke, ts, mask);
+        crate::icons::draw(pm, icon, r.x, r.y, r.w, r.h, n.el.color, n.el.icon_stroke, self.ts, mask);
     }
 
     fn text(&self, pm: &mut Pixmap, i: usize, mask: Option<&Mask>) {
