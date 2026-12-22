@@ -445,7 +445,7 @@ fn index_html(title: &str) -> String {
 
 fn index_css(theme: &Theme, assets: &Assets) -> String {
     format!(
-        "@import \"tailwindcss\";\n\n{}{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
+        "@import \"tailwindcss\";\n\n{}{}\n@layer base {{\n  body {{\n    min-height: 100vh;\n    background: #E9E9EC;\n    font-kerning: normal;\n    -webkit-font-smoothing: antialiased;\n    -moz-osx-font-smoothing: grayscale;\n  }}\n\n  img {{\n    max-width: none;\n  }}\n\n  button {{\n    text-align: inherit;\n    cursor: pointer;\n  }}\n\n  input {{\n    min-width: 0;\n    outline: none;\n  }}\n}}\n",
         assets.font_faces(&|f| format!("/fonts/{}", f.file)),
         tw::theme_css(theme)
     )
