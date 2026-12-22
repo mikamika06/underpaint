@@ -38,6 +38,8 @@ export interface RNode {
   id: number;
   sub: string | null;
   parent: number | null;
+  pk?: string | null;
+  end?: number;
   path: string;
   kind: string;
   name: string | null;
@@ -56,7 +58,7 @@ export interface RNode {
   effects: Effect[];
   shape: { paths: ShapePath[] } | null;
   text: { runs: GlyphRun[]; deco: { x: number; y: number; w: number; h: number; c: Hex }[] } | null;
-  image: { src: string; fit: string; iw: number; ih: number } | null;
+  image: { src: string; fit: string; iw: number; ih: number; error?: string } | null;
   component: string | null;
   instance: { of: string; props: Record<string, string> } | null;
   layout: { dir: string; gap: number; pad: [number, number, number, number] } | null;

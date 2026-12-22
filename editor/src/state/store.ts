@@ -1,6 +1,7 @@
 import { signal, computed, batch } from '@preact/signals';
 import type { Op, RenderTree, RNode, Selection, Tool, Viewport, Defect } from './types';
 import type { CoreApi, CoreDoc, PageInfo, ApplyResult, NodeInfo, ExportResult } from './backend';
+import { keyOf, parentKeyOf, normalizeTree } from './tree';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Point = { x: number; y: number };
@@ -52,7 +53,7 @@ type Handler<T> = (payload: T) => void;
 export const MIN_ZOOM = 0.02;
 export const MAX_ZOOM = 256;
 
-export const keyOf = (r: Ref): string => (r.sub ? `${r.id}:${r.sub}` : `${r.id}`);
+export { keyOf };
 export const sameRef = (a: Ref, b: Ref): boolean => a.id === b.id && (a.sub ?? null) === (b.sub ?? null);
 export const clampZoom = (z: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
@@ -235,7 +236,7 @@ class Store {
     }
     d.pages = d.doc.pages();
     if (this.page.value == null || !d.pages.some((p) => p.id === this.page.value)) this.page.value = d.pages[0]?.id ?? null;
-    const t = this.page.value == null ? null : d.doc.renderTree(this.page.value, this.mode.value);
+    const t = this.page.value == null ? null : normalizeTree(d.doc.renderTree(this.page.value, this.mode.value));
     batch(() => {
       this.tree.value = t;
       this.canUndo.value = d.doc.canUndo?.() ?? this.canUndo.value;
@@ -331,11 +332,7 @@ class Store {
   }
 
   parentKey(n: RNode): string | null {
-    if (n.sub) {
-      const i = n.sub.lastIndexOf('/');
-      return i < 0 ? `${n.id}` : `${n.id}:${n.sub.slice(0, i)}`;
-    }
-    return n.parent == null ? null : `${n.parent}`;
+    return parentKeyOf(n);
   }
 
   parentOf(r: Ref): RNode | undefined {

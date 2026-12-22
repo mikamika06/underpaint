@@ -135,7 +135,7 @@ export class FixtureDoc implements CoreDoc {
             const parent = Number(op.parent);
             const sibs = rest.filter((n) => n.parent === parent);
             const head = moving[0];
-            moving[0] = { ...head, parent };
+            moving[0] = { ...head, parent, pk: `${parent}` };
             let at: number;
             if (op.index < 0 || op.index >= sibs.length) {
               const last = sibs[sibs.length - 1];
@@ -159,7 +159,7 @@ export class FixtureDoc implements CoreDoc {
             const w = num(props.get('w'), 100), h = num(props.get('h'), 100);
             const fill = props.get('fill');
             const n: RNode = {
-              id: nid, sub: null, parent: p ? parent : null, path: `${p?.path ?? ''}/${kind}`, kind, name: op.node?.name ?? null,
+              id: nid, sub: null, parent: p ? parent : null, pk: p ? `${parent}` : null, path: `${p?.path ?? ''}/${kind}`, kind, name: op.node?.name ?? null,
               m: [1, 0, 0, 1, x, y], w, h, bbox: [x, y, w, h], visible: true, opacity: 1, blend: 'normal', clip: false,
               radius: [0, 0, 0, 0], fills: fill ? [{ t: 'solid', c: fill }] : kind === 'frame' || kind === 'screen' ? [{ t: 'solid', c: '#FFFFFFFF' }] : [{ t: 'solid', c: '#D9D9D9FF' }],
               strokes: [], effects: [], shape: null, text: null, image: null, component: null, instance: null, layout: null,

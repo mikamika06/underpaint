@@ -312,7 +312,7 @@ export class CanvasView {
       const f = s / e.s;
       const dx = e.ox * f - v.x * s, dy = e.oy * f - v.y * s;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (Math.abs(f - 1) < 1e-9 && Math.abs(dx - Math.round(dx)) < 1e-3 && Math.abs(dy - Math.round(dy)) < 1e-3) {
+      if (Math.abs(f - 1) < 1e-9 && (moving || (Math.abs(dx - Math.round(dx)) < 1e-3 && Math.abs(dy - Math.round(dy)) < 1e-3))) {
         ctx.drawImage(e.surface, Math.round(dx), Math.round(dy));
       } else {
         ctx.imageSmoothingEnabled = true;

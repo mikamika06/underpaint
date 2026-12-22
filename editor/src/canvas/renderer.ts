@@ -1,5 +1,5 @@
 import type { RNode, RenderTree, Paint, Stroke, Effect, GlyphRun } from '../state/types';
-import { keyOf } from '../state/store';
+import { keyOf, parentKeyOf } from '../state/tree';
 import { type Mat, type R, mul, applyVec, scaleOf, boundsOf, intersects, inflate, intersect, union, rrect, clampRadii } from './geom';
 import type { GlyphCache } from './glyphs';
 import type { ImageCache } from './images';
@@ -24,13 +24,7 @@ export interface TreeIndex {
 const SHAPE_KINDS = new Set(['ellipse', 'polygon', 'star', 'path', 'line']);
 const indexCache = new WeakMap<RenderTree, TreeIndex>();
 
-export function parentKeyOf(n: RNode): string | null {
-  if (n.sub) {
-    const i = n.sub.lastIndexOf('/');
-    return i < 0 ? `${n.id}` : `${n.id}:${n.sub.slice(0, i)}`;
-  }
-  return n.parent == null ? null : `${n.parent}`;
-}
+export { parentKeyOf };
 
 export function effectExtent(n: RNode): number {
   let e = 0;
