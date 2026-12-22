@@ -1,0 +1,52 @@
+{
+  "machine": "Apple M4 Max, 14 cores, darwin 27.2.0",
+  "browser": "Chromium 161.0.8219.4 headless, vsync on",
+  "viewport": "1440x900 CSS px at devicePixelRatio 2",
+  "fixture": {
+    "nodes": 2986,
+    "frames": 48,
+    "zoom": 0.08391608391608392
+  },
+  "results": [
+    {
+      "name": "zoom around cursor from fit-all (300 wheel steps, 2% .. 400%)",
+      "frames": 300,
+      "interval_p50": 16.7,
+      "interval_p95": 16.8,
+      "interval_max": 16.8,
+      "draw_p50": 0.1,
+      "draw_p95": 0.6,
+      "draw_max": 18.4,
+      "direct_frames": 0
+    },
+    {
+      "name": "pan at fit-all (300 steps)",
+      "frames": 300,
+      "interval_p50": 16.7,
+      "interval_p95": 16.7,
+      "interval_max": 16.8,
+      "draw_p50": 0.1,
+      "draw_p95": 0.4,
+      "draw_max": 0.6,
+      "direct_frames": 0
+    },
+    {
+      "name": "pan at 100% (300 steps)",
+      "frames": 300,
+      "interval_p50": 16.7,
+      "interval_p95": 16.7,
+      "interval_max": 16.8,
+      "draw_p50": 0.1,
+      "draw_p95": 0.2,
+      "draw_max": 0.3,
+      "direct_frames": 0
+    }
+  ],
+  "cold_fit_render": {
+    "total": 24.100000001490116,
+    "frames": 2,
+    "first": 23.80000000447035,
+    "wall": 2501.3000000044703
+  },
+  "errors": []
+}

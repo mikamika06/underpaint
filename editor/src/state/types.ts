@@ -39,6 +39,7 @@ export interface RNode {
   sub: string | null;
   parent: number | null;
   end: number;
+  pk?: string | null;
   path: string;
   kind: string;
   name: string | null;
