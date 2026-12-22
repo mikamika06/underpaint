@@ -1,0 +1,242 @@
+// Kestrel: slate and rufous, taken from the bird's own plumage
+tokens
+  bg #0B0E12
+  surface #171B21
+  ink #F2F4F6
+  muted #9BA5B1
+  line #FFFFFF14
+  accent #E88F5C
+  onAccent #1E0E05
+  positive #8CCBA4
+  slate #6B7E92
+
+component Action label="Send" icon="ph:arrow-up-right" tone=quiet|primary
+  col root w=fill h=72 radius=16 gap=8 fill=$surface align=center justify=center role=button
+    icon glyph "{icon}" size=24 color=$ink
+    text label "{label}" size=13 lh=16 weight=500 color=$ink
+  when tone=primary
+    root.fill=$ink glyph.color=$bg label.color=$bg
+
+component Txn name="Merchant" detail="" amount="" icon="ph:coffee" tone=out|in
+  row root w=fill h=56 gap=12 align=center role=button
+    row tile w=40 h=40 radius=12 fill=$surface align=center justify=center
+      icon glyph "{icon}" size=20 color=$ink
+    col body grow=1 gap=0
+      text name "{name}" size=15 lh=20 weight=500 color=$ink
+      text detail "{detail}" size=13 lh=16 color=$muted
+    text amount "{amount}" size=15 lh=20 weight=500 color=$ink tabular=true
+  when tone=in
+    amount.color=$positive
+
+component BankCard name="Everyday" number="4092" amount="" ground=$accent feather=#C96F3E bar=#4A1F0C ink=$onAccent
+  stack root w=272 h=152 radius=20 fill={ground} clip=true role=button overlap=ok
+    frame plumage w=272 h=152 ignore=overflow,outside
+      path f1 pos=abs x=136 y=-52 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=28,{feather} opacity=0.45
+      path b1 pos=abs x=136 y=-52 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=16,{bar} dash=8,24 opacity=0.55
+      path f2 pos=abs x=160 y=-32 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=28,{feather} opacity=0.7
+      path b2 pos=abs x=160 y=-32 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=18,{bar} dash=10,22 opacity=0.75
+      path f3 pos=abs x=184 y=-12 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=28,{feather}
+      path b3 pos=abs x=184 y=-12 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=20,{bar} dash=12,20
+      path f4 pos=abs x=208 y=8 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=28,{feather}
+      path b4 pos=abs x=208 y=8 w=220 h=220 d="M0 220 C30 130 110 40 220 0" vw=220 vh=220 stroke=22,{bar} dash=14,18
+    col face w=fill h=fill pad=16 justify=between
+      col top gap=0
+        text name "{name}" size=15 lh=20 weight=600 color={ink}
+        text number "•• {number}" size=13 lh=16 weight=500 color={ink} tabular=true
+      text amount "{amount}" size=20 lh=24 weight=600 tracking=-0.4 color={ink} tabular=true
+
+component Tab label="Home" icon="ph:house" active=false|true
+  col root w=fill h=48 gap=4 align=center justify=center role=tab
+    icon glyph "{icon}" size=24 color=$muted
+    text label "{label}" size=11 lh=12 weight=500 color=$muted
+  when active=true
+    glyph.color=$accent label.color=$ink
+
+component Category name="Groceries" detail="" amount="" icon="ph:basket" share=10%
+  row root w=fill h=64 gap=12 align=center role=button
+    row tile w=40 h=40 radius=12 fill=$surface align=center justify=center
+      icon glyph "{icon}" size=20 color=$ink
+    col body grow=1 gap=8
+      col words w=fill gap=0
+        row line w=fill align=center justify=between
+          text name "{name}" size=15 lh=20 weight=500 color=$ink
+          text amount "{amount}" size=15 lh=20 weight=500 color=$ink tabular=true
+        text detail "{detail}" size=13 lh=16 color=$muted
+      row track w=fill h=4 radius=full fill=$surface
+        rect bar w={share} h=4 radius=full fill=$slate
+
+component Person name="Elena" photo="lib:portrait-05" selected=false|true
+  col root w=fill gap=4 align=center role=button
+    row ring w=56 h=56 radius=full align=center justify=center
+      image avatar "{photo}" w=48 h=48 radius=full fit=cover alt=""
+    text name "{name}" size=13 lh=16 weight=500 color=$muted
+  when selected=true
+    ring.stroke=2,$accent name.color=$ink
+
+component Detail name="" detail="" icon="ph:note-pencil"
+  row root w=fill h=56 gap=12 align=center role=button
+    row tile w=40 h=40 radius=12 fill=$surface align=center justify=center
+      icon glyph "{icon}" size=20 color=$ink
+    col body grow=1 gap=0
+      text name "{name}" size=15 lh=20 weight=500 color=$ink
+      text detail "{detail}" size=13 lh=16 color=$muted tabular=true
+    icon more "ph:caret-right" size=20 color=$muted
+
+component Key label="1"
+  row root w=fill h=60 align=center justify=center role=button
+    text label "{label}" size=24 lh=32 weight=500 color=$ink
+
+screen Home w=393 h=852 fill=$bg
+  row status w=fill h=54 px=32 pt=12 align=center justify=between
+    text time "9:41" size=15 lh=20 weight=600 color=$ink
+    row glyphs gap=4 align=center
+      icon "ph:cell-signal-full-fill" size=20 color=$ink
+      icon "ph:wifi-high-fill" size=20 color=$ink
+      icon "ph:battery-full-fill" size=24 color=$ink
+  row header w=fill h=44 px=20 align=center justify=between
+    row profile w=44 h=44 align=center role=button label="Profile"
+      image avatar "lib:portrait-03" w=36 h=36 radius=full fit=cover alt="Your profile photo"
+    text brand "Kestrel" size=15 lh=20 weight=600 color=$ink
+    row alerts w=44 h=44 align=center justify=end role=button label="Notifications"
+      icon "ph:bell" size=24 color=$ink
+  col balance w=fill px=20 pt=8 gap=0
+    text label "Total balance" size=13 lh=20 color=$muted
+    text total "£48,214" size=56 lh=64 weight=500 tracking=-2 color=$ink tabular=true
+      span ".60" color=$muted
+    text delta "+£1,284.10" size=13 lh=20 weight=500 color=$positive tabular=true
+      span " in December" color=$muted weight=400
+  row actions w=fill px=20 pt=20 gap=8
+    Action "Send" icon="ph:arrow-up-right" tone=primary
+    Action "Request" icon="ph:arrow-down-left"
+    Action "Exchange" icon="ph:arrows-left-right"
+    Action "Top up" icon="ph:plus"
+  row cards w=fill pl=20 pt=20 gap=12 ignore=overflow,outside
+    BankCard everyday "Everyday" number="4092" amount="£6,420.18"
+    BankCard reserve "Reserve" number="7715" amount="£41,794.42" ground=#5F7184 feather=#4C5D6F bar=#1C252F ink=#FFFFFF
+  col recent w=fill px=20 pt=8
+    row head w=fill h=44 align=center justify=between
+      text title "Recent" size=20 lh=24 weight=600 tracking=-0.4 color=$ink
+      row all w=48 h=44 align=center justify=end role=link
+        text "See all" size=13 lh=20 weight=500 color=$muted
+    Txn "Marlow Coffee" detail="Today, 08:52" amount="−£4.80" icon="ph:coffee"
+    Txn "Hartwell Studio" detail="Today, 07:00 · Salary" amount="+£5,150.00" icon="ph:briefcase" tone=in
+    Txn "Northline Rail" detail="Yesterday, 18:16" amount="−£62.40" icon="ph:train"
+    Txn "Finch & Daughters" detail="Yesterday, 13:05" amount="−£38.25" icon="ph:basket"
+  spacer
+  row tabs w=fill h=84 px=12 pb=32 pt=4 align=start stroke=1,$line sides=top
+    Tab "Home" icon="ph:house-fill" active=true
+    Tab "Payments" icon="ph:arrows-down-up"
+    Tab "Savings" icon="ph:piggy-bank"
+    Tab "Insights" icon="ph:chart-line-up"
+  rect homebar pos=abs x=128 bottom=8 w=136 h=4 radius=full fill=$ink ignore=safe-area
+
+// Spent = salary £5,150.00 less the +£1,284.10 shown on Home; categories add up to it
+screen Insights w=393 h=852 fill=$bg
+  row status w=fill h=54 px=32 pt=12 align=center justify=between
+    text time "9:41" size=15 lh=20 weight=600 color=$ink
+    row glyphs gap=4 align=center
+      icon "ph:cell-signal-full-fill" size=20 color=$ink
+      icon "ph:wifi-high-fill" size=20 color=$ink
+      icon "ph:battery-full-fill" size=24 color=$ink
+  row header w=fill h=44 px=20 align=center justify=between
+    row profile w=44 h=44 align=center role=button label="Profile"
+      image avatar "lib:portrait-03" w=36 h=36 radius=full fit=cover alt="Your profile photo"
+    text title "Insights" size=15 lh=20 weight=600 color=$ink
+    row month w=44 h=44 align=center justify=end role=button label="Choose month"
+      icon "ph:calendar-blank" size=24 color=$ink
+  col spent w=fill px=20 pt=8 gap=0
+    text label "Spent in December" size=13 lh=20 color=$muted
+    text total "£3,865" size=56 lh=64 weight=500 tracking=-2 color=$ink tabular=true
+      span ".90" color=$muted
+    text delta "£312.40 less" size=13 lh=20 weight=500 color=$positive tabular=true
+      span " than by 22 November" color=$muted weight=400
+  col pace w=fill px=20 pt=20 gap=8
+    stack plot w=fill h=120 align=start justify=start overlap=ok
+      chart november kind=spark data="1940,2040,2110,2235,2300,2380,2520,2610,2790,2850,2905,3010,3160,3230,3345,3480,3590,3720,3805,3960,4090,4178.3,4260,4330,4415,4560,4640,4725,4850,4930" min=1800 max=5000 w=96.67% h=120 color=$slate sw=2
+      col current w=70% h=120
+        chart december kind=spark data="1940,1985,2060,2110,2205,2340,2372,2410,2520,2590,2760,2815,2850,2990,3105,3180,3290,3402,3560,3760.45,3861.1,3865.9" min=1800 max=5000 w=fill h=120 color=$accent sw=3
+        rect today pos=abs right=-6 y=36 w=12 h=12 radius=full fill=$accent stroke=2,$bg ignore=overflow,outside
+      text novlabel "November" pos=abs x=112 y=24 size=13 lh=16 weight=500 color=$muted
+      text declabel "December" pos=abs x=260 y=44 size=13 lh=16 weight=500 color=$accent
+    row days w=fill justify=between
+      text "1" size=11 lh=12 color=$muted
+      text "11" size=11 lh=12 color=$muted
+      text "21" size=11 lh=12 color=$muted
+      text "31" size=11 lh=12 color=$muted
+  col categories w=fill px=20 pt=8
+    row head w=fill h=44 align=center justify=between
+      text title "Categories" size=20 lh=24 weight=600 tracking=-0.4 color=$ink
+      row all w=48 h=44 align=center justify=end role=link
+        text "See all" size=13 lh=20 weight=500 color=$muted
+    Category "Rent and bills" detail="Same as November" amount="£1,940.00" icon="ph:receipt" share=50%
+    Category "Groceries" detail="£41.20 less than November" amount="£624.35" icon="ph:basket" share=16%
+    Category "Travel" detail="£62.80 more than November" amount="£512.80" icon="ph:train" share=13%
+    Category "Eating out" detail="£96.50 less than November" amount="£438.15" icon="ph:fork-knife" share=11%
+    Category "Shopping" detail="£237.50 less than November" amount="£350.60" icon="ph:bag" share=9%
+  spacer
+  row tabs w=fill h=84 px=12 pb=32 pt=4 align=start stroke=1,$line sides=top
+    Tab "Home" icon="ph:house"
+    Tab "Payments" icon="ph:arrows-down-up"
+    Tab "Savings" icon="ph:piggy-bank"
+    Tab "Insights" icon="ph:chart-line-up-bold" active=true
+  rect homebar pos=abs x=128 bottom=8 w=136 h=4 radius=full fill=$ink ignore=safe-area
+
+// Opens from Send on Home; what is left = £6,420.18 in Everyday less £240.00
+screen Send w=393 h=852 fill=$bg
+  row status w=fill h=54 px=32 pt=12 align=center justify=between
+    text time "9:41" size=15 lh=20 weight=600 color=$ink
+    row glyphs gap=4 align=center
+      icon "ph:cell-signal-full-fill" size=20 color=$ink
+      icon "ph:wifi-high-fill" size=20 color=$ink
+      icon "ph:battery-full-fill" size=24 color=$ink
+  row header w=fill h=44 px=20 align=center justify=between
+    row close w=44 h=44 align=center role=button label="Close"
+      icon "ph:x" size=24 color=$ink
+    text title "Send money" size=15 lh=20 weight=600 color=$ink
+    row scan w=44 h=44 align=center justify=end role=button label="Scan a code"
+      icon "ph:qr-code" size=24 color=$ink
+  row people w=fill px=16 pt=12 gap=0
+    col new w=fill gap=4 align=center role=button
+      row ring w=56 h=56 align=center justify=center
+        row disc w=48 h=48 radius=full fill=$surface align=center justify=center
+          icon "ph:plus" size=24 color=$ink
+      text name "New" size=13 lh=16 weight=500 color=$muted
+    Person "Elena" photo="lib:portrait-05" selected=true
+    Person "Karim" photo="lib:portrait-08"
+    Person "Ada" photo="lib:portrait-07"
+    Person "Linh" photo="lib:portrait-10"
+    Person "Marco" photo="lib:portrait-11"
+  col amount w=fill px=20 pt=24 gap=0
+    text to "To " size=13 lh=20 color=$muted tabular=true
+      span "Elena Marsh" weight=500 color=$ink
+      span " •• 2208"
+    row entry gap=4 align=center
+      text total "£240" size=56 lh=64 weight=500 tracking=-2 color=$ink tabular=true
+      rect cursor w=4 h=48 radius=full fill=$accent
+    text terms "No fee, arrives in seconds" size=13 lh=20 color=$muted
+  col details w=fill px=20 pt=16
+    Detail "From Everyday" detail="£6,180.18 left after this" icon="ph:credit-card"
+    Detail "Dinner on Saturday" detail="Note for Elena" icon="ph:note-pencil"
+  spacer
+  col keypad w=fill px=20
+    row k1 w=fill
+      Key "1"
+      Key "2"
+      Key "3"
+    row k2 w=fill
+      Key "4"
+      Key "5"
+      Key "6"
+    row k3 w=fill
+      Key "7"
+      Key "8"
+      Key "9"
+    row k4 w=fill
+      Key "."
+      Key "0"
+      row delete w=fill h=60 align=center justify=center role=button label="Delete"
+        icon "ph:backspace" size=24 color=$ink
+  col confirm w=fill px=20 pt=16 pb=40
+    row send w=fill h=56 radius=16 fill=$ink align=center justify=center role=button
+      text label "Send £240.00" size=15 lh=20 weight=600 color=$bg tabular=true
+  rect homebar pos=abs x=128 bottom=8 w=136 h=4 radius=full fill=$ink ignore=safe-area

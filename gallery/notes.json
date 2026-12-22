@@ -1,0 +1,7 @@
+{
+  "kestrel/home": "The card row carries ignore=overflow,outside on purpose: it scrolls sideways, and the second card is cut at the screen edge to show that.",
+  "hum/album": "This follow-up also turned the mini player and tab bar from the Home screen into components, so Home and Album share them.",
+  "slate/hero": "Slate is one page per platform, a Desktop and a Phone frame; each follow-up added its section to both, so the cards show the Desktop page after each session and link the Phone frame.",
+  "slate/features": "Built in the same chat as the hero; the Phone frame turns the week view into a vertical list.",
+  "tally/overview": "Overview and Customers ran before grid layout reached the agents (rows and columns only); Billing ran after it."
+}

@@ -55,7 +55,7 @@ pub fn tools() -> Value {
         tool(
             "write",
             "Write a document",
-            "Creates or replaces a .up file and checks it in the same call. Returns every parse error with its line, the defect list of each screen (id, check, node path, line, message, fix) and the rendered image: the screen, or the whole page side by side when the file has several screens. Defects are boxed in red on that image only.",
+            "Creates or replaces a .up file and checks it in the same call. A file that parses is stored in the canonical layout (as `underpaint fmt` prints it), so later edits by people or tools diff cleanly. Returns every parse error with its line, the defect list of each screen (id, check, node path, line, message, fix) and the rendered image: the screen, or the whole page side by side when the file has several screens. Defects are boxed in red on that image only.",
             json!({
                 "path": path,
                 "text": {"type": "string", "description": "The complete .up document."},
@@ -353,7 +353,7 @@ fn tool_write(ctx: &Ctx, args: &Value) -> Out {
             return Out::fail(format!("{}: {}", dir.display(), e));
         }
     }
-    let body = if text.ends_with('\n') { text.to_string() } else { format!("{}\n", text) };
+    let body = doc::canonical(&if text.ends_with('\n') { text.to_string() } else { format!("{}\n", text) });
     if let Err(e) = doc::write_atomic(p, body.as_bytes()) {
         return Out::fail(format!("{}: {}", file, e));
     }
@@ -430,7 +430,7 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
     let base = doc::base_of(&file);
     let before_loaded = doc::parse_all(eng, &src, &base).ok();
     let before: Option<Vec<Scene>> = before_loaded.as_ref().map(|l| doc::scenes(eng, l, None));
-    let (out_text, log) = match doc::apply_ops(&src, &ops) {
+    let (out_text, log) = match doc::apply_ops_checked(eng, &src, &ops, &base, &file) {
         Ok(r) => r,
         Err(e) => return Out::fail(format!("Nothing was changed. {}", e)),
     };

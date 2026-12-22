@@ -1,0 +1,405 @@
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 auto;
+  position: relative;
+  width: 393px;
+  height: 852px;
+  background: var(--color-night);
+  color: var(--color-paper);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  align-self: stretch;
+  min-height: 0;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 28px 0 32px;
+  align-self: stretch;
+  height: 54px;
+}
+
+.time {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.signals {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon-ph-cell-signal-full-fill {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-ph-wifi-high-fill {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-ph-battery-full-fill {
+  width: 24px;
+  height: 24px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  align-self: stretch;
+  height: 60px;
+}
+
+.title {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 36px;
+  letter-spacing: -0.8px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 48px;
+  height: 48px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  object-fit: cover;
+}
+
+.shelf {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 8px 20px 0;
+  align-self: stretch;
+}
+
+.sleeve {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  flex-shrink: 0;
+  width: 208px;
+}
+
+.cover {
+  width: 208px;
+  height: 208px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.names-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.artist {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-mist);
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.releases {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 28px 20px 0;
+  align-self: stretch;
+}
+
+.heading {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.2px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 4px 0 0;
+  align-self: stretch;
+}
+
+.release {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  height: 64px;
+}
+
+.open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 0px;
+  height: 64px;
+  min-width: 0;
+}
+
+.open-cover {
+  width: 52px;
+  height: 52px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.open-names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.open-names-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.detail {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--color-mist);
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 48px;
+  height: 48px;
+}
+
+.glyph {
+  width: 24px;
+  height: 24px;
+  color: var(--color-mist);
+}
+
+.page-spacer {
+  flex: 1 1 0px;
+  min-height: 0;
+}
+
+.player {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+
+.string {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  height: 24px;
+}
+
+.hum {
+  width: 160px;
+  height: 24px;
+}
+
+.still {
+  flex: 1 1 0px;
+  height: 2px;
+  min-width: 0;
+  background: var(--color-rail);
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 20px;
+  align-self: stretch;
+  height: 56px;
+}
+
+.now-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 0px;
+  height: 56px;
+  min-width: 0;
+}
+
+.now-open-cover {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.now-open-names {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 0px;
+  min-width: 0;
+}
+
+.now-open-names-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.pause {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.pause-glyph {
+  width: 28px;
+  height: 28px;
+}
+
+.next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+}
+
+.next-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  padding: 12px 20px 32px;
+  align-self: stretch;
+  height: 100px;
+}
+
+.tabs-home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0px;
+  height: 56px;
+  min-width: 0;
+}
+
+.tabs-home-glyph {
+  width: 24px;
+  height: 24px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0px;
+  height: 56px;
+  min-width: 0;
+}
+
+.search-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-mist);
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.library {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 1 0px;
+  height: 56px;
+  min-width: 0;
+}
+
+.library-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--color-mist);
+  white-space: pre;
+  font-family: "DM Sans","Inter","Noto Sans Symbols 2",sans-serif;
+}
+
+.homebar {
+  position: absolute;
+  left: 129px;
+  top: 839px;
+  width: 135px;
+  height: 5px;
+  background: var(--color-paper);
+  border-radius: 9999px;
+}
+

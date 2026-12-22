@@ -297,6 +297,12 @@ fn live_server_serves_files_events_and_renders() {
     assert!(String::from_utf8_lossy(&b).contains("<html"));
     let (c, _) = http(port, "GET", "/api/asset?src=font:Inter", b"");
     assert_eq!(c, 200);
+    let png: &[u8] = b"\x89PNG\r\n\x1a\nnot-a-real-image";
+    assert_eq!(http(port, "PUT", "/api/asset?path=images/pic.png", png).0, 200);
+    assert_eq!(std::fs::read(d.join("images/pic.png")).unwrap(), png);
+    assert_eq!(http(port, "GET", "/api/asset?src=images/pic.png", b"").0, 200);
+    assert_eq!(http(port, "PUT", "/api/asset?path=run.sh", b"echo").0, 400);
+    assert_eq!(http(port, "PUT", "/api/asset?path=../out.png", png).0, 400);
 
     let mut ev = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
     ev.set_read_timeout(Some(std::time::Duration::from_secs(10))).unwrap();
@@ -504,4 +510,11 @@ fn pages_pick_their_own_screens_and_patch_uses_core_ops() {
     assert!(text.contains("text heading \"Three\""), "{}", text);
     assert!(text.contains("\"Uno\""), "{}", text);
     assert!(text.contains("page \"Desktop\""), "{}", text);
+    std::fs::write(&ops, r#"[{"op":"replace","find":"text heading","with":"Card 1 heading"}]"#).unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("nothing was changed"), "{}", String::from_utf8_lossy(&o.stderr));
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), text);
+    let fmt = run(&["fmt", f.to_str().unwrap()]);
+    assert_eq!(String::from_utf8_lossy(&fmt.stdout), text, "patch output is canonical");
 }

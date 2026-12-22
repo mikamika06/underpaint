@@ -1,0 +1,13 @@
+{
+  "screen": "NowPlaying",
+  "type": "text",
+  "path": "NowPlaying/page/header/album",
+  "value": "Playing from Rain Check",
+  "ms": 3140,
+  "removed": [
+    "      text album \"Rain Check\" font=\"DM Sans\" size=14 lh=20 weight=500 color=$mist"
+  ],
+  "added": [
+    "      text album \"Playing from Rain Check\" font=\"DM Sans\" size=14 lh=20 weight=500 color=$mist"
+  ]
+}

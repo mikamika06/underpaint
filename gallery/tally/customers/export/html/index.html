@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customers</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="customers.css">
+</head>
+<body>
+<main class="customers">
+  <div class="app">
+    <div class="sidebar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 24 24" overflow="visible" aria-hidden="true">
+          <path d="M3 2L3 22M9 2L9 22M15 2L15 22M21 2L21 22M0 18L24 6" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="miter" stroke-width="2.5" />
+        </svg>
+        <p class="name">Tally</p>
+      </div>
+      <div class="nav">
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zm11 0h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1zm0 9h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zm-11 4h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/></svg>
+          <span class="nav-nav-name">Overview</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3v16a2 2 0 0 0 2 2h16m-3-4v-8m-5 8v-12m-5 12v-3"/></svg>
+          <span class="nav-nav-name">Revenue</span>
+        </a>
+        <a href="#" class="nav-2">
+          <svg class="nav-2-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 21v-2a4 4 0 0 0-4-4h-6a4 4 0 0 0-4 4v2m14-17.87a4 4 0 0 1 0 7.74m6 10.13v-2a4 4 0 0 0-3-3.87m-14-8.13a4 4 0 1 0 8 0 4 4 0 1 0-8 0z"/></svg>
+          <span class="nav-2-name">Customers</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4m-14 1v-1a4 4 0 0 1 4-4h14m-14 16-4-4 4-4m14-1v1a4 4 0 0 1-4 4h-14"/></svg>
+          <span class="nav-nav-name">Retention</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 7h6v6m0-6-8.5 8.5-5-5-6.5 6.5"/></svg>
+          <span class="nav-nav-name">Forecast</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 22a2 2 0 0 1-2-2v-16a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.7.71l3.59 3.58a2.4 2.4 0 0 1 .71 1.71v12a2 2 0 0 1-2 2zm8-20v5a1 1 0 0 0 1 1h5m-10 1h-2m8 4h-8m8 4h-8"/></svg>
+          <span class="nav-nav-name">Reports</span>
+        </a>
+      </div>
+      <div class="sidebar-spacer"></div>
+      <div class="foot">
+        <a href="#" class="foot-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 22v-5m3-9v-6m2 6a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-4a1 1 0 0 1 1-1zm-8 0v-6"/></svg>
+          <span class="foot-nav-name">Data sources</span>
+        </a>
+        <a href="#" class="foot-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.03 2.34 2.34 0 0 0 0 3.84 2.34 2.34 0 0 1-2.33 4.03 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.03 2.34 2.34 0 0 0 0-3.84 2.34 2.34 0 0 1 2.33-4.03 2.34 2.34 0 0 0 3.32-1.91m-.67 7.86a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></svg>
+          <span class="foot-nav-name">Settings</span>
+        </a>
+        <div class="user">
+          <img class="avatar" src="images/portrait-04.png" alt="Ines Duarte">
+          <div class="who">
+            <p class="person">Ines Duarte</p>
+            <p class="org">Fieldnote</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="header">
+        <div class="heading">
+          <p class="title">Customers</p>
+          <p class="sync">Stripe synced 4 min ago</p>
+        </div>
+        <div class="header-spacer"></div>
+        <label class="search" aria-label="Search customers">
+          <svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34m-13.66-5.66a8 8 0 1 0 16 0 8 8 0 1 0-16 0z"/></svg>
+          <input class="hint" type="text" value="Search customers">
+        </label>
+        <button type="button" class="export">
+          <span class="label">Download CSV</span>
+        </button>
+      </div>
+      <div class="table">
+        <div class="toolbar">
+          <button type="button" class="tab" role="tab">
+            <span class="tab-name">All paying</span>
+            <span class="count">3,284</span>
+          </button>
+          <button type="button" class="toolbar-tab" role="tab">
+            <span class="toolbar-tab-name">New this month</span>
+            <span class="count">142</span>
+          </button>
+          <button type="button" class="toolbar-tab" role="tab">
+            <span class="toolbar-tab-name">At risk</span>
+            <span class="count">69</span>
+          </button>
+          <button type="button" class="toolbar-tab" role="tab">
+            <span class="toolbar-tab-name">Churned this month</span>
+            <span class="count">46</span>
+          </button>
+          <div class="toolbar-spacer"></div>
+          <button type="button" class="planfilter">
+            <span class="planfilter-label">All plans</span>
+            <svg class="down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <button type="button" class="more">
+            <svg class="f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 5h20m-16 7h12m-9 7h6"/></svg>
+            <span class="more-label">Add filter</span>
+          </button>
+        </div>
+        <div class="cols">
+          <p class="c1">Customer</p>
+          <p class="c2">Plan</p>
+          <p class="c3">Status</p>
+          <p class="c4">Customer since</p>
+          <p class="c5">Renews</p>
+          <p class="c6">Last 12 months</p>
+          <p class="c7">Since Dec 1</p>
+          <button type="button" class="sort">
+            <svg class="dir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 5v14m7-7-7 7-7-7"/></svg>
+            <span class="c8">Monthly revenue</span>
+          </button>
+        </div>
+        <div class="rows">
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Marlow Logistics</span>
+              <span class="seats">240 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Mar 2023</span>
+            <span class="renews">Mar 14, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 21.38 18.67 20.44C21.78 19.5 24.89 17.63 28 17.63C31.11 17.63 34.22 17.63 37.33 17.63C40.44 17.63 43.56 17.63 46.67 17.63C49.78 17.63 52.89 15.75 56 14.81C59.11 13.88 62.22 12 65.33 12C68.44 12 71.56 12 74.67 12C77.78 12 80.89 10.13 84 9.19C87.11 8.25 90.22 6.38 93.33 6.38C96.44 6.38 99.56 6.38 102.67 6.38C105.78 6.38 108.89 3.56 112 0.75" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change">+$700</span>
+            <span class="mrr">$8,400</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Quillon Bank</span>
+              <span class="seats">250 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Jan 2024</span>
+            <span class="renews">Jan 9, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 19.5 6.22 15.75 9.33 15.75C12.44 15.75 15.56 15.75 18.67 15.75C21.78 15.75 24.89 15.75 28 15.75C31.11 15.75 34.22 15.75 37.33 15.75C40.44 15.75 43.56 8.25 46.67 8.25C49.78 8.25 52.89 8.25 56 8.25C59.11 8.25 62.22 8.25 65.33 8.25C68.44 8.25 71.56 0.75 74.67 0.75C77.78 0.75 80.89 0.75 84 0.75C87.11 0.75 90.22 0.75 93.33 0.75C96.44 0.75 99.56 0.75 102.67 0.75C105.78 0.75 108.89 0.75 112 0.75" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$7,250</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Tessera Robotics</span>
+              <span class="seats">230 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Jun 2023</span>
+            <span class="renews">Jun 1, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 21.89 18.67 21.2C21.78 20.52 24.89 19.16 28 19.16C31.11 19.16 34.22 19.16 37.33 19.16C40.44 19.16 43.56 17.8 46.67 17.11C49.78 16.43 52.89 15.75 56 15.07C59.11 14.39 62.22 13.02 65.33 13.02C68.44 13.02 71.56 13.02 74.67 13.02C77.78 13.02 80.89 11.66 84 10.98C87.11 10.3 90.22 9.61 93.33 8.93C96.44 8.25 99.56 8.25 102.67 6.89C105.78 5.52 108.89 3.14 112 0.75" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change">+$900</span>
+            <span class="mrr">$6,900</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Orchard Vale Foods</span>
+              <span class="seats">204 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Sep 2024</span>
+            <span class="renews">Sep 22, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 23.25 28 23.25C31.11 23.25 34.22 13.88 37.33 13.88C40.44 13.88 43.56 13.88 46.67 13.88C49.78 13.88 52.89 13.88 56 13.88C59.11 13.88 62.22 13.88 65.33 13.88C68.44 13.88 71.56 13.88 74.67 13.88C77.78 13.88 80.89 0.75 84 0.75C87.11 0.75 90.22 0.75 93.33 0.75C96.44 0.75 99.56 0.75 102.67 0.75C105.78 0.75 108.89 0.75 112 0.75" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$6,120</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Norrland Energy</span>
+              <span class="seats">137 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Feb 2022</span>
+            <span class="renews">Feb 3, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 0.75C3.11 0.75 6.22 0.75 9.33 0.75C12.44 0.75 15.56 0.75 18.67 0.75C21.78 0.75 24.89 0.75 28 0.75C31.11 0.75 34.22 4.16 37.33 4.16C40.44 4.16 43.56 4.16 46.67 4.16C49.78 4.16 52.89 4.16 56 4.16C59.11 4.16 62.22 7.57 65.33 7.57C68.44 7.57 71.56 7.57 74.67 7.57C77.78 7.57 80.89 9.61 84 9.61C87.11 9.61 90.22 9.61 93.33 9.61C96.44 9.61 99.56 9.61 102.67 9.61C105.78 9.61 108.89 16.43 112 23.25" fill="none" stroke="#C2410C" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change-2">−$800</span>
+            <span class="mrr">$5,480</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Pallas Insurance</span>
+              <span class="seats">160 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Oct 2024</span>
+            <span class="renews">Oct 11, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 12 28 12C31.11 12 34.22 12 37.33 12C40.44 12 43.56 12 46.67 12C49.78 12 52.89 12 56 12C59.11 12 62.22 12 65.33 12C68.44 12 71.56 12 74.67 12C77.78 12 80.89 12 84 12C87.11 12 90.22 0.75 93.33 0.75C96.44 0.75 99.56 0.75 102.67 0.75C105.78 0.75 108.89 0.75 112 0.75" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$5,200</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Kitebridge Media</span>
+              <span class="seats">162 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">May 2025</span>
+            <span class="renews">May 6, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 20.13 18.67 20.13C21.78 20.13 24.89 20.13 28 20.13C31.11 20.13 34.22 20.13 37.33 20.13C40.44 20.13 43.56 13.88 46.67 13.88C49.78 13.88 52.89 13.88 56 13.88C59.11 13.88 62.22 10.75 65.33 10.75C68.44 10.75 71.56 10.75 74.67 10.75C77.78 10.75 80.89 6.38 84 6.38C87.11 6.38 90.22 6.38 93.33 6.38C96.44 6.38 99.56 6.38 102.67 6.38C105.78 6.38 108.89 3.56 112 0.75" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change">+$540</span>
+            <span class="mrr">$4,860</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Soltera Clinics</span>
+              <span class="seats">150 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Jul 2023</span>
+            <span class="renews">Jul 18, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 23.25 28 23.25C31.11 23.25 34.22 23.25 37.33 23.25C40.44 23.25 43.56 23.25 46.67 23.25C49.78 23.25 52.89 23.25 56 23.25C59.11 23.25 62.22 0.75 65.33 0.75C68.44 0.75 71.56 0.75 74.67 0.75C77.78 0.75 80.89 0.75 84 0.75C87.11 0.75 90.22 0.75 93.33 0.75C96.44 0.75 99.56 0.75 102.67 0.75C105.78 0.75 108.89 0.75 112 0.75" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$4,500</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Drayton Supply</span>
+              <span class="seats">144 seats</span>
+            </div>
+            <span class="plan">Business</span>
+            <div class="state">
+              <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+              <span class="status">Active</span>
+            </div>
+            <span class="since">Aug 2024</span>
+            <span class="renews">Aug 19, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 19.08 28 19.08C31.11 19.08 34.22 19.08 37.33 19.08C40.44 19.08 43.56 14.92 46.67 14.92C49.78 14.92 52.89 14.92 56 14.92C59.11 14.92 62.22 14.92 65.33 14.92C68.44 14.92 71.56 10.75 74.67 10.75C77.78 10.75 80.89 10.75 84 10.75C87.11 10.75 90.22 5.75 93.33 5.75C96.44 5.75 99.56 5.75 102.67 5.75C105.78 5.75 108.89 3.25 112 0.75" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change">+$360</span>
+            <span class="mrr">$4,320</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Ostrava Print Co.</span>
+              <span class="seats">199 seats</span>
+            </div>
+            <span class="plan">Business</span>
+            <div class="state">
+              <svg class="glyph-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zm-2 5h20m-16 4h2"/></svg>
+              <span class="state-status">Payment failed</span>
+            </div>
+            <span class="since">Apr 2024</span>
+            <span class="renews">Jan 2, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 15.49 28 15.49C31.11 15.49 34.22 15.49 37.33 15.49C40.44 15.49 43.56 15.49 46.67 15.49C49.78 15.49 52.89 7.73 56 7.73C59.11 7.73 62.22 7.73 65.33 7.73C68.44 7.73 71.56 7.73 74.67 7.73C77.78 7.73 80.89 0.75 84 0.75C87.11 0.75 90.22 0.75 93.33 0.75C96.44 0.75 99.56 0.75 102.67 0.75C105.78 0.75 108.89 0.75 112 0.75" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$3,980</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Juniper Row</span>
+              <span class="seats">125 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="glyph-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 21v-2a4 4 0 0 0-4-4h-6a4 4 0 0 0-4 4v2m3-14a4 4 0 1 0 8 0 4 4 0 1 0-8 0zm14 1v6m3-3h-6"/></svg>
+              <span class="status-2">New</span>
+            </div>
+            <span class="since">Dec 2026</span>
+            <span class="renews">Dec 4, 2027</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 23.25 6.22 23.25 9.33 23.25C12.44 23.25 15.56 23.25 18.67 23.25C21.78 23.25 24.89 23.25 28 23.25C31.11 23.25 34.22 23.25 37.33 23.25C40.44 23.25 43.56 23.25 46.67 23.25C49.78 23.25 52.89 23.25 56 23.25C59.11 23.25 62.22 23.25 65.33 23.25C68.44 23.25 71.56 23.25 74.67 23.25C77.78 23.25 80.89 23.25 84 23.25C87.11 23.25 90.22 23.25 93.33 23.25C96.44 23.25 99.56 23.25 102.67 23.25C105.78 23.25 108.89 12 112 0.75" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="change">+$3,750</span>
+            <span class="mrr">$3,750</span>
+          </a>
+          <a href="#" class="customer">
+            <div class="who">
+              <span class="who-name">Calder Freight</span>
+              <span class="seats">120 seats</span>
+            </div>
+            <span class="plan">Enterprise</span>
+            <div class="state">
+              <svg class="glyph-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14a2 2 0 0 0 1.75 3h16a2 2 0 0 0 1.73-3m-9.73-9v4m0 4h.01"/></svg>
+              <span class="state-status">Low usage</span>
+            </div>
+            <span class="since">Dec 2024</span>
+            <span class="renews">Dec 27, 2026</span>
+            <svg class="trend" viewBox="0 0 112 24" overflow="visible" aria-hidden="true">
+              <path d="M0 23.25C3.11 17.63 6.22 12 9.33 12C12.44 12 15.56 12 18.67 12C21.78 12 24.89 12 28 12C31.11 12 34.22 0.75 37.33 0.75C40.44 0.75 43.56 0.75 46.67 0.75C49.78 0.75 52.89 0.75 56 0.75C59.11 0.75 62.22 0.75 65.33 0.75C68.44 0.75 71.56 12 74.67 12C77.78 12 80.89 12 84 12C87.11 12 90.22 12 93.33 12C96.44 12 99.56 12 102.67 12C105.78 12 108.89 12 112 12" fill="none" stroke="#565C70" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+            </svg>
+            <span class="customer-change">No change</span>
+            <span class="mrr">$3,600</span>
+          </a>
+        </div>
+        <div class="table-foot">
+          <p class="table-foot-count">1–12 of 3,284</p>
+          <p class="insight">These 12 bring in $64,360, 14.9% of monthly revenue.</p>
+          <div class="table-foot-spacer"></div>
+          <button type="button" class="prev">
+            <span class="prev-label">Previous</span>
+          </button>
+          <button type="button" class="next">
+            <span class="next-label">Next</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

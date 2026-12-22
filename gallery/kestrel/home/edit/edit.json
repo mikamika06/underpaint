@@ -1,0 +1,13 @@
+{
+  "screen": "Home",
+  "type": "text",
+  "path": "Home/recent/head/title",
+  "value": "This week",
+  "ms": 2326,
+  "removed": [
+    "      text title \"Recent\" size=20 lh=24 weight=600 tracking=-0.4 color=$ink"
+  ],
+  "added": [
+    "      text title \"This week\" size=20 lh=24 weight=600 tracking=-0.4 color=$ink"
+  ]
+}

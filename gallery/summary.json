@@ -1,0 +1,269 @@
+[
+  {
+    "product": "kestrel",
+    "screen": "home",
+    "frame": "Home",
+    "wall_s": 81.3,
+    "turns": 13,
+    "tool_calls": 12,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.53,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "text change on recent/head/title to “This week”, 0.21% of pixels changed",
+    "export_diff": {
+      "html": 1.3,
+      "react": 1.3,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "kestrel",
+    "screen": "insights",
+    "frame": "Insights",
+    "wall_s": 63.8,
+    "turns": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.8,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "colour change on spent/delta to $accent, 0.08% of pixels changed",
+    "export_diff": {
+      "html": 1.21,
+      "react": 1.21,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "kestrel",
+    "screen": "send",
+    "frame": "Send",
+    "wall_s": 40.5,
+    "turns": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 1.02,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "drag to reorder on people/Person[3] after Person[4], 1.08% of pixels changed",
+    "export_diff": {
+      "html": 1.11,
+      "react": 1.11,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "hum",
+    "screen": "now-playing",
+    "frame": "NowPlaying",
+    "wall_s": 53.6,
+    "turns": 15,
+    "tool_calls": 14,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.42,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "text change on page/header/album to “Playing from Rain Check”, 0.22% of pixels changed",
+    "export_diff": {
+      "html": 1.1,
+      "react": 1.1,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "hum",
+    "screen": "home",
+    "frame": "Home",
+    "wall_s": 49.0,
+    "turns": 11,
+    "tool_calls": 10,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.68,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "drag to reorder on page/releases/list/Release[1] after Release[2], 2.34% of pixels changed",
+    "export_diff": {
+      "html": 1.16,
+      "react": 1.96,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 0.81
+    }
+  },
+  {
+    "product": "hum",
+    "screen": "album",
+    "frame": "Album",
+    "wall_s": 61.3,
+    "turns": 13,
+    "tool_calls": 12,
+    "tool_errors": 2,
+    "attempts": 1,
+    "cost_usd": 1.07,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "colour change on page/actions/pause to #9AD0C2, 0.65% of pixels changed",
+    "export_diff": {
+      "html": 1.2,
+      "react": 2.22,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 1.05
+    }
+  },
+  {
+    "product": "tally",
+    "screen": "overview",
+    "frame": "Overview",
+    "wall_s": 99.5,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.56,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "drag to reorder on app/main/kpis/Kpi[1] after Kpi[2], 0.21% of pixels changed",
+    "export_diff": {
+      "html": 0.48,
+      "react": 0.55,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 0.06
+    }
+  },
+  {
+    "product": "tally",
+    "screen": "customers",
+    "frame": "Customers",
+    "wall_s": 73.8,
+    "turns": 6,
+    "tool_calls": 5,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.94,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "text change on app/main/header/export/label to “Download CSV”, 0.15% of pixels changed",
+    "export_diff": {
+      "html": 0.33,
+      "react": 0.64,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 0.31
+    }
+  },
+  {
+    "product": "tally",
+    "screen": "billing",
+    "frame": "Billing",
+    "wall_s": 51.3,
+    "turns": 7,
+    "tool_calls": 6,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 1.2,
+    "check": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "edit": "colour change on app/main/body/left/plan/actions/change to #1F7A5A, 0.35% of pixels changed",
+    "export_diff": {
+      "html": 0.39,
+      "react": 0.48,
+      "react_errors": [
+        "Failed to load resource: net::ERR_UNKNOWN_URL_SCHEME"
+      ],
+      "react-vs-html": 0.09
+    }
+  },
+  {
+    "product": "slate",
+    "screen": "hero",
+    "frame": "Desktop",
+    "wall_s": 86.9,
+    "turns": 10,
+    "tool_calls": 9,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.59,
+    "check": {
+      "errors": 0,
+      "warnings": 7
+    },
+    "edit": "text change on page/cta/label to “Try Slate free”, 0.02% of pixels changed",
+    "export_diff": {
+      "html": 0.24,
+      "react": 0.24,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "slate",
+    "screen": "features",
+    "frame": "Desktop",
+    "wall_s": 66.6,
+    "turns": 8,
+    "tool_calls": 7,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 0.94,
+    "check": {
+      "errors": 0,
+      "warnings": 8
+    },
+    "edit": "drag to reorder on features/pair/focus after morning, 7.26% of pixels changed",
+    "export_diff": {
+      "html": 0.24,
+      "react": 0.24,
+      "react-vs-html": 0
+    }
+  },
+  {
+    "product": "slate",
+    "screen": "pricing",
+    "frame": "Desktop",
+    "wall_s": 49.0,
+    "turns": 9,
+    "tool_calls": 8,
+    "tool_errors": 0,
+    "attempts": 1,
+    "cost_usd": 1.26,
+    "check": {
+      "errors": 0,
+      "warnings": 8
+    },
+    "edit": "colour change on pricing/plans/team/cost/price to $open, 0.03% of pixels changed",
+    "export_diff": {
+      "html": 0.24,
+      "react": 0.24,
+      "react-vs-html": 0
+    }
+  }
+]

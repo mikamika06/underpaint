@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Billing</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="billing.css">
+</head>
+<body>
+<main class="billing">
+  <div class="app">
+    <div class="sidebar">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 24 24" overflow="visible" aria-hidden="true">
+          <path d="M3 2L3 22M9 2L9 22M15 2L15 22M21 2L21 22M0 18L24 6" fill="none" stroke="#2743E3" stroke-linecap="round" stroke-linejoin="miter" stroke-width="2.5" />
+        </svg>
+        <p class="name">Tally</p>
+      </div>
+      <div class="nav">
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zm11 0h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1zm0 9h5a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zm-11 4h5a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/></svg>
+          <span class="nav-nav-name">Overview</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3v16a2 2 0 0 0 2 2h16m-3-4v-8m-5 8v-12m-5 12v-3"/></svg>
+          <span class="nav-nav-name">Revenue</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 21v-2a4 4 0 0 0-4-4h-6a4 4 0 0 0-4 4v2m14-17.87a4 4 0 0 1 0 7.74m6 10.13v-2a4 4 0 0 0-3-3.87m-14-8.13a4 4 0 1 0 8 0 4 4 0 1 0-8 0z"/></svg>
+          <span class="nav-nav-name">Customers</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4m-14 1v-1a4 4 0 0 1 4-4h14m-14 16-4-4 4-4m14-1v1a4 4 0 0 1-4 4h-14"/></svg>
+          <span class="nav-nav-name">Retention</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 7h6v6m0-6-8.5 8.5-5-5-6.5 6.5"/></svg>
+          <span class="nav-nav-name">Forecast</span>
+        </a>
+        <a href="#" class="nav-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 22a2 2 0 0 1-2-2v-16a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.7.71l3.59 3.58a2.4 2.4 0 0 1 .71 1.71v12a2 2 0 0 1-2 2zm8-20v5a1 1 0 0 0 1 1h5m-10 1h-2m8 4h-8m8 4h-8"/></svg>
+          <span class="nav-nav-name">Reports</span>
+        </a>
+      </div>
+      <div class="sidebar-spacer"></div>
+      <div class="foot">
+        <a href="#" class="foot-nav">
+          <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 22v-5m3-9v-6m2 6a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-4a1 1 0 0 1 1-1zm-8 0v-6"/></svg>
+          <span class="foot-nav-name">Data sources</span>
+        </a>
+        <a href="#" class="nav-2">
+          <svg class="nav-2-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.03 2.34 2.34 0 0 0 0 3.84 2.34 2.34 0 0 1-2.33 4.03 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.03 2.34 2.34 0 0 0 0-3.84 2.34 2.34 0 0 1 2.33-4.03 2.34 2.34 0 0 0 3.32-1.91m-.67 7.86a3 3 0 1 0 6 0 3 3 0 1 0-6 0z"/></svg>
+          <span class="nav-2-name">Settings</span>
+        </a>
+        <div class="user">
+          <img class="avatar" src="images/portrait-04.png" alt="Ines Duarte">
+          <div class="who">
+            <p class="person">Ines Duarte</p>
+            <p class="org">Fieldnote</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="header">
+        <p class="title">Settings</p>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab" role="tab">
+          <span class="tab-name">Workspace</span>
+          <span class="count">0</span>
+        </button>
+        <button type="button" class="tab" role="tab">
+          <span class="name-2">Members</span>
+          <span class="tab-count">12</span>
+        </button>
+        <button type="button" class="tabs-tab" role="tab">
+          <span class="tabs-tab-name">Billing</span>
+          <span class="count">0</span>
+        </button>
+        <button type="button" class="tab" role="tab">
+          <span class="tab-name">Notifications</span>
+          <span class="count">0</span>
+        </button>
+        <button type="button" class="tab" role="tab">
+          <span class="tab-name">API keys</span>
+          <span class="count">0</span>
+        </button>
+      </div>
+      <div class="body">
+        <div class="left">
+          <div class="plan">
+            <div class="usage">
+              <p class="usage-title">Growth plan, $399 a month</p>
+              <div class="tracked">
+                <p class="value">$432,320</p>
+                <p class="of">of $500,000 in tracked monthly revenue</p>
+              </div>
+              <p class="note">At this month’s pace you pass $500,000 in early March. We’ll ask before moving you to Scale.</p>
+            </div>
+            <div class="tiers">
+              <div class="tier">
+                <div class="track">
+                  <div class="bar"></div>
+                </div>
+                <div class="words">
+                  <p class="words-name">Launch</p>
+                  <p class="price">$249 a month</p>
+                  <p class="limit">Up to $350K</p>
+                </div>
+              </div>
+              <div class="tiers-tier">
+                <div class="track">
+                  <div class="track-bar"></div>
+                </div>
+                <div class="words">
+                  <p class="name-3">Growth</p>
+                  <p class="price">$399 a month</p>
+                  <p class="limit">Up to $500K</p>
+                </div>
+              </div>
+              <div class="tier-2">
+                <div class="track">
+                  <div class="bar-2"></div>
+                </div>
+                <div class="words">
+                  <p class="words-name">Scale</p>
+                  <p class="price">$699 a month</p>
+                  <p class="limit">Up to $1M</p>
+                </div>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="change">
+                <span class="label">Change plan</span>
+              </button>
+              <button type="button" class="yearly">
+                <span class="yearly-label">Pay yearly, save $798</span>
+              </button>
+              <div class="actions-spacer"></div>
+              <button type="button" class="cancel">
+                <span class="cancel-label">Cancel plan</span>
+              </button>
+            </div>
+          </div>
+          <div class="invoices">
+            <p class="invoices-title">Invoices</p>
+            <div class="rows">
+              <div class="invoice">
+                <p class="date">Dec 1, 2026</p>
+                <p class="item">Growth plan, 2 extra members</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$429.00</p>
+                <button type="button" class="get" aria-label="Download Dec 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+              <div class="invoice">
+                <p class="date">Nov 1, 2026</p>
+                <p class="item">Growth plan, 2 extra members</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$429.00</p>
+                <button type="button" class="get" aria-label="Download Nov 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+              <div class="invoice">
+                <p class="date">Oct 1, 2026</p>
+                <p class="item">Growth plan, 1 extra member</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$414.00</p>
+                <button type="button" class="get" aria-label="Download Oct 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+              <div class="invoice">
+                <p class="date">Sep 1, 2026</p>
+                <p class="item">Growth plan</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$399.00</p>
+                <button type="button" class="get" aria-label="Download Sep 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+              <div class="invoice">
+                <p class="date">Aug 1, 2026</p>
+                <p class="item">Growth plan</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$399.00</p>
+                <button type="button" class="get" aria-label="Download Aug 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+              <div class="invoice">
+                <p class="date">Jul 1, 2026</p>
+                <p class="item">Launch plan</p>
+                <div class="state">
+                  <svg class="state-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0zm14-3-5.5 5.5-2.5-2.5"/></svg>
+                  <p class="status">Paid</p>
+                </div>
+                <p class="amount">$249.00</p>
+                <button type="button" class="get" aria-label="Download Jul 1, 2026 invoice">
+                  <svg class="get-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 15v-12m9 12v4a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-4m4-5 5 5 5-5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="right">
+          <div class="next">
+            <p class="next-title">Next invoice, Jan 1</p>
+            <div class="lines">
+              <div class="l1">
+                <p class="l1-item">Growth plan</p>
+                <p class="cost">$399.00</p>
+              </div>
+              <div class="l2">
+                <p class="l2-item">2 extra members at $15</p>
+                <p class="cost">$30.00</p>
+              </div>
+            </div>
+            <div class="line"></div>
+            <div class="total">
+              <p class="total-item">Total</p>
+              <p class="total-cost">$429.00</p>
+            </div>
+          </div>
+          <div class="payment">
+            <p class="payment-title">Payment method</p>
+            <div class="card">
+              <svg class="card-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2zm-2 5h20m-16 4h2"/></svg>
+              <div class="card-words">
+                <p class="card-words-name">Visa ending in 4417</p>
+                <p class="exp">Expires Aug 2028</p>
+              </div>
+              <button type="button" class="update">
+                <span class="update-label">Update</span>
+              </button>
+            </div>
+          </div>
+          <div class="details">
+            <div class="intro">
+              <p class="intro-title">Billing details</p>
+              <button type="button" class="edit">
+                <span class="edit-label">Edit</span>
+              </button>
+            </div>
+            <div class="pairs">
+              <div class="pair">
+                <p class="pair-label">Company</p>
+                <p class="pair-value">Fieldnote, Inc.</p>
+              </div>
+              <div class="pair">
+                <p class="pair-label">Address</p>
+                <p class="pair-value">218 Alder Street, Floor 3
+Portland, OR 97205</p>
+              </div>
+              <div class="pair">
+                <p class="pair-label">Tax ID</p>
+                <p class="pair-value">Not added</p>
+              </div>
+              <div class="pair">
+                <p class="pair-label">Currency</p>
+                <p class="pair-value">US dollars</p>
+              </div>
+              <div class="pair">
+                <p class="pair-label">Invoices go to</p>
+                <p class="pair-value">Ines Duarte</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

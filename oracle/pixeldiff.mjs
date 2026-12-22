@@ -188,7 +188,8 @@ try {
       const urls = {};
       if (targets.includes('html')) {
         run(bin, ['export', file, '--screen', L.screen, '--to', 'html', '-o', join(dir, 'html')]);
-        urls.html = join(dir, 'html');
+        const h = join(dir, 'html');
+        urls.html = existsSync(join(h, 'index.html')) ? h : join(h, readdirSync(h).find((d) => existsSync(join(h, d, 'index.html'))) ?? '');
       }
       if (targets.includes('react')) {
         const proj = join(dir, 'react');

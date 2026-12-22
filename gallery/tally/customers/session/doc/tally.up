@@ -1,0 +1,333 @@
+tokens
+  bg #F1F3F8
+  surface #FFFFFF
+  ink #10142A
+  muted #565C70
+  line #E2E5EE
+  hover #E3E7F2
+  accent #2743E3
+  loss #C2410C
+  total #C5CBDC
+
+styles
+  hero font="Geist" size=60 lh=64 weight=600 tracking=-2.6 color=$ink tabular=true
+  stat font="Geist" size=24 lh=32 weight=600 tracking=-0.5 color=$ink tabular=true
+  head font="Geist" size=16 lh=24 weight=600 tracking=-0.1 color=$ink
+  body font="Geist" size=14 lh=20 color=$muted
+  strong font="Geist" size=14 lh=20 weight=500 color=$ink tabular=true
+  small font="Geist" size=12 lh=16 color=$muted tabular=true
+  card fill=$surface radius=12 pad=24
+
+component Nav label="Overview" icon="house" active=false|true
+  row root w=fill h=36 px=12 gap=12 radius=8 align=center role=link
+    icon glyph "{icon}" size=18 color=$muted
+    text name "{label}" style=strong color=$muted
+  when active=true
+    root.fill=$hover glyph.color=$accent name.color=$ink
+
+component Step label="New" value="+$0" x=0 y=0 h=10 ly=0 tone=$accent ink=$accent
+  frame root w=100 h=292 pos=abs x={x} y=0 overlap=ok
+    rect bar pos=abs x=14 y={y} w=72 h={h} radius=4 fill={tone}
+    text amount "{value}" pos=abs x=0 y={ly} w=100 align=center style=strong color={ink}
+    text name "{label}" pos=abs x=0 y=272 w=100 align=center style=small
+
+component Link x=0 y=0
+  rect root pos=abs x={x} y={y} w=28 h=1 fill=$muted opacity=0.5
+
+component Kpi label="ARR" value="$0" was="Nov"
+  col root w=fill gap=4
+    text label "{label}" style=body
+    text value "{value}" style=stat
+    text was "{was}" style=small
+
+component Cell value="100%" fill=$accent ink=#FFFFFF
+  row root w=fill h=36 radius=4 fill={fill} align=center justify=center
+    text pct "{value}" style=strong color={ink}
+
+component Cohort month="Jun" mrr="$0"
+  row root w=fill gap=4 align=center
+    row lead w=132 gap=8 align=center
+      text month "{month}" style=strong w=36
+      text mrr "{mrr}" style=small
+    slot
+
+component Risk title="Failed payments" detail="" amount="$0" icon="credit-card"
+  row root w=fill h=60 gap=12 align=center role=link
+    icon glyph "{icon}" size=20 color=$muted
+    col words w=fill
+      text title "{title}" style=strong
+      text detail "{detail}" style=small
+    text amount "{amount}" style=strong
+    icon go "chevron-right" size=16 color=$muted
+
+component Move customer="" kind="New" plan="" date="" amount="" icon="arrow-up-right" tone=$accent
+  row root w=fill h=48 gap=16 align=center stroke=1,$line sides=top
+    text customer "{customer}" style=strong w=fill
+    row type w=132 gap=8 align=center
+      icon glyph "{icon}" size=16 color={tone}
+      text kind "{kind}" style=body
+    text plan "{plan}" style=body w=164
+    text date "{date}" style=body w=56
+    text amount "{amount}" style=strong w=80 align=right color={tone}
+
+component Plan name="" customers="" mrr="" share="10%" pct=""
+  col root w=fill gap=8
+    row top w=fill gap=8 align=baseline
+      text name "{name}" style=strong
+      text customers "{customers}" style=small w=fill
+      text mrr "{mrr}" style=strong
+      text pct "{pct}" style=small w=40 align=right
+    row track w=fill h=8 radius=4 fill=$bg clip=true
+      rect bar w={share} h=8 radius=4 fill=$accent
+
+component Sidebar page=overview|customers
+  col root w=224 px=12 py=24 gap=24
+    row brand w=fill px=12 gap=12 align=center
+      path mark d="M3 2 L3 22 M9 2 L9 22 M15 2 L15 22 M21 2 L21 22 M0 18 L24 6" w=24 h=24 vw=24 vh=24 stroke=2.5,$accent,center cap=round
+      text name "Tally" font="Geist" size=24 lh=32 weight=600 tracking=-0.7 color=$ink
+    col nav w=fill gap=4
+      Nav "Overview" icon="layout-dashboard" active={page==overview}
+      Nav "Revenue" icon="chart-column"
+      Nav "Customers" icon="users" active={page==customers}
+      Nav "Retention" icon="repeat"
+      Nav "Forecast" icon="trending-up"
+      Nav "Reports" icon="file-text"
+    spacer
+    col foot w=fill gap=4
+      Nav "Data sources" icon="plug"
+      Nav "Settings" icon="settings"
+      row user w=fill px=12 pt=16 gap=12 align=center
+        image avatar "lib:portrait-04" w=32 h=32 radius=full fit=cover alt="Ines Duarte"
+        col who w=fill
+          text person "Ines Duarte" style=strong
+          text org "Fieldnote" style=small
+
+component Tab label="All" count="0" active=false|true
+  row root h=40 px=12 gap=8 radius=8 align=center role=tab
+    text name "{label}" style=strong color=$muted
+    text count "{count}" style=body
+  when active=true
+    root.fill=$hover name.color=$ink
+
+component Customer name="" seats="" plan="Enterprise" status="Active" icon="circle-check" flag=$muted since="" renews="" trend="1,2" change="No change" tone=$muted mrr=""
+  row root w=fill h=56 px=24 gap=16 align=center stroke=1,$line sides=top role=link
+    col who w=fill
+      text name "{name}" style=strong
+      text seats "{seats} seats" style=small
+    text plan "{plan}" style=body w=88
+    row state w=144 gap=8 align=center
+      icon glyph "{icon}" size=16 color={flag}
+      text status "{status}" style=body color={flag}
+    text since "{since}" style=body w=104
+    text renews "{renews}" style=body w=104 tabular=true
+    chart trend kind=spark data="{trend}" w=112 h=24 color={tone} sw=1.5
+    text change "{change}" style=strong w=104 align=right color={tone}
+    text mrr "{mrr}" style=strong w=120 align=right
+
+screen Overview w=1440 h=hug fill=$bg
+  row app w=fill align=stretch
+    Sidebar page=overview
+    col main grow=1 pl=8 pr=32 pt=24 pb=32 gap=16
+      row header w=fill h=40 gap=8 align=center
+        row heading gap=12 align=baseline
+          text title "Overview" style=stat
+          text sync "Stripe synced 4 min ago" style=body
+        spacer
+        row range h=40 px=12 gap=8 radius=8 fill=$surface align=center role=button
+          icon cal "calendar" size=16 color=$muted
+          text when "Dec 1 – 22, 2026" style=strong
+          icon down "chevron-down" size=16 color=$muted
+        row filter h=40 px=12 gap=8 radius=8 fill=$surface align=center role=button
+          icon f "list-filter" size=16 color=$muted
+          text seg "All customers" style=strong
+        row share h=40 px=16 gap=8 radius=8 fill=$accent align=center role=button
+          text label "Share report" style=strong color=#FFFFFF
+      row hero w=fill gap=40 align=stretch justify=between style=card
+        col mrr w=304 gap=4
+          text label "Monthly recurring revenue" style=head
+          text value "$432,320" style=hero
+          text delta "+$19,940" style=strong color=$accent
+            span " since Dec 1, up 4.8%" color=$muted weight=400
+          spacer
+          chart year kind=area data="289.4,298.1,305.6,316.9,323.4,334.8,345.2,351.9,363.7,374.5,391.6,412.4,432.3" min=260 w=fill h=88 color=$accent sw=2
+          row ends w=fill pt=8 justify=between
+            text from "Dec 2025, $289.4K" style=small
+            text to "Up 49.4% in a year" style=small
+        frame bridge w=760 h=292 overlap=ok ignore=off-grid,scale
+          text a450 "$450K" pos=abs x=0 y=16 w=48 style=small
+          text a425 "$425K" pos=abs x=0 y=136 w=48 style=small
+          text a400 "$400K" pos=abs x=0 y=256 w=48 style=small
+          rect g450 pos=abs x=48 y=24 w=712 h=1 fill=$line
+          rect g425 pos=abs x=48 y=144 w=712 h=1 fill=$line
+          rect g400 pos=abs x=48 y=264 w=712 h=1 fill=$total
+          Link x=140 y=205
+          Link x=240 y=115
+          Link x=340 y=58
+          Link x=440 y=48
+          Link x=540 y=68
+          Link x=640 y=109
+          Step "Dec 1" value="$412,380" x=54 y=205 h=59 ly=181 tone=$total ink=$ink
+          Step "New" value="+$18,640" x=154 y=115 h=90 ly=91
+          Step "Expansion" value="+$11,920" x=254 y=58 h=57 ly=34
+          Step "Reactivation" value="+$2,150" x=354 y=48 h=10 ly=26
+          Step "Contraction" value="−$4,310" x=454 y=48 h=20 ly=72 tone=$loss ink=$loss
+          Step "Churn" value="−$8,460" x=554 y=68 h=41 ly=113 tone=$loss ink=$loss
+          Step "Today" value="$432,320" x=654 y=109 h=155 ly=85 tone=$ink ink=$ink
+      row kpis w=fill gap=24 style=card
+        Kpi "Annual run rate" value="$5.19M" was="$4.95M in November"
+        Kpi "Net revenue retention" value="109.4%" was="108.6% in November"
+        Kpi "Revenue churn" value="2.1%" was="2.4% in November"
+        Kpi "Revenue per customer" value="$131.64" was="$129.72 in November"
+        Kpi "Paying customers" value="3,284" was="3,179 in November"
+      row mid w=fill gap=16 align=stretch
+        col cohorts w=fill gap=16 style=card
+          col intro w=fill gap=4
+            text title "Revenue kept by signup month" style=head
+            text note "September lost 9% in its first month. Other cohorts lost 3–5%." style=body
+          col table w=fill gap=4
+            row cols w=fill gap=4
+              text c "Signed up" style=small w=132
+              text m0 "Start" style=small w=fill align=center
+              text m1 "Month 1" style=small w=fill align=center
+              text m2 "Month 2" style=small w=fill align=center
+              text m3 "Month 3" style=small w=fill align=center
+              text m4 "Month 4" style=small w=fill align=center
+              text m5 "Month 5" style=small w=fill align=center
+              text m6 "Month 6" style=small w=fill align=center
+            Cohort "Jun" mrr="$14,210"
+              Cell "100%"
+              Cell "96%" fill=#4860E9
+              Cell "93%" fill=#A9B6F7 ink=$ink
+              Cell "91%" fill=#A9B6F7 ink=$ink
+              Cell "89%" fill=#CBD3FB ink=$ink
+              Cell "88%" fill=#CBD3FB ink=$ink
+              Cell "87%" fill=#E6EAFD ink=$ink
+            Cohort "Jul" mrr="$12,870"
+              Cell "100%"
+              Cell "95%" fill=#4860E9
+              Cell "92%" fill=#A9B6F7 ink=$ink
+              Cell "90%" fill=#CBD3FB ink=$ink
+              Cell "88%" fill=#CBD3FB ink=$ink
+              Cell "86%" fill=#E6EAFD ink=$ink
+              Cell "" fill=transparent
+            Cohort "Aug" mrr="$15,640"
+              Cell "100%"
+              Cell "97%" fill=#4860E9
+              Cell "95%" fill=#4860E9
+              Cell "93%" fill=#A9B6F7 ink=$ink
+              Cell "92%" fill=#A9B6F7 ink=$ink
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+            Cohort "Sep" mrr="$16,320"
+              Cell "100%"
+              Cell "91%" fill=#A9B6F7 ink=$ink root.stroke=2,$loss
+              Cell "87%" fill=#E6EAFD ink=$ink
+              Cell "85%" fill=#E6EAFD ink=$ink
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+            Cohort "Oct" mrr="$17,450"
+              Cell "100%"
+              Cell "97%" fill=#4860E9
+              Cell "95%" fill=#4860E9
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+            Cohort "Nov" mrr="$19,080"
+              Cell "100%"
+              Cell "97%" fill=#4860E9
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+              Cell "" fill=transparent
+        col risk w=376 gap=16 style=card
+          col intro w=fill gap=4
+            text title "$14,180 at risk this month" style=head
+            text note "Revenue you can still save before Dec 31." style=body
+          col list w=fill
+            Risk "Failed payments" detail="23 customers, retry due" amount="$6,240" icon="credit-card"
+            Risk "Renewals with low usage" detail="5 customers, first on Dec 27" amount="$5,980" icon="calendar-clock"
+            Risk "Cards about to expire" detail="41 customers" amount="$1,960" icon="triangle-alert"
+          spacer
+          row retry w=fill h=40 radius=8 fill=$bg align=center justify=center role=button
+            text label "Retry failed payments" style=strong
+      row low w=fill gap=16 align=stretch
+        col moves w=fill gap=12 style=card
+          row intro w=fill justify=between align=center
+            text title "Largest changes in the last 7 days" style=head
+            row all h=24 align=center role=link
+              text label "View all" style=strong color=$accent
+          col rows w=fill
+            Move "Harbor & Pine" kind="New" plan="Enterprise" date="Dec 21" amount="+$2,480"
+            Move "Lumen Freight" kind="Expansion" plan="Team to Business" date="Dec 18" amount="+$1,140"
+            Move "Oakline Studio" kind="Churn" plan="Business" date="Dec 19" amount="−$890" icon="arrow-down-right" tone=$loss
+            Move "Fennel Health" kind="Reactivation" plan="Business" date="Dec 17" amount="+$420"
+            Move "Brightwater Labs" kind="Contraction" plan="Business to Team" date="Dec 16" amount="−$360" icon="arrow-down-right" tone=$loss
+        col plans w=376 gap=20 style=card
+          text title "Revenue by plan" style=head
+          Plan "Team" customers="1,034 customers" mrr="$139,590" share=32.3% pct="32.3%"
+          Plan "Enterprise" customers="52 customers" mrr="$128,900" share=29.8% pct="29.8%"
+          Plan "Business" customers="286 customers" mrr="$108,390" share=25.1% pct="25.1%"
+          Plan "Starter" customers="1,912 customers" mrr="$55,440" share=12.8% pct="12.8%"
+
+screen Customers w=1440 h=hug fill=$bg
+  row app w=fill align=stretch
+    Sidebar page=customers
+    col main grow=1 pl=8 pr=32 pt=24 pb=32 gap=16
+      row header w=fill h=40 gap=8 align=center
+        row heading gap=12 align=baseline
+          text title "Customers" style=stat
+          text sync "Stripe synced 4 min ago" style=body
+        spacer
+        row search w=280 h=40 px=12 gap=8 radius=8 fill=$surface align=center role=input label="Search customers"
+          icon glass "search" size=16 color=$muted
+          text hint "Search customers" style=body
+        row export h=40 px=16 gap=8 radius=8 fill=$accent align=center role=button
+          text label "Export CSV" style=strong color=#FFFFFF
+      col table w=fill fill=$surface radius=12 clip=true
+        row toolbar w=fill px=24 py=16 gap=8 align=center
+          Tab "All paying" count="3,284" active=true
+          Tab "New this month" count="142"
+          Tab "At risk" count="69"
+          Tab "Churned this month" count="46"
+          spacer
+          row planfilter h=40 px=12 gap=8 radius=8 fill=$bg align=center role=button
+            text label "All plans" style=strong
+            icon down "chevron-down" size=16 color=$muted
+          row more h=40 px=12 gap=8 radius=8 fill=$bg align=center role=button
+            icon f "list-filter" size=16 color=$muted
+            text label "Add filter" style=strong
+        row cols w=fill h=40 px=24 gap=16 align=center stroke=1,$line sides=top
+          text c1 "Customer" style=small w=fill
+          text c2 "Plan" style=small w=88
+          text c3 "Status" style=small w=144
+          text c4 "Customer since" style=small w=104
+          text c5 "Renews" style=small w=104
+          text c6 "Last 12 months" style=small w=112
+          text c7 "Since Dec 1" style=small w=104 align=right
+          row sort w=120 h=24 gap=4 align=center justify=end role=button
+            icon dir "arrow-down" size=12 color=$ink
+            text c8 "Monthly revenue" style=small weight=600 color=$ink
+        col rows w=fill
+          Customer "Marlow Logistics" seats="240" since="Mar 2023" renews="Mar 14, 2027" trend="5600,5600,5950,6300,6300,6300,6650,7000,7000,7350,7700,7700,8400" change="+$700" tone=$accent mrr="$8,400"
+          Customer "Quillon Bank" seats="250" since="Jan 2024" renews="Jan 9, 2027" trend="6380,6670,6670,6670,6670,6960,6960,6960,7250,7250,7250,7250,7250" mrr="$7,250"
+          Customer "Tessera Robotics" seats="230" since="Jun 2023" renews="Jun 1, 2027" trend="3600,3600,3900,4200,4200,4500,4800,5100,5100,5400,5700,6000,6900" change="+$900" tone=$accent mrr="$6,900"
+          Customer "Orchard Vale Foods" seats="204" since="Sep 2024" renews="Sep 22, 2027" trend="5400,5400,5400,5400,5700,5700,5700,5700,5700,6120,6120,6120,6120" mrr="$6,120"
+          Customer "Norrland Energy" seats="137" since="Feb 2022" renews="Feb 3, 2027" trend="6800,6800,6800,6800,6600,6600,6600,6400,6400,6280,6280,6280,5480" change="−$800" tone=$loss mrr="$5,480"
+          Customer "Pallas Insurance" seats="160" since="Oct 2024" renews="Oct 11, 2027" trend="4550,4550,4550,4875,4875,4875,4875,4875,4875,4875,5200,5200,5200" mrr="$5,200"
+          Customer "Kitebridge Media" seats="162" since="May 2025" renews="May 6, 2027" trend="2700,2700,3000,3000,3000,3600,3600,3900,3900,4320,4320,4320,4860" change="+$540" tone=$accent mrr="$4,860"
+          Customer "Soltera Clinics" seats="150" since="Jul 2023" renews="Jul 18, 2027" trend="4200,4200,4200,4200,4200,4200,4200,4500,4500,4500,4500,4500,4500" mrr="$4,500"
+          Customer "Drayton Supply" seats="144" plan="Business" since="Aug 2024" renews="Aug 19, 2027" trend="2700,2700,2700,3000,3000,3300,3300,3300,3600,3600,3960,3960,4320" change="+$360" tone=$accent mrr="$4,320"
+          Customer "Ostrava Print Co." seats="199" plan="Business" status="Payment failed" icon="credit-card" flag=$loss since="Apr 2024" renews="Jan 2, 2027" trend="3400,3400,3400,3600,3600,3600,3800,3800,3800,3980,3980,3980,3980" mrr="$3,980"
+          Customer "Juniper Row" seats="125" status="New" icon="user-plus" flag=$accent since="Dec 2026" renews="Dec 4, 2027" trend="0,0,0,0,0,0,0,0,0,0,0,0,3750" change="+$3,750" tone=$accent mrr="$3,750"
+          Customer "Calder Freight" seats="120" status="Low usage" icon="triangle-alert" flag=$loss since="Dec 2024" renews="Dec 27, 2026" trend="3300,3600,3600,3600,3900,3900,3900,3900,3600,3600,3600,3600,3600" mrr="$3,600"
+        row foot w=fill h=72 px=24 gap=8 align=center stroke=1,$line sides=top
+          text count "1–12 of 3,284" style=strong
+          text insight "These 12 bring in $64,360, 14.9% of monthly revenue." style=body
+          spacer
+          row prev h=40 px=12 radius=8 fill=$bg align=center role=button
+            text label "Previous" style=strong color=$muted
+          row next h=40 px=12 radius=8 fill=$bg align=center role=button
+            text label "Next" style=strong

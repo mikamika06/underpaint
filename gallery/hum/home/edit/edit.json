@@ -1,0 +1,13 @@
+{
+  "screen": "Home",
+  "type": "reorder",
+  "path": "Home/page/releases/list/Release[1]",
+  "after": "Home/page/releases/list/Release[2]",
+  "ms": 2340,
+  "removed": [
+    "        Release \"Slow Gold\" detail=\"Odette Marlowe · Album\" art=lib:album-10 about=\"Slow Gold cover: a profile in warm golden light\""
+  ],
+  "added": [
+    "        Release \"Slow Gold\" detail=\"Odette Marlowe · Album\" art=lib:album-10 about=\"Slow Gold cover: a profile in warm golden light\""
+  ]
+}
