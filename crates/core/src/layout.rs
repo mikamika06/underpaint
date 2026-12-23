@@ -55,6 +55,7 @@ impl Rect {
     }
 }
 
+#[derive(Clone)]
 pub struct SNode {
     pub el: El,
     pub parent: Option<usize>,
@@ -122,6 +123,7 @@ pub fn line_x(r: Rect, line_w: f32, align: TextAlign) -> f32 {
     }
 }
 
+#[derive(Clone)]
 pub struct Scene {
     pub name: String,
     pub w: f32,

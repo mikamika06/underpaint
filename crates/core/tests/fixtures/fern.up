@@ -1,0 +1,276 @@
+use "underpaint:kit/sage"
+
+tokens modes=light,dark
+  pot         #C87A5B
+  pot.rim     #B4654A
+  leaf.dark   #2F5D43    #4A8462
+  leaf.mid    #4A7C59    #659E76
+  leaf.light  #8DB383    #9CC691
+  tile.sage   #E3ECDD    #25342A
+  tile.sand   #F1E9D8    #342F23
+  tile.clay   #F5E3DA    #392820
+  tile.mist   #DFEAE6    #213330
+  accent      #C2410C    #FF7B50
+  accent.soft #FAE4DD    #3B231B
+  accent.ink  #A73503    #FF8760
+  onAccent    #FFFFFF    #121212
+  focus       #C2410C33  #FF7B5040
+  link        #A73503    #FF8760
+  chart.1     #C2410C    #FF7B50
+
+styles
+  display font=Manrope size=$font.5xl lh=52 weight=500 tracking=-1.2
+  title1 font=Manrope size=$font.3xl lh=40 weight=500 tracking=-0.6
+  title2 font=Manrope size=$font.2xl lh=32 weight=500 tracking=-0.4
+  title3 font=Manrope size=$font.xl lh=28 weight=500 tracking=-0.2
+  headline font=Manrope size=$font.lg lh=24 weight=600 tracking=-0.2
+  body font=Manrope size=$font.md lh=24 weight=400
+  bodyStrong font=Manrope size=$font.md lh=24 weight=600
+  footnote font=Manrope size=$font.sm lh=20 weight=400
+  label font=Manrope size=$font.sm lh=16 weight=500
+  caption font=Manrope size=$font.xs lh=16 weight=500
+  overline font=Manrope size=$font.xs lh=16 weight=600 tracking=1 case=upper
+  button font=Manrope size=$font.md lh=20 weight=600
+  numeral font=Manrope size=$font.5xl lh=52 weight=500 tracking=-1 tabular=true
+
+component Plant kind=monstera|snake|pothos|fiddle|calathea
+  stack root w=100 h=120 overlap=ok
+    path shadow d="M46 234 C46 228 154 228 154 234 C154 240 46 240 46 234 Z" vw=200 vh=240 w=fill h=fill fill=#1F3A2A1F
+    path mstem d="M98 162 C98 130 84 108 62 78 M102 162 C108 134 124 112 148 92 M100 162 L103 62" vw=200 vh=240 w=fill h=fill stroke=2,$leaf.mid visible={kind==monstera}
+    path mleft d="M98 108 C70 118 26 112 18 78 L50 80 L20 62 C24 46 36 36 54 36 L60 60 L70 36 C96 44 108 76 98 108 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.mid visible={kind==monstera}
+    path mright d="M108 126 C136 140 182 132 188 96 L156 100 L186 80 C182 64 168 56 150 58 L144 82 L134 58 C110 66 98 96 108 126 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.dark visible={kind==monstera}
+    path mtop d="M104 88 C82 80 66 62 70 40 L94 50 L76 26 C84 16 92 8 104 4 C118 10 128 18 134 30 L112 48 L138 42 C142 64 128 82 104 88 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.light visible={kind==monstera}
+    path mveins d="M98 106 C84 86 66 68 42 56 M108 124 C124 104 144 86 170 74 M104 86 L104 20" vw=200 vh=240 w=fill h=fill stroke=1,#FFFFFF66 visible={kind==monstera}
+    path sback d="M66 164 C54 138 44 112 48 80 C68 104 80 134 84 164 Z M112 164 C116 118 128 78 150 50 C154 98 142 134 130 164 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.mid visible={kind==snake}
+    path sfront d="M78 164 C66 120 64 66 80 26 C96 68 98 120 98 164 Z M96 164 C90 100 96 42 110 6 C124 48 122 112 114 164 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.dark visible={kind==snake}
+    path sstripe d="M80 44 C76 80 82 120 88 160 M110 24 C102 66 104 114 105 160 M144 68 C130 94 124 124 120 158 M54 96 C60 118 70 140 74 160" vw=200 vh=240 w=fill h=fill stroke=2,$leaf.light visible={kind==snake}
+    path pvine d="M70 164 C40 150 30 180 34 214 M130 164 C164 150 172 180 164 206 M100 160 C96 120 80 100 62 96 M100 160 C110 120 130 106 146 106" vw=200 vh=240 w=fill h=fill stroke=2,$leaf.mid visible={kind==pothos}
+    path pdark d="M70 104 C82 90 108 112 70 140 C32 112 58 90 70 104 Z M134 98 C146 84 172 106 134 134 C96 106 122 84 134 98 Z M36 190 C46 178 66 196 36 218 C6 196 26 178 36 190 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.dark visible={kind==pothos}
+    path pmid d="M102 72 C116 54 146 82 102 114 C58 82 88 54 102 72 Z M52 138 C62 126 84 144 52 168 C20 144 42 126 52 138 Z M162 182 C172 170 192 188 162 210 C132 188 152 170 162 182 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.mid visible={kind==pothos}
+    path plight d="M100 122 C112 108 134 128 100 154 C66 128 88 108 100 122 Z M152 134 C162 122 184 140 152 164 C120 140 142 122 152 134 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.light visible={kind==pothos}
+    path ftrunk d="M100 164 C96 130 104 90 100 46" vw=200 vh=240 w=fill h=fill stroke=3,#8A6A4A visible={kind==fiddle}
+    path fdark d="M98 98 C90 76 74 76 66 84 C46 70 22 78 20 102 C28 126 50 124 64 112 C78 124 94 118 98 98 Z M102 136 C110 114 126 114 134 122 C154 108 178 116 180 140 C172 164 150 162 136 150 C122 162 106 156 102 136 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.dark visible={kind==fiddle}
+    path fmid d="M102 74 C106 50 122 48 130 54 C146 36 174 42 178 64 C172 88 150 92 134 82 C122 96 106 92 102 74 Z M98 150 C90 130 76 130 68 138 C52 126 32 132 30 152 C38 172 56 172 68 162 C80 174 94 168 98 150 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.mid visible={kind==fiddle}
+    path ftop d="M100 62 C78 58 70 46 80 36 C68 22 76 4 100 2 C124 4 132 22 120 36 C130 46 122 58 100 62 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.light visible={kind==fiddle}
+    path fveins d="M100 58 L100 14 M98 98 L38 98 M102 74 L160 60 M102 136 L162 138 M98 150 L48 152" vw=200 vh=240 w=fill h=fill stroke=1,#FFFFFF66 visible={kind==fiddle}
+    path cdark d="M94 130 C58 140 18 118 18 80 C54 66 90 94 94 130 Z M106 130 C142 140 182 118 182 80 C146 66 110 94 106 130 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.dark visible={kind==calathea}
+    path cmid d="M100 126 C62 102 62 48 100 14 C138 48 138 102 100 126 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.mid visible={kind==calathea}
+    path clight d="M94 162 C70 178 34 170 22 142 C50 122 84 134 94 162 Z M106 162 C130 178 166 170 178 142 C150 122 116 134 106 162 Z" vw=200 vh=240 w=fill h=fill fill=$leaf.light visible={kind==calathea}
+    path cveins d="M100 122 L100 28 M100 100 L78 76 M100 100 L122 76 M100 76 L84 54 M100 76 L116 54 M94 130 L32 90 M106 130 L168 90 M90 160 L36 146 M110 160 L164 146" vw=200 vh=240 w=fill h=fill stroke=1.5,#FFFFFF80 visible={kind==calathea}
+    path pot d="M58 172 L142 172 L131 228 C130 233 127 235 122 235 L78 235 C73 235 70 233 69 228 Z" vw=200 vh=240 w=fill h=fill fill=$pot
+    path rim d="M54 158 L146 158 C149 158 150 160 150 162 L150 172 C150 175 149 176 146 176 L54 176 C51 176 50 175 50 172 L50 162 C50 160 51 158 54 158 Z" vw=200 vh=240 w=fill h=fill fill=$pot.rim
+
+component PlantCard kind=monstera|snake|pothos|fiddle|calathea tone=$tile.sage name=Monstera note="Bright, indirect light" price=€34
+  col root w=fill gap=8 role=button
+    stack art w=fill h=152 radius=$radius.card fill={tone} align=end justify=center clip=true
+      col holder w=fill h=152 align=center justify=end pb=8
+        Plant kind={kind} w=108 h=128
+    col info w=fill gap=0
+      text name "{name}" style=bodyStrong color=$ink
+      text note "{note}" style=footnote color=$muted
+      text price "{price}" style=bodyStrong color=$accent.ink
+
+component Line kind=monstera|pothos tone=$tile.sage name=Monstera detail="Medium · terracotta pot" qty=1 price=€34
+  row root w=fill h=72 gap=12 align=center
+    col art w=64 h=72 radius=12 fill={tone} align=center justify=center
+      Plant kind={kind} w=48 h=56
+    col body grow=1 gap=2
+      text name "{name}" style=bodyStrong color=$ink
+      text detail "{detail}" style=footnote color=$muted
+      text qty "Qty {qty}" style=footnote color=$muted
+    text price "{price}" style=bodyStrong color=$ink
+
+component Care icon=sun label=Light value=Bright
+  col root w=fill py=12 gap=4 align=center radius=$radius.md fill=$surface stroke=1,$line
+    icon glyph "{icon}" size=20 color=$accent.ink
+    text value "{value}" style=bodyStrong color=$ink
+    text label "{label}" style=footnote color=$muted
+
+page "Fern"
+  screen onboarding w=390 h=844 fill=$bg x=0 y=0
+    col page w=fill h=fill
+      StatusBar
+      col body w=fill h=fill px=24 pt=8 gap=20
+        stack hero w=fill h=400 radius=171,171,28,28 fill=$tile.sage clip=true overlap=ok align=end justify=center
+          col holder w=fill h=400 align=center justify=end pb=20
+            Plant kind=monstera w=280 h=336
+          row brand pos=abs x=1 y=20 w=340 gap=8 justify=center align=center
+            icon mark "ph:leaf-fill" size=20 color=$accent.ink
+            text word "Fern" style=title3 color=$ink
+        col copy w=fill gap=8 align=center
+          text title "Bring a little\ngreen home" style=title1 color=$ink align=center w=fill
+          text sub "Healthy plants delivered to your door, with care reminders that keep them that way." style=body color=$muted align=center w=fill
+        row dots w=fill gap=8 justify=center
+          rect on w=24 h=8 radius=full fill=$accent
+          rect off1 w=8 h=8 radius=full fill=$line2
+          rect off2 w=8 h=8 radius=full fill=$line2
+        spacer
+        col actions w=fill gap=4
+          Button "Get started" size=lg trail=arrow-right root.w=fill
+          Button "I already have an account" variant=ghost root.w=fill
+      HomeIndicator
+
+  screen home w=390 h=844 fill=$bg x=470 y=0
+    col page w=fill h=fill
+      StatusBar
+      col body w=fill h=fill px=20 pt=8 gap=12
+        row header w=fill gap=12 align=center
+          col hello grow=1 gap=2
+            text date "Wednesday, 23 December" style=footnote color=$muted
+            text title "Hello, Dana" style=title2 color=$ink
+          Avatar src=lib:portrait-09
+        Search text="Search plants and pots" root.w=fill
+        row hero w=fill h=152 radius=$radius.card fill=$accent clip=true pl=20 pr=8 gap=8
+          col copy grow=1 h=fill justify=center gap=8
+            text over "WINTER CARE" style=overline color=$onAccent
+            text head "Water less, mist a little more" style=headline color=$onAccent w=fill
+            row link gap=4 h=44 align=center role=button
+              text label "Read the guide" style=bodyStrong color=$onAccent
+              icon go "arrow-right" size=16 color=$onAccent
+          col art w=120 h=152 justify=end align=center pb=4
+            col disc w=112 h=140 radius=56,56,12,12 fill=$tile.sand align=center justify=end pb=4
+              Plant kind=snake w=100 h=120
+        row section w=fill align=center justify=between h=44
+          text title "New this week" style=headline color=$ink
+          row all h=44 w=64 align=center justify=end role=button
+            text label "See all" style=label color=$accent.ink
+        row cards w=fill gap=12 align=start
+          PlantCard kind=calathea tone=$tile.mist name=Calathea note="Low light, humid" price=€29
+          PlantCard kind=fiddle tone=$tile.clay name="Fiddle-leaf fig" note="Bright, indirect" price=€48
+        col water w=fill px=16 radius=$radius.card fill=$surface stroke=1,$line
+          ListRow title="Monty and Cleo are thirsty" detail="Water today, about 200 ml each" icon=droplet
+      TabBar
+        TabItem icon=ph:house-fill label=Home active=true
+        TabItem icon=ph:potted-plant label=Shop
+        TabItem icon=ph:basket label=Basket
+        TabItem icon=ph:user label=Profile
+
+  screen list w=390 h=844 fill=$bg x=940 y=0
+    col page w=fill h=fill
+      StatusBar
+      NavBar title="All plants" action=sliders-horizontal
+      col body w=fill h=fill px=20 gap=12
+        row chips w=fill gap=8
+          Chip "All" selected=true
+          Chip "Easy care"
+          Chip "Pet safe"
+          Chip "Low light"
+        row meta w=fill justify=between
+          text count "24 plants" style=footnote color=$muted
+          text sort "Sorted by popular" style=footnote color=$muted
+        row r1 w=fill gap=12
+          PlantCard kind=monstera tone=$tile.sage name=Monstera note="Bright, indirect" price=€34
+          PlantCard kind=snake tone=$tile.sand name="Snake plant" note="Almost any light" price=€22
+        row r2 w=fill gap=12
+          PlantCard kind=pothos tone=$tile.clay name="Golden pothos" note="Trails happily" price=€16
+          PlantCard kind=calathea tone=$tile.mist name=Calathea note="Low light, humid" price=€29
+        row promo w=fill h=56 px=16 gap=12 align=center radius=$radius.card fill=$tile.sage
+          icon truck "truck" size=20 color=$accent.ink
+          text msg "Free delivery on orders over €75" style=bodyStrong color=$ink
+      TabBar
+        TabItem icon=ph:house label=Home
+        TabItem icon=ph:potted-plant-fill label=Shop active=true
+        TabItem icon=ph:basket label=Basket
+        TabItem icon=ph:user label=Profile
+
+  screen detail w=390 h=844 fill=$bg x=1410 y=0
+    col page w=fill h=fill
+      col hero w=fill h=372 fill=$tile.sage radius=0,0,32,32
+        StatusBar
+        row bar w=fill px=16 justify=between
+          IconButton icon=chevron-left label=Back variant=float
+          IconButton icon=heart label="Save to favourites" variant=float
+        col art w=fill h=fill align=center justify=end pb=8
+          Plant kind=monstera w=220 h=264
+      col body w=fill h=fill px=20 pt=20 gap=16
+        row head w=fill gap=12 align=start
+          col names grow=1 gap=2
+            text title "Monstera" style=title1 color=$ink
+            text latin "Monstera deliciosa · 4.9 (212 reviews)" style=footnote color=$muted
+          text price "€34" style=title2 color=$accent.ink
+        row care w=fill gap=8
+          Care icon=sun label=Light value=Indirect
+          Care icon=droplet label=Water value=Weekly
+          Care icon=paw-print label=Pets value=Toxic
+        text about "Big split leaves that grow fast and forgive the odd missed watering. Arrives 50–60 cm tall." style=body color=$muted w=fill
+        row sizes w=fill gap=8 align=center
+          text label "Size" style=bodyStrong color=$ink grow=1
+          Chip "Small"
+          Chip "Medium" selected=true
+          Chip "Large"
+        spacer
+        Button "Add to basket · €34" size=lg icon=ph:basket root.w=fill
+      HomeIndicator
+
+  screen checkout w=390 h=844 fill=$bg x=1880 y=0
+    col page w=fill h=fill
+      StatusBar
+      NavBar title=Checkout
+      col body w=fill h=fill px=20 gap=12
+        col items w=fill gap=8
+          Line kind=monstera tone=$tile.sage name=Monstera detail="Medium · terracotta pot" qty=1 price=€34.00
+          Line kind=pothos tone=$tile.clay name="Golden pothos" detail="Small · terracotta pot" qty=2 price=€32.00
+        col info w=fill px=16 radius=$radius.card fill=$surface stroke=1,$line
+          ListRow title="Nora Lindqvist" detail="14 Alder Lane, Flat 3" icon=map-pin divider=true
+          ListRow title="Tue, 29 December" detail="Heat-packed, 9:00–13:00" icon=truck divider=true
+          ListRow title="Visa ending 4821" detail="Expires 08/29" icon=credit-card
+        col totals w=fill gap=8 pt=4
+          row sub w=fill justify=between
+            text k "Subtotal" style=body color=$muted
+            text v "€66.00" style=body color=$ink
+          row ship w=fill justify=between
+            text k "Delivery" style=body color=$muted
+            text v "€4.90" style=body color=$ink
+          divider color=$line
+          row total w=fill justify=between align=center
+            text k "Total" style=headline color=$ink
+            text v "€70.90" style=title2 color=$ink
+        spacer
+        Button "Pay €70.90" size=lg icon=lock root.w=fill
+      HomeIndicator
+
+  screen profile w=390 h=844 fill=$bg x=2350 y=0
+    col page w=fill h=fill
+      StatusBar
+      NavBar title=Profile lead=none action=settings
+      col body w=fill h=fill px=20 gap=16
+        row who w=fill gap=16 align=center
+          Avatar src=lib:portrait-09 size=lg
+          col text grow=1 gap=2
+            text name "Nora Lindqvist" style=title3 color=$ink
+            text since "Growing with Fern since 2024" style=footnote color=$muted
+        row section w=fill justify=between align=center
+          text title "My plants" style=headline color=$ink
+          text count "2 need water" style=label color=$accent.ink
+        row plants w=fill gap=8
+          col p1 w=fill gap=4 align=center
+            col art w=fill h=104 radius=$radius.md fill=$tile.sage align=center justify=end pb=4
+              Plant kind=monstera w=68 h=80
+            text n "Monty" style=label color=$ink
+            text d "Today" style=footnote color=$accent.ink
+          col p2 w=fill gap=4 align=center
+            col art w=fill h=104 radius=$radius.md fill=$tile.sand align=center justify=end pb=4
+              Plant kind=snake w=68 h=80
+            text n "Sid" style=label color=$ink
+            text d "In 9 days" style=footnote color=$muted
+          col p3 w=fill gap=4 align=center
+            col art w=fill h=104 radius=$radius.md fill=$tile.mist align=center justify=end pb=4
+              Plant kind=calathea w=68 h=80
+            text n "Cleo" style=label color=$ink
+            text d "Today" style=footnote color=$accent.ink
+          col p4 w=fill gap=4 align=center
+            col art w=fill h=104 radius=$radius.md fill=$tile.clay align=center justify=end pb=4
+              Plant kind=pothos w=68 h=80
+            text n "Pip" style=label color=$ink
+            text d "In 3 days" style=footnote color=$muted
+        col menu w=fill px=16 radius=$radius.card fill=$surface stroke=1,$line
+          ListRow title="Watering reminders" icon=bell value=8:00 divider=true
+          ListRow title=Orders icon=package value=4 divider=true
+          ListRow title=Addresses icon=map-pin divider=true
+          ListRow title="Payment methods" icon=credit-card divider=true
+          ListRow title="Help and plant doctor" icon=circle-help
+      TabBar
+        TabItem icon=ph:house label=Home
+        TabItem icon=ph:potted-plant label=Shop
+        TabItem icon=ph:basket label=Basket
+        TabItem icon=ph:user-fill label=Profile active=true

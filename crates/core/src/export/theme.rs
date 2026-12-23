@@ -1,4 +1,6 @@
 use super::names::slug;
+use std::cell::RefCell;
+use std::rc::Rc;
 use crate::ast::Doc;
 use crate::value::{parse_color, parse_num, parse_shadows, parse_type_style, Color, Shadow};
 
@@ -20,6 +22,22 @@ pub struct Theme {
     pub modes: Vec<String>,
     pub mode_colors: Vec<Vec<(String, Color)>>,
     pub urls: Vec<(String, String)>,
+    pub pins: Rc<RefCell<Vec<Pin>>>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pin {
+    base: [u8; 4],
+    token: Option<usize>,
+    varies: bool,
+}
+
+const PIN_STEP: f32 = 0.0005;
+const PIN_MAX: usize = 900;
+
+fn bytes(c: Color) -> [u8; 4] {
+    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    [q(c.r), q(c.g), q(c.b), q(c.a)]
 }
 
 fn resolve_value(tokens: &[(String, String)], v: &str, depth: usize) -> String {
@@ -71,8 +89,7 @@ fn strip_group<'a>(name: &'a str, groups: &[&str]) -> Option<&'a str> {
 }
 
 fn same_color(a: Color, b: Color) -> bool {
-    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as i32;
-    q(a.r) == q(b.r) && q(a.g) == q(b.g) && q(a.b) == q(b.b) && q(a.a) == q(b.a)
+    bytes(a) == bytes(b)
 }
 
 impl Theme {
@@ -158,7 +175,67 @@ impl Theme {
     }
 
     pub fn color(&self, c: Color) -> Option<&str> {
-        self.colors.iter().find(|(_, v)| same_color(*v, c)).map(|(n, _)| n.as_str())
+        match self.pinned(c) {
+            Some(p) => p.token.and_then(|i| self.colors.get(i)).map(|(n, _)| n.as_str()),
+            None => self.colors.iter().find(|(_, v)| same_color(*v, c)).map(|(n, _)| n.as_str()),
+        }
+    }
+
+    pub fn varies(&self, c: Color) -> bool {
+        self.pinned(c).map(|p| p.varies).unwrap_or(false)
+    }
+
+    fn pinned(&self, c: Color) -> Option<Pin> {
+        let x = c.r * 255.0;
+        let d = (x - x.round()).abs();
+        let k = (d / PIN_STEP).round();
+        if k < 1.0 || (d - k * PIN_STEP).abs() > PIN_STEP / 4.0 {
+            return None;
+        }
+        self.pins.borrow().get(k as usize - 1).copied().filter(|p| p.base == bytes(c))
+    }
+
+    pub fn pin(&mut self, values: &[Color], only: Option<usize>, synth: bool) -> Option<Color> {
+        let base = *values.first()?;
+        let modes: Vec<usize> = match only {
+            Some(m) => vec![m],
+            None => (0..values.len()).collect(),
+        };
+        let varies = modes.iter().any(|&m| values.get(m).map(|v| !same_color(*v, values[modes[0]])).unwrap_or(false));
+        let matches = |name: &str, m: usize| {
+            let v = self.mode_colors.get(m).and_then(|list| list.iter().find(|(n, _)| n == name));
+            matches!((v, values.get(m)), (Some((_, a)), Some(b)) if same_color(*a, *b))
+        };
+        let mut token = self.colors.iter().position(|(n, _)| modes.iter().all(|&m| matches(n, m)));
+        if token.is_none() && varies && synth {
+            let mut k = 1;
+            while self.colors.iter().any(|(n, _)| *n == format!("mix-{}", k)) {
+                k += 1;
+            }
+            let name = format!("mix-{}", k);
+            for (m, list) in self.mode_colors.iter_mut().enumerate() {
+                list.push((name.clone(), values.get(m).copied().unwrap_or(base)));
+            }
+            token = Some(self.colors.len());
+            self.colors.push((name, base));
+        }
+        let pin = Pin { base: bytes(base), token, varies };
+        let found = self.pins.borrow().iter().position(|p| *p == pin);
+        let k = match found {
+            Some(k) => k,
+            None => {
+                let mut pins = self.pins.borrow_mut();
+                if pins.len() >= PIN_MAX {
+                    return None;
+                }
+                pins.push(pin);
+                pins.len() - 1
+            }
+        };
+        let q = (base.r.clamp(0.0, 1.0) * 255.0).round();
+        let d = (k + 1) as f32 * PIN_STEP;
+        let r = if q >= 128.0 { (q - d) / 255.0 } else { (q + d) / 255.0 };
+        Some(Color { r, ..base })
     }
 
     pub fn radius(&self, v: f32) -> Option<&str> {
@@ -170,6 +247,7 @@ impl Theme {
             .iter()
             .find(|(_, v)| {
                 v.len() == s.len()
+                    && s.iter().all(|b| !self.varies(b.color))
                     && v.iter().zip(s).all(|(a, b)| {
                         (a.x - b.x).abs() < 0.01 && (a.y - b.y).abs() < 0.01 && (a.blur - b.blur).abs() < 0.01 && (a.spread - b.spread).abs() < 0.01 && same_color(a.color, b.color)
                     })

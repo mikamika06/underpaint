@@ -85,7 +85,7 @@ fn css_style_object(css: &str) -> String {
     format!("{{{{ {} }}}}", parts.join(", "))
 }
 
-fn span_style(sp: &crate::text::Span, deco: Option<(bool, bool)>) -> String {
+fn span_style(sp: &crate::text::Span, deco: Option<(bool, bool)>, theme: &Theme) -> String {
     let mut c = String::new();
     if let Some(f) = &sp.family {
         c.push_str(&format!("font-family:{};", crate::text::css_stack(f)));
@@ -100,7 +100,10 @@ fn span_style(sp: &crate::text::Span, deco: Option<(bool, bool)>) -> String {
         c.push_str(if v { "font-style:italic;" } else { "font-style:normal;" });
     }
     if let Some(v) = sp.color {
-        c.push_str(&format!("color:{};", v.hex()));
+        match theme.color(v) {
+            Some(n) if theme.varies(v) => c.push_str(&format!("color:var(--color-{});", n)),
+            _ => c.push_str(&format!("color:{};", v.hex())),
+        }
     }
     if let Some(v) = sp.tracking {
         c.push_str(&format!("letter-spacing:{}px;", num(v)));
@@ -126,7 +129,7 @@ fn deco_css(u: bool, s: bool) -> &'static str {
     }
 }
 
-pub fn span_parts(e: &crate::model::El) -> Option<Vec<(String, String)>> {
+pub fn span_parts(e: &crate::model::El, theme: &Theme) -> Option<Vec<(String, String)>> {
     if e.spans.is_empty() {
         return Some(Vec::new());
     }
@@ -137,14 +140,14 @@ pub fn span_parts(e: &crate::model::El) -> Option<Vec<(String, String)>> {
         e.spans
             .iter()
             .map(|sp| {
-                let css = span_style(sp, None);
+                let css = span_style(sp, None, theme);
                 (sp.text.clone(), if css.is_empty() { String::new() } else { css_style_object(&css) })
             })
             .collect(),
     )
 }
 
-pub fn rich_text(e: &crate::model::El) -> String {
+pub fn rich_text(e: &crate::model::El, theme: &Theme) -> String {
     let own = e.text.as_deref().unwrap_or("");
     let wrap = e.valign != crate::text::VAlign::Top && e.max_lines.is_none();
     if e.spans.is_empty() && !wrap {
@@ -161,7 +164,7 @@ pub fn rich_text(e: &crate::model::El) -> String {
     }
     for sp in &e.spans {
         let deco = if split { Some((sp.underline.unwrap_or(e.underline), sp.strike.unwrap_or(e.strike))) } else { None };
-        let css = span_style(sp, deco);
+        let css = span_style(sp, deco, theme);
         if css.is_empty() {
             out.push_str(&jsx_text_inline(&sp.text));
         } else {
@@ -325,7 +328,7 @@ impl<'a> Writer<'a> {
                 let _ = writeln!(out, "{}</svg>", pad);
             }
             Tag::P | Tag::Span | Tag::H(_) => {
-                let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, rich_text(e), tag.name());
+                let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, rich_text(e, self.theme), tag.name());
             }
             _ => {
                 if n.children.is_empty() {
@@ -503,8 +506,7 @@ pub fn screen_slugs(scenes: &[&Scene]) -> Vec<String> {
     out
 }
 
-pub fn project(input: &Input, opts: &Options) -> Vec<File> {
-    let mut theme = Theme::from_doc(&input.loaded.doc);
+pub fn project(input: &Input, mut theme: Theme, opts: &Options) -> Vec<File> {
     let assets = assets::collect(input);
     theme.urls = assets.urls("/");
     let mut icons = Icons { used: BTreeMap::new() };
@@ -565,8 +567,7 @@ pub fn project(input: &Input, opts: &Options) -> Vec<File> {
     out
 }
 
-pub fn snippets(input: &Input) -> Vec<File> {
-    let mut theme = Theme::from_doc(&input.loaded.doc);
+pub fn snippets(input: &Input, mut theme: Theme) -> Vec<File> {
     let assets = assets::collect(input);
     theme.urls = assets.urls("/");
     let mut icons = Icons { used: BTreeMap::new() };

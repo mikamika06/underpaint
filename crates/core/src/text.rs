@@ -1219,7 +1219,7 @@ pub fn css_text_extra(e: &El) -> String {
     c
 }
 
-fn span_css(s: &Span) -> String {
+fn span_css(s: &Span, paint: &dyn Fn(Color) -> String) -> String {
     let mut c = String::new();
     if let Some(f) = &s.family {
         c.push_str(&format!("font-family:{};", css_stack(f)));
@@ -1234,7 +1234,7 @@ fn span_css(s: &Span) -> String {
         c.push_str(if v { "font-style:italic;" } else { "font-style:normal;" });
     }
     if let Some(v) = s.color {
-        c.push_str(&format!("color:{};", v.css()));
+        c.push_str(&format!("color:{};", paint(v)));
     }
     if let Some(v) = s.tracking {
         c.push_str(&format!("letter-spacing:{};", css_px(v)));
@@ -1258,11 +1258,15 @@ fn deco_css(u: bool, s: bool) -> String {
 }
 
 pub fn html_text_content(e: &El) -> String {
+    html_text_content_with(e, &|c| c.css())
+}
+
+pub fn html_text_content_with(e: &El, paint: &dyn Fn(Color) -> String) -> String {
     let split = e.spans.iter().any(|s| s.underline.is_some() || s.strike.is_some());
     let own = css_esc(e.text.as_deref().unwrap_or(""));
     let mut out = if split && !own.is_empty() { format!("<span style=\"{}\">{}</span>", deco_css(e.underline, e.strike), own) } else { own };
     for s in &e.spans {
-        let mut c = span_css(s);
+        let mut c = span_css(s, paint);
         if split {
             c.push_str(&deco_css(s.underline.unwrap_or(e.underline), s.strike.unwrap_or(e.strike)));
         }

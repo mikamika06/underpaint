@@ -419,7 +419,7 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                 }
             }
             Decl::Color(c) => {
-                if super::theme::is_plain(*c) {
+                if super::theme::is_plain(*c) && !theme.varies(*c) {
                     out.push(format!("text-{}", color(*c, &Theme::default())));
                 } else {
                     out.push(format!("text-{}", color(*c, theme)));

@@ -38,7 +38,7 @@ pub fn color(c: Color, theme: &Theme) -> String {
 }
 
 pub fn ink(c: Color, theme: &Theme) -> String {
-    if super::theme::is_plain(c) {
+    if super::theme::is_plain(c) && !theme.varies(c) {
         c.hex()
     } else {
         color(c, theme)
@@ -238,6 +238,7 @@ pub struct Analysis {
     pub decls: Vec<Vec<Decl>>,
     pub css: Vec<Vec<(&'static str, String)>>,
     pub classes: Vec<String>,
+    pub theme: Theme,
 }
 
 pub fn analyze(s: &Scene, theme: &Theme, doc: &crate::ast::Doc) -> Analysis {
@@ -267,7 +268,7 @@ pub fn analyze(s: &Scene, theme: &Theme, doc: &crate::ast::Doc) -> Analysis {
         .collect();
     let classes = assign_classes(s, &keys);
     let mode_class: Vec<Option<String>> = cx.modes.iter().map(|m| m.and_then(|m| theme.mode_class(m))).collect();
-    Analysis { overlay, cx, decls, css, classes, mode_class }
+    Analysis { overlay, cx, decls, css, classes, mode_class, theme: theme.clone() }
 }
 
 pub fn overlay_css(decls: &[Decl], theme: &Theme) -> Option<String> {
@@ -463,11 +464,18 @@ pub fn icon_attrs(s: &Scene, i: usize) -> String {
     a
 }
 
-pub fn text_html(e: &crate::model::El) -> String {
+pub fn span_color(c: Color, theme: &Theme) -> String {
+    match theme.color(c) {
+        Some(n) if theme.varies(c) => format!("var(--color-{})", n),
+        _ => c.css(),
+    }
+}
+
+pub fn text_html(e: &crate::model::El, theme: &Theme) -> String {
     if e.spans.is_empty() && (e.valign == crate::text::VAlign::Top || e.max_lines.is_some()) {
         esc(e.text.as_deref().unwrap_or(""))
     } else {
-        crate::text::html_text_content(e)
+        crate::text::html_text_content_with(e, &|c| span_color(c, theme))
     }
 }
 
@@ -532,7 +540,7 @@ fn walk(s: &Scene, an: &Analysis, i: usize, depth: usize, annotate: bool, image_
             let _ = writeln!(out, "{}</svg>", pad);
         }
         Tag::P | Tag::Span | Tag::H(_) => {
-            let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, text_html(e), tag.name());
+            let _ = writeln!(out, "{}<{}{}>{}</{}>", pad, tag.name(), attrs, text_html(e, &an.theme), tag.name());
         }
         _ => {
             if n.children.is_empty() {
@@ -604,8 +612,7 @@ pub fn screen_page(input: &Input, s: &Scene, theme: &Theme, assets: &Assets, ann
     (page(&s.name, &head, &b), rules(&an))
 }
 
-pub fn files(input: &Input, opts: &Options) -> Vec<File> {
-    let mut theme = Theme::from_doc(&input.loaded.doc);
+pub fn files(input: &Input, mut theme: Theme, opts: &Options) -> Vec<File> {
     let assets = assets::collect(input);
     theme.urls = assets.urls("");
     let names = folders(&input.scenes);
@@ -640,8 +647,7 @@ fn slug_or(name: &str) -> String {
     }
 }
 
-pub fn css_files(input: &Input) -> Vec<File> {
-    let mut theme = Theme::from_doc(&input.loaded.doc);
+pub fn css_files(input: &Input, mut theme: Theme) -> Vec<File> {
     let assets = assets::collect(input);
     theme.urls = assets.urls("");
     let faces = assets.font_faces(&|f| f.file.clone());
