@@ -15,6 +15,7 @@ mod rhythm;
 mod safe_area;
 mod scale;
 mod spacing;
+mod tokens;
 
 use crate::layout::{line_x, Rect, Scene};
 use crate::model::Kind;
@@ -26,6 +27,7 @@ use std::collections::HashSet;
 pub use context::{parse_range, token_kind, Context};
 pub use contrast::background_pixmap;
 pub use overlay::{content_rects, draw_overlay};
+pub use tokens::token_defects;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Severity {
@@ -111,6 +113,7 @@ pub const CHECKS: &[&str] = &[
     "measure",
     "safe-area",
     "balance",
+    "token-contrast",
 ];
 
 impl Report {
@@ -427,6 +430,9 @@ pub fn run_with(scene: &Scene, engine: &TextEngine, only: Option<&[String]>, cx:
     }
     if want("alt-text") || want("missing-image") {
         access::check_alt(&mut c);
+    }
+    if want("token-contrast") {
+        c.out.extend(cx.token_defects.iter().cloned());
     }
     let mut defects = c.out;
     if let Some(o) = only {

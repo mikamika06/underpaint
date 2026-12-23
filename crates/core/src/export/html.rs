@@ -357,6 +357,14 @@ pub fn mode_rules(theme: &Theme, indent: &str) -> String {
         }
         let _ = writeln!(out, "{}}}\n", indent);
     }
+    if let Some(colors) = theme.modes.iter().position(|m| m.eq_ignore_ascii_case("dark")).filter(|&d| d > 0).and_then(|d| theme.mode_colors.get(d)) {
+        let _ = writeln!(out, "{}@media (prefers-color-scheme: dark) {{", indent);
+        let _ = writeln!(out, "{}  :root {{", indent);
+        for (n, c) in colors {
+            let _ = writeln!(out, "{}    --color-{}: {};", indent, n, c.hex());
+        }
+        let _ = writeln!(out, "{}  }}\n{}}}\n", indent, indent);
+    }
     out
 }
 

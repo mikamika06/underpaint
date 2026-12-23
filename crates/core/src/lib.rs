@@ -1,5 +1,6 @@
 pub mod art;
 pub mod ast;
+pub mod brand;
 pub mod chart;
 pub mod checks;
 pub mod diff;
@@ -187,7 +188,9 @@ impl Engine {
         };
         let ctx = layout::LayoutCtx { text: &self.text, loader: &loader };
         let relayout = |w: f32| screen.map(|s| layout::layout_at_width(s, &ctx, w));
-        let cx = checks::Context::new(&tokens, &props).with_relayout(&relayout);
+        let used = loaded.doc.screens().find(|n| n.name.as_deref() == Some(scene.name.as_str())).map(|n| model::tokens_used(&loaded.doc, n)).unwrap_or_default();
+        let mut cx = checks::Context::new(&tokens, &props).with_relayout(&relayout);
+        cx.token_defects = checks::token_defects(&loaded.doc.tokens, &used, scene.w, scene.h);
         checks::run_with(scene, &self.text, only, &cx)
     }
 

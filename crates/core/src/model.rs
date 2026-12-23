@@ -1753,6 +1753,28 @@ pub fn subst_tokens(tokens: &HashMap<String, String>, v: &str) -> String {
     r.subst_tokens(v, 0, 0, 0).unwrap_or_else(|| v.to_string())
 }
 
+pub fn tokens_used(doc: &Doc, frame: &Node) -> HashSet<String> {
+    let mut r = Resolver::new(doc);
+    let mut n = r.expand(frame, 0);
+    r.apply_styles(&mut n);
+    let mut out = HashSet::new();
+    n.walk(&mut |x| {
+        for (_, v) in &x.props {
+            let mut rest = v.as_str();
+            while let Some(i) = rest.find('$') {
+                let tail = &rest[i + 1..];
+                let end = tail.find(|c: char| !is_token_char(c)).unwrap_or(tail.len());
+                let name = tail[..end].trim_end_matches('.');
+                if !name.is_empty() {
+                    out.insert(name.to_string());
+                }
+                rest = &tail[end..];
+            }
+        }
+    });
+    out
+}
+
 pub fn resolve(doc: &Doc) -> Vec<Screen> {
     let frames: Vec<&Node> = doc.screens().collect();
     resolve_frames(doc, &frames, None)
@@ -1827,6 +1849,10 @@ pub fn resolve_frames(doc: &Doc, frames: &[&Node], mode: Option<&str>) -> Vec<Sc
 }
 
 pub fn merge_docs(base: &mut Doc, other: Doc) {
+    let modes = if base.tokens.modes.is_empty() { other.tokens.modes.len() } else { base.tokens.modes.len() };
+    let own: Vec<String> = base.tokens.items.iter().filter(|t| !base.tokens.imported.contains(&t.name)).map(|t| t.name.clone()).collect();
+    let pending: Vec<String> = base.tokens.items.iter().filter(|t| t.values.len() < modes && other.tokens.get(&t.name).is_some()).map(|t| t.name.clone()).collect();
+    let model = if pending.is_empty() { None } else { Some(other.tokens.clone()) };
     let mut items = other.tokens.items;
     for t in base.tokens.items.drain(..) {
         items.retain(|x| x.name != t.name);
@@ -1835,6 +1861,10 @@ pub fn merge_docs(base: &mut Doc, other: Doc) {
     base.tokens.items = items;
     if base.tokens.modes.is_empty() {
         base.tokens.modes = other.tokens.modes;
+    }
+    base.tokens.imported = base.tokens.items.iter().filter(|t| !own.contains(&t.name)).map(|t| t.name.clone()).collect();
+    if let Some(model) = model {
+        crate::brand::derive_missing(&mut base.tokens, &model, &pending);
     }
     for st in other.styles.items {
         if !base.styles.items.iter().any(|b| b.name == st.name) {
