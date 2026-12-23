@@ -50,6 +50,11 @@ const cases = [
     html: `<div style="left:20px;top:30px;width:240px;height:50px;background:linear-gradient(90deg,#EF4444,transparent)"></div><div style="left:20px;top:100px;width:240px;height:50px;background:linear-gradient(90deg,#2563EB 20%,#2563EB00 80%)"></div>`,
   },
   {
+    name: 'fade-to-blue', bg: '#FFFFFF',
+    up: `  rect a pos=abs x=20 y=20 w=240 h=60 fill="linear(90,#FF0000,#0000FF00)"\n  rect b pos=abs x=20 y=100 w=240 h=60 fill="radial(at 50% 50%,#FF0000,#0000FF00)"`,
+    html: `<div style="left:20px;top:20px;width:240px;height:60px;background:linear-gradient(90deg,#FF0000,#0000FF00)"></div><div style="left:20px;top:100px;width:240px;height:60px;background:radial-gradient(circle farthest-corner at 50% 50%,#FF0000,#0000FF00)"></div>`,
+  },
+  {
     name: 'radial', bg: '#FFFFFF',
     up: `  rect a pos=abs x=30 y=20 w=220 h=140 radius=20 fill="radial(at 30% 40%,#FDE68A,#F97316 50%,#7C2D12)"`,
     html: `<div style="left:30px;top:20px;width:220px;height:140px;border-radius:20px;background:radial-gradient(circle farthest-corner at 30% 40%,#FDE68A,#F97316 50%,#7C2D12)"></div>`,
@@ -129,6 +134,13 @@ const cases = [
     name: 'text-shadow', bg: '#FFFFFF',
     up: `  text t pos=abs x=20 y=50 "Shadowed" size=44 weight=800 lh=56 color=#0F172A shadow="0,4,8,#2563EB99"`,
     html: `<div style="left:20px;top:50px;font:800 44px/56px UpInter;white-space:pre;color:#0F172A;text-shadow:0 4px 8px #2563EB99">Shadowed</div>`,
+  },
+  {
+    name: 'text-decoration', bg: '#FFFFFF',
+    up: [[12, 8, 18, 'underline'], [14, 28, 20, 'underline'], [20, 52, 28, 'underline'], [28, 84, 36, 'underline'], [40, 126, 50, 'underline']]
+      .map(([s, y, lh], i) => `  text u${i} pos=abs x=12 y=${y} "Ilium arc" size=${s} lh=${lh} underline=true color=#1D4ED8\n  text k${i} pos=abs x=${150} y=${y} "Sum total" size=${s} lh=${lh} strike=true color=#52525B`).join('\n'),
+    html: [[12, 8, 18], [14, 28, 20], [20, 52, 28], [28, 84, 36], [40, 126, 50]]
+      .map(([s, y, lh]) => `<div style="left:12px;top:${y}px;font:400 ${s}px/${lh}px UpInter;white-space:pre;color:#1D4ED8;text-decoration:underline">Ilium arc</div><div style="left:150px;top:${y}px;font:400 ${s}px/${lh}px UpInter;white-space:pre;color:#52525B;text-decoration:line-through">Sum total</div>`).join(''),
   },
   {
     name: 'charts', bg: '#FFFFFF', html: null,
