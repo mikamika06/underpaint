@@ -226,3 +226,12 @@ fn version_1_components_keep_their_meaning() {
     assert_eq!(fill_hex(&s, "S/Pill"), "#FEE2E2");
     assert_eq!(node(&s, "S/Pill/text").el.text.as_deref(), Some("Churned"));
 }
+
+#[test]
+fn a_ternary_picks_between_prefixed_icon_names() {
+    let s = one("component Tab on=false|true\n  row root w=44 h=44\n    icon glyph \"{on ? ph:house-fill : ph:house}\" size=24\n\nscreen S w=200 h=100 fill=#FFFFFF\n  row r gap=8\n    Tab a on=true\n    Tab b\n");
+    assert!(errors(&s).is_empty(), "{:?}", errors(&s));
+    assert_eq!(node(&s, "S/r/a/glyph").el.icon.as_deref(), Some("ph:house-fill"));
+    assert_eq!(node(&s, "S/r/b/glyph").el.icon.as_deref(), Some("ph:house"));
+    assert!(s.diags.iter().all(|d| !d.msg.contains("does not exist")), "{:?}", s.diags.iter().map(|d| d.msg.clone()).collect::<Vec<_>>());
+}

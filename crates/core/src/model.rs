@@ -490,7 +490,7 @@ pub fn eval_expr(e: &str, args: &HashMap<String, String>) -> Result<String, Stri
         return Ok(v.clone());
     }
     if let Some((c, rest)) = split_top(e, "?") {
-        if let Some((a, b)) = split_top(rest, ":") {
+        if let Some((a, b)) = split_top(rest, " : ").or_else(|| split_top(rest, ":")) {
             let cv = eval_expr(c, args)?;
             return if truthy(&cv) { operand(a, args, true) } else { operand(b, args, true) };
         }
