@@ -116,6 +116,7 @@ async function run(browser, host, doc, url, saved) {
   await step(`${tag} assets`, async () => {
     await page.evaluate(() => window.__up.store.actions.value.find((a) => a.id === 'show-assets').run());
     await settle(page, 1500);
+    await page.screenshot({ path: join(outDir, `${host}-${doc.file}-assets.png`) });
     const a = await page.evaluate(() => {
       const kit = (s) => document.querySelectorAll(s).length;
       return {
@@ -140,7 +141,7 @@ async function run(browser, host, doc, url, saved) {
     const t0 = Date.now();
     await page.waitForFunction(() => document.querySelectorAll('.up-as-tile img').length >= 34, null, { timeout: 30000 });
     check(true, `${tag} assets: component previews drawn (${await page.locator('.up-as-tile img').count()} tiles after ${Date.now() - t0} ms more)`);
-    await page.screenshot({ path: join(outDir, `${host}-${doc.file}-assets.png`) });
+    await page.screenshot({ path: join(outDir, `${host}-${doc.file}-previews.png`) });
   });
 
   await step(`${tag} insert`, async () => {
