@@ -1,0 +1,3 @@
+screen Fade w=280 h=180 fill=#FFFFFF
+  rect a pos=abs x=20 y=20 w=240 h=60 fill="linear(90,#FF0000,#0000FF00)"
+  rect b pos=abs x=20 y=100 w=240 h=60 fill="radial(at 50% 50%,#FF0000,#0000FF00)"

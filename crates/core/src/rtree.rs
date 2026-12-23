@@ -156,6 +156,12 @@ fn push_color(out: &mut String, c: Color) {
 }
 
 fn push_paint(out: &mut String, p: &Paint) {
+    let premultiplied = match p {
+        Paint::Linear { angle, stops } => Paint::Linear { angle: *angle, stops: crate::paint::premul_stops(stops) },
+        Paint::Radial { cx, cy, stops } => Paint::Radial { cx: *cx, cy: *cy, stops: crate::paint::premul_stops(stops) },
+        other => other.clone(),
+    };
+    let p = &premultiplied;
     match p {
         Paint::Solid(c) => {
             out.push_str("{\"t\":\"solid\",\"c\":");
@@ -661,6 +667,18 @@ pub fn render_tree(eng: &Engine, doc: &Doc, page_id: u32, mode: Option<&str>, lo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn faded_gradient_stops_are_premultiplied_for_canvas() {
+        for paint in ["linear(90,#FF0000,#0000FF00)", "radial(#FF0000,#0000FF00)"] {
+            let mut out = String::new();
+            push_paint(&mut out, &crate::paint::parse_one(paint).unwrap());
+            let v: serde_json::Value = serde_json::from_str(&out).unwrap();
+            let stops = v["stops"].as_array().unwrap();
+            assert!(stops.len() > 2, "{}", out);
+            assert!(stops.iter().all(|s| s[1].as_str().unwrap().starts_with("#FF0000")), "{}", out);
+        }
+    }
     use serde_json::Value;
 
     fn no_images(_: &str) -> Result<Vec<u8>, String> {
