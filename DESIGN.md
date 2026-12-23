@@ -415,7 +415,7 @@ appends one JSON line per request with timing, arguments and result sizes.
 | tool | |
 |---|---|
 | `guide(topic?)` | the agent guide; topics from `docs/guide/*.md` |
-| `write(path, text, render=true)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
+| `write(path, text, render=true, force=false)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
 | `read(path)` | numbered lines and the screen list |
 | `patch(path, ops, render=true)` | core ops; returns what changed, defects fixed and new on the touched screens, and the image |
 | `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |
@@ -426,6 +426,22 @@ appends one JSON line per request with timing, arguments and result sizes.
 | `icons(query)` | names per query word; an empty query lists every icon |
 | `layout(path, screen?, width?)` | every node's box as JSON |
 | `import_figma(path, out?)` | imports a Figma REST file JSON and reports what it made |
+
+**Edits made outside the agent** (`crates/cli/src/seen.rs`). A person edits the file in the editor while the agent
+is away, and an agent that then writes the whole file from memory would erase the work. After every `write`,
+`read`, `patch`, `render`, `check`, `defect`, `layout` or `export` of a file the server keeps the text the agent
+has now seen in `<folder of the file>/.underpaint/seen/<file name>` (the folder carries a `.gitignore` of `*`),
+so it outlives the server process and the session. Before such a call a file that differs from that copy was
+changed outside (comparison of canonical prints, so layout of the text alone does not count). The change is
+described by `diff::diff_docs`, a semantic diff of the two documents by node path: text, props, kind and name
+changes, moves, reorders, added and removed layers, pages, tokens, styles and components; layers are matched by
+identity of their subtree first, then name, content and props, so an inserted unnamed sibling is one addition.
+When either text does not parse, changed lines are listed instead. `write` refuses and lists the changes unless
+`force` is true or its text is what the file already holds; every other tool runs and starts its reply with
+"Changed outside since you last saw this file ... Keep these changes." A refusal does not update the copy; a
+note does, so after any tool that carried it the next `write` is accepted. `import_figma` refuses the same way
+for an `out` file that was changed outside. `render` and `check` of `text` touch no file. The live server never
+lists, serves, renders or writes anything under `.underpaint/`.
 
 Agent sessions are measured with `tools/agent_session.py` (Claude Code headless, only this MCP server, no user
 or project settings): transcript, wall time, turns, tool calls, tokens, the images the agent saw, and the

@@ -1,4 +1,5 @@
 use crate::doc;
+use crate::seen;
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -15,12 +16,14 @@ pub const INSTRUCTIONS: &str = "Underpaint is a design canvas for agents: you wr
 2. write(path, text) saves a .up file and returns, in the same call, its parse errors, the defects of every screen and the rendered image. Keep all screens of one product in one file.
 3. Fix defects with patch (small edits by node path) or write (whole file), and judge each image as a designer would, not only by the defect list.
 4. render shows a screen, a node close up or the whole page; canvas(path) gives the human a live editor URL; export turns a screen into code.
-Red defect boxes appear only on the images returned to you; files written with out= are always clean.";
+Red defect boxes appear only on the images returned to you; files written with out= are always clean.
+A person may edit the same file between your calls: when a tool says it was changed outside, keep those changes (patch, or read before write); write refuses to overwrite them unless force is true.";
 
 pub struct Ctx {
     pub eng: Engine,
     log: Option<std::fs::File>,
     start: Instant,
+    wrote: std::cell::RefCell<Option<String>>,
 }
 
 fn tool(name: &str, title: &str, desc: &str, props: Value, required: &[&str], read_only: bool) -> Value {
@@ -59,7 +62,8 @@ pub fn tools() -> Value {
             json!({
                 "path": path,
                 "text": {"type": "string", "description": "The complete .up document."},
-                "render": {"type": "boolean", "description": "Return the image too (default true)."}
+                "render": {"type": "boolean", "description": "Return the image too (default true)."},
+                "force": {"type": "boolean", "description": "Write even though the file was changed in the editor or by hand since you last saw it. This erases the person's edits; use it only when the user asks for that."}
             }),
             &["path", "text"],
             false
@@ -183,7 +187,8 @@ pub fn tools() -> Value {
             "Converts a Figma file JSON (the REST API GET /v1/files/:key response saved to disk) into a .up document, writes it to out, and returns the board image and notes about anything that could not be mapped.",
             json!({
                 "path": {"type": "string", "description": "Path of the Figma JSON file."},
-                "out": {"type": "string", "description": "Path of the .up file to write (default: same name with .up)."}
+                "out": {"type": "string", "description": "Path of the .up file to write (default: same name with .up)."},
+                "force": {"type": "boolean", "description": "Overwrite an out file that was changed in the editor or by hand since you last saw it. This erases the person's edits."}
             }),
             &["path"],
             false
@@ -357,6 +362,7 @@ fn tool_write(ctx: &Ctx, args: &Value) -> Out {
     if let Err(e) = doc::write_atomic(p, body.as_bytes()) {
         return Out::fail(format!("{}: {}", file, e));
     }
+    ctx.wrote.replace(Some(body.clone()));
     let lines = body.lines().count();
     let eng = &ctx.eng;
     let loaded = match doc::parse_all(eng, &body, &doc::base_of(&file)) {
@@ -437,6 +443,7 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
     if let Err(e) = doc::write_atomic(Path::new(&file), out_text.as_bytes()) {
         return Out::fail(format!("{}: {}", file, e));
     }
+    ctx.wrote.replace(Some(out_text.clone()));
     let mut t = format!("Patched {}:\n", file);
     for l in &log {
         t.push_str(&format!("  {}\n", l));
@@ -696,9 +703,14 @@ fn tool_import_figma(ctx: &Ctx, args: &Value) -> Out {
         Err(e) => return Out::fail(format!("{}: {}", file, e)),
     };
     let out = arg_str(args, "out").map(|s| s.to_string()).unwrap_or_else(|| Path::new(&file).with_extension("up").to_string_lossy().to_string());
+    let outside = std::fs::read_to_string(&out).ok().filter(|c| *c != res.text).and_then(|c| seen::changes(&out, &c));
+    if let Some(list) = outside.filter(|_| !arg_bool(args, "force", false)) {
+        return Out::fail(format!("{} was not written: it was changed outside since you last saw it (in the editor or by hand):\n{}Import to another path with out, or read the file first. force: true overwrites it and erases these edits.", out, list));
+    }
     if let Err(e) = doc::write_atomic(Path::new(&out), res.text.as_bytes()) {
         return Out::fail(format!("{}: {}", out, e));
     }
+    seen::remember(&out, &res.text);
     let mut t = format!("Imported {} into {}: {} pages, {} frames, {} components, {} layers.\n", file, out, res.pages, res.frames, res.components, res.nodes);
     if !res.images.is_empty() {
         t.push_str(&format!("  note: {} image fills point at images/<ref>.png next to {}\n", res.images.len(), out));
@@ -726,7 +738,44 @@ fn tool_import_figma(ctx: &Ctx, args: &Value) -> Out {
     }
 }
 
+const SEEING: &[&str] = &["write", "read", "patch", "render", "check", "defect", "layout", "export"];
+
 fn call(ctx: &Ctx, name: &str, args: &Value) -> Option<Out> {
+    let drawn_from_text = matches!(name, "render" | "check") && args.get("text").map(|v| v.is_string()).unwrap_or(false);
+    let Some(file) = arg_path(args).ok().filter(|_| SEEING.contains(&name) && !drawn_from_text) else {
+        return dispatch(ctx, name, args);
+    };
+    let current = std::fs::read_to_string(&file).ok();
+    let outside = current.as_deref().and_then(|c| seen::changes(&file, c));
+    if name == "write" && !arg_bool(args, "force", false) {
+        let same = match (args.get("text").and_then(|v| v.as_str()), current.as_deref()) {
+            (Some(new), Some(old)) => doc::canonical(&format!("{}\n", new.trim_end_matches('\n'))) == doc::canonical(old),
+            _ => false,
+        };
+        if let Some(list) = outside.as_ref().filter(|_| !same) {
+            return Some(Out::fail(format!("{} was not written: it was changed outside since you last saw it (in the editor or by hand):\n{}Read the file and make your change on top of it, or use patch. force: true writes your text anyway and erases these edits.", file, list)));
+        }
+    }
+    ctx.wrote.replace(None);
+    let mut out = dispatch(ctx, name, args)?;
+    match ctx.wrote.take() {
+        Some(text) => seen::remember(&file, &text),
+        None => {
+            if let Some(text) = current.filter(|_| !out.error) {
+                seen::remember(&file, &text);
+            }
+        }
+    }
+    if let Some(list) = outside.filter(|_| name != "write") {
+        if let Some(t) = out.content.iter_mut().find(|c| c["type"] == "text") {
+            let body = t["text"].as_str().unwrap_or("").to_string();
+            t["text"] = json!(format!("Changed outside since you last saw this file (in the editor or by hand):\n{}Keep these changes.\n\n{}", list, body));
+        }
+    }
+    Some(out)
+}
+
+fn dispatch(ctx: &Ctx, name: &str, args: &Value) -> Option<Out> {
     Some(match name {
         "guide" => match crate::guide_text(arg_str(args, "topic")) {
             Ok(t) => Out::text(t),
@@ -781,7 +830,7 @@ fn supported() -> Vec<&'static str> {
 impl Ctx {
     pub fn new(log: Option<PathBuf>) -> Ctx {
         let log = log.and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok());
-        Ctx { eng: Engine::new(), log, start: Instant::now() }
+        Ctx { eng: Engine::new(), log, start: Instant::now(), wrote: Default::default() }
     }
 
     fn record(&mut self, v: Value) {

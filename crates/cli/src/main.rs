@@ -2,6 +2,7 @@ mod doc;
 mod embed;
 mod export;
 mod mcp;
+mod seen;
 mod server;
 #[cfg(all(feature = "window", any(target_os = "macos", target_os = "windows", underpaint_gtk)))]
 mod window;
