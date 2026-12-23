@@ -108,7 +108,7 @@ fn every_other_tool_says_what_changed_and_patch_keeps_it() {
         assert!(r.1.starts_with("Changed outside since you last saw this file (in the editor or by hand):\n  - "), "{}: {}", name, r.1);
         assert!(r.1.contains("Home/page/footer/note: text"), "{}: {}", name, r.1);
         let next = one(&d, "check", json!({"path": "app.up"}));
-        assert!(!next.1.contains("Changed outside"), "{}: {}", name, next.1);
+        assert_eq!(next.1.contains("Changed outside"), name != "read" && name != "patch", "{}: {}", name, next.1);
     }
     std::fs::write(d.join("app.up"), disk(&d).replace("\"Welcome\"", "\"Kept by patch\"")).unwrap();
     let p = one(&d, "patch", json!({"path": "app.up", "ops": [{"op":"set","path":"Home/page/chip","props":{"w":96}}], "render": false}));
@@ -119,6 +119,27 @@ fn every_other_tool_says_what_changed_and_patch_keeps_it() {
 
     let drawn = one(&d, "check", json!({"text": DOC}));
     assert!(!drawn.1.contains("Changed outside"));
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn a_note_is_not_a_read_so_write_stays_refused_until_the_agent_reads() {
+    let d = scratch("noteonly");
+    one(&d, "write", json!({"path": "app.up", "text": DOC, "render": false}));
+    std::fs::write(d.join("app.up"), EDITED).unwrap();
+    let r = session(&d, &[
+        ("render", json!({"path": "app.up"})),
+        ("write", json!({"path": "app.up", "text": DOC, "render": false})),
+        ("check", json!({"path": "app.up"})),
+    ]);
+    assert!(!r[0].0 && r[0].1.starts_with("Changed outside since you last saw this file"), "{}", r[0].1);
+    assert!(r[1].0 && r[1].1.contains("was not written"), "{}", r[1].1);
+    assert!(r[2].1.starts_with("Changed outside"), "{}", r[2].1);
+    assert_eq!(disk(&d), EDITED);
+    let r = session(&d, &[("read", json!({"path": "app.up"})), ("write", json!({"path": "app.up", "text": DOC, "render": false}))]);
+    assert!(!r[1].0, "{}", r[1].1);
+    assert_eq!(disk(&d), one(&d, "read", json!({"path": "app.up"})).1.lines().skip(1).map(|l| format!("{}\n", &l[6..])).collect::<String>());
+    assert!(disk(&d).contains("\"Welcome\""));
     let _ = std::fs::remove_dir_all(&d);
 }
 

@@ -428,18 +428,17 @@ appends one JSON line per request with timing, arguments and result sizes.
 | `import_figma(path, out?)` | imports a Figma REST file JSON and reports what it made |
 
 **Edits made outside the agent** (`crates/cli/src/seen.rs`). A person edits the file in the editor while the agent
-is away, and an agent that then writes the whole file from memory would erase the work. After every `write`,
-`read`, `patch`, `render`, `check`, `defect`, `layout` or `export` of a file the server keeps the text the agent
-has now seen in `<folder of the file>/.underpaint/seen/<file name>` (the folder carries a `.gitignore` of `*`),
-so it outlives the server process and the session. Before such a call a file that differs from that copy was
+is away, and an agent that then writes the whole file from memory would erase the work. The server keeps the text the agent has seen in `<folder of the file>/.underpaint/seen/<file name>`
+(the folder carries a `.gitignore` of `*`); only `read`, `patch` and a successful `write` (forced or not) update it,
+while `render`, `check`, `defect`, `layout` and `export` create it when there is none and otherwise leave it, as
+`import_figma` always does. The copy outlives the server process and the session. Before such a call a file that differs from that copy was
 changed outside (comparison of canonical prints, so layout of the text alone does not count). The change is
 described by `diff::diff_docs`, a semantic diff of the two documents by node path: text, props, kind and name
 changes, moves, reorders, added and removed layers, pages, tokens, styles and components; layers are matched by
 identity of their subtree first, then name, content and props, so an inserted unnamed sibling is one addition.
 When either text does not parse, changed lines are listed instead. `write` refuses and lists the changes unless
 `force` is true or its text is what the file already holds; every other tool runs and starts its reply with
-"Changed outside since you last saw this file ... Keep these changes." A refusal does not update the copy; a
-note does, so after any tool that carried it the next `write` is accepted. `import_figma` refuses the same way
+"Changed outside since you last saw this file ... Keep these changes." A refusal or a note leaves the copy alone, so the note repeats and `write` stays refused until the agent reads or patches. `import_figma` refuses the same way
 for an `out` file that was changed outside. `render` and `check` of `text` touch no file. The live server never
 lists, serves, renders or writes anything under `.underpaint/`.
 

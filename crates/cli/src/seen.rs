@@ -10,6 +10,10 @@ fn copy_path(file: &str) -> Option<PathBuf> {
     Some(doc::base_of(file).join(DIR).join("seen").join(p.file_name()?))
 }
 
+pub fn has(file: &str) -> bool {
+    copy_path(file).map(|p| p.exists()).unwrap_or(false)
+}
+
 pub fn remember(file: &str, text: &str) {
     let Some(copy) = copy_path(file) else { return };
     let Some(dir) = copy.parent() else { return };

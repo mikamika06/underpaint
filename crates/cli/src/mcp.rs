@@ -710,7 +710,6 @@ fn tool_import_figma(ctx: &Ctx, args: &Value) -> Out {
     if let Err(e) = doc::write_atomic(Path::new(&out), res.text.as_bytes()) {
         return Out::fail(format!("{}: {}", out, e));
     }
-    seen::remember(&out, &res.text);
     let mut t = format!("Imported {} into {}: {} pages, {} frames, {} components, {} layers.\n", file, out, res.pages, res.frames, res.components, res.nodes);
     if !res.images.is_empty() {
         t.push_str(&format!("  note: {} image fills point at images/<ref>.png next to {}\n", res.images.len(), out));
@@ -761,7 +760,7 @@ fn call(ctx: &Ctx, name: &str, args: &Value) -> Option<Out> {
     match ctx.wrote.take() {
         Some(text) => seen::remember(&file, &text),
         None => {
-            if let Some(text) = current.filter(|_| !out.error) {
+            if let Some(text) = current.filter(|_| !out.error && (name == "read" || !seen::has(&file))) {
                 seen::remember(&file, &text);
             }
         }
