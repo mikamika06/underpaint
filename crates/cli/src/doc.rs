@@ -389,7 +389,15 @@ fn apply_one(eng: &Engine, text: &str, op: &serde_json::Value, i: usize, base: &
                     t.replace_range(*a..*b, with);
                     Ok((t, vec![format!("replaced {:?} (matched ignoring the column spacing)", short(find))]))
                 }
-                [] => Err(at(format!("\"find\" matched 0 times. Closest lines:{}", closest_lines(text, find)))),
+                [] => match indent_matches(text, find).as_slice() {
+                    [(a, b, delta)] => {
+                        let mut t = text.to_string();
+                        t.replace_range(*a..*b, &reindent(with, *delta, find.starts_with([' ', '\t'])));
+                        Ok((t, vec![format!("replaced {:?} (matched ignoring the indentation)", short(find))]))
+                    }
+                    [] => Err(at(format!("\"find\" matched 0 times. Closest lines:{}", closest_lines(text, find)))),
+                    many => Err(at(format!("\"find\" matched 0 times exactly and {} times ignoring the indentation; include more of the surrounding text", many.len()))),
+                },
                 _ => Err(at(format!("\"find\" matched 0 times exactly and {} times ignoring the column spacing; include more of the surrounding text", spans.len()))),
             };
         }
@@ -478,6 +486,96 @@ fn loose_matches(text: &str, find: &str) -> Vec<(usize, usize)> {
         return Vec::new();
     }
     hay.match_indices(&needle).map(|(i, m)| (at[i], at[i + m.len()])).collect()
+}
+
+fn indent_of(line: &str) -> usize {
+    line.len() - line.trim_start_matches([' ', '\t']).len()
+}
+
+fn indent_matches(text: &str, find: &str) -> Vec<(usize, usize, isize)> {
+    let want: Vec<&str> = find.split('\n').collect();
+    if want.len() < 2 || want.iter().all(|l| l.trim().is_empty()) {
+        return Vec::new();
+    }
+    let ends_line = want.last() == Some(&"");
+    let body = if ends_line { &want[..want.len() - 1] } else { &want[..] };
+    if body.len() < 2 {
+        return Vec::new();
+    }
+    let mut starts = vec![0usize];
+    for (i, c) in text.char_indices() {
+        if c == '\n' {
+            starts.push(i + 1);
+        }
+    }
+    let lines: Vec<&str> = text.split('\n').collect();
+    let first_full = want[0].starts_with([' ', '\t']);
+    let mut out = Vec::new();
+    for i in 0..lines.len() {
+        if i + body.len() > lines.len() {
+            break;
+        }
+        let mut delta: Option<isize> = None;
+        let mut ok = true;
+        let mut start = starts[i];
+        let mut end = 0usize;
+        for (k, w) in body.iter().enumerate() {
+            let have = lines[i + k];
+            let wc = w.trim_start_matches([' ', '\t']);
+            let hc = have.trim_start_matches([' ', '\t']);
+            let last = k + 1 == body.len();
+            if k == 0 && !first_full {
+                if w.is_empty() || !have.ends_with(w) {
+                    ok = false;
+                    break;
+                }
+                start = starts[i] + have.len() - w.len();
+                if last {
+                    end = starts[i] + have.len();
+                }
+                continue;
+            }
+            if wc.is_empty() {
+                if !hc.is_empty() {
+                    ok = false;
+                    break;
+                }
+            } else {
+                let fits = if last && !ends_line { hc.starts_with(wc) } else { hc == wc };
+                let d = indent_of(have) as isize - indent_of(w) as isize;
+                if !fits || delta.map(|x| x != d).unwrap_or(false) {
+                    ok = false;
+                    break;
+                }
+                delta = Some(d);
+            }
+            if last {
+                end = if ends_line { starts[i + k] + have.len() + 1 } else { starts[i + k] + indent_of(have) + wc.len() };
+            }
+        }
+        if ok && delta.map(|d| d != 0).unwrap_or(false) && end <= text.len() {
+            out.push((start, end, delta.unwrap()));
+        }
+    }
+    out
+}
+
+fn reindent(with: &str, delta: isize, first_full: bool) -> String {
+    with.split('\n')
+        .enumerate()
+        .map(|(k, l)| {
+            if (k == 0 && !first_full) || l.trim().is_empty() {
+                return l.to_string();
+            }
+            if delta >= 0 {
+                format!("{}{}", " ".repeat(delta as usize), l)
+            } else {
+                let cut = (-delta as usize).min(indent_of(l));
+                l[cut..].to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn closest_lines(text: &str, find: &str) -> String {

@@ -542,3 +542,31 @@ fn a_patch_with_several_bad_edits_names_every_one_and_changes_nothing() {
     assert_eq!(std::fs::read_to_string(&f).unwrap(), before);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn replace_finds_a_block_written_at_another_indentation() {
+    let dir = scratch("patch-indent");
+    let f = dir.join("one.up");
+    std::fs::write(&f, "screen A w=200 h=300 fill=#FFFFFF\n  col list gap=8\n    row r1 gap=4\n      text a \"One\" size=14\n      text b \"Two\" size=12\n    row r2 gap=4\n      text c \"Three\" size=14\n").unwrap();
+    let ops = dir.join("ops.json");
+    std::fs::write(
+        &ops,
+        r#"[{"op":"replace","find":"  row r1 gap=4\n    text a \"One\" size=14\n    text b \"Two\" size=12\n","with":"  row r1 gap=6\n    text a \"Uno\" size=14\n"},{"op":"replace","find":"size=14\n        text x","with":"size=15\n        text y"},{"op":"replace","find":"gap=4\n  text c \"Three\"","with":"gap=2\n  text c \"Tres\""}]"#,
+    )
+    .unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&o.stderr).to_string();
+    assert!(err.contains("op 2 (replace)") && !err.contains("op 1 ") && !err.contains("op 3 "), "{}", err);
+    std::fs::write(
+        &ops,
+        r#"[{"op":"replace","find":"  row r1 gap=4\n    text a \"One\" size=14\n    text b \"Two\" size=12\n","with":"  row r1 gap=6\n    text a \"Uno\" size=14\n"},{"op":"replace","find":"gap=4\n  text c \"Three\"","with":"gap=2\n  text c \"Tres\""}]"#,
+    )
+    .unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+    let text = std::fs::read_to_string(&f).unwrap();
+    assert!(text.contains("    row r1 gap=6\n      text a \"Uno\" size=14\n    row r2 gap=2\n      text c \"Tres\" size=14"), "{}", text);
+    assert!(!text.contains("\"Two\""), "{}", text);
+    let _ = std::fs::remove_dir_all(&dir);
+}
