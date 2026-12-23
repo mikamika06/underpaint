@@ -185,14 +185,31 @@ impl Theme {
         self.pinned(c).map(|p| p.varies).unwrap_or(false)
     }
 
+    pub fn vary(&self, c: Color) -> Option<(&str, f32)> {
+        let p = self.tagged(c).filter(|p| p.varies && p.base[..3] == bytes(c)[..3])?;
+        let name = self.colors.get(p.token?)?.0.as_str();
+        let alpha = if bytes(c) == p.base {
+            1.0
+        } else if p.base[3] == 0 {
+            return None;
+        } else {
+            c.a * 255.0 / p.base[3] as f32
+        };
+        (alpha <= 1.001).then_some((name, alpha.min(1.0)))
+    }
+
     fn pinned(&self, c: Color) -> Option<Pin> {
+        self.tagged(c).filter(|p| p.base == bytes(c))
+    }
+
+    fn tagged(&self, c: Color) -> Option<Pin> {
         let x = c.r * 255.0;
         let d = (x - x.round()).abs();
         let k = (d / PIN_STEP).round();
         if k < 1.0 || (d - k * PIN_STEP).abs() > PIN_STEP / 4.0 {
             return None;
         }
-        self.pins.borrow().get(k as usize - 1).copied().filter(|p| p.base == bytes(c))
+        self.pins.borrow().get(k as usize - 1).copied()
     }
 
     pub fn pin(&mut self, values: &[Color], only: Option<usize>, synth: bool) -> Option<Color> {

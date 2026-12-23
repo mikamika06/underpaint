@@ -172,6 +172,7 @@ pub fn css(d: &Decl, theme: &Theme) -> Vec<(&'static str, String)> {
                 one("border-radius", box4(*r))
             }
         }
+        Decl::InsetShadows(outer, inner) => one("box-shadow", style::box_shadow(outer, inner, theme)),
         Decl::Shadows(list) => match theme.shadow(list) {
             Some(n) => one("box-shadow", format!("var(--shadow-{})", n)),
             None => one("box-shadow", list.iter().map(|s| shadow(s, theme)).collect::<Vec<_>>().join(", ")),
@@ -534,7 +535,7 @@ fn walk(s: &Scene, an: &Analysis, i: usize, depth: usize, annotate: bool, image_
             let _ = writeln!(out, "{}<svg{} {}>{}</svg>", pad, attrs, icon_attrs(s, i), icon_svg(s, i));
         }
         Tag::Shape => {
-            let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), false);
+            let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), false, &an.theme);
             let _ = writeln!(out, "{}<svg{} viewBox=\"0 0 {} {}\" overflow=\"visible\" aria-hidden=\"true\">", pad, attrs, num(n.rect.w), num(n.rect.h));
             out.push_str(&svg.inner(&format!("{}  ", pad)));
             let _ = writeln!(out, "{}</svg>", pad);

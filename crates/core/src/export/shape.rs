@@ -1,4 +1,5 @@
 use super::style::fmt;
+use super::theme::Theme;
 use crate::layout::Rect;
 use crate::model::El;
 use crate::paint::{self, StrokeAlign};
@@ -20,31 +21,40 @@ fn attr(jsx: bool, html: &'static str, react: &'static str) -> &'static str {
     }
 }
 
-fn color_attrs(jsx: bool, kind: &str, c: Color) -> String {
-    let mut s = format!("{}=\"{}\"", kind, Color { a: 1.0, ..c }.hex());
-    if c.a < 0.999 {
+fn ink(jsx: bool, key: &str, react: &str, c: Color, theme: &Theme) -> (String, f32) {
+    match theme.vary(c) {
+        Some((name, a)) if jsx => (format!("style={{{{ {}: \"var(--color-{})\" }}}}", react, name), a),
+        Some((name, a)) => (format!("style=\"{}: var(--color-{})\"", key, name), a),
+        None => (format!("{}=\"{}\"", if jsx { react } else { key }, Color { a: 1.0, ..c }.hex()), c.a),
+    }
+}
+
+fn color_attrs(jsx: bool, kind: &str, c: Color, theme: &Theme) -> String {
+    let (mut s, a) = ink(jsx, kind, kind, c, theme);
+    if a < 0.999 {
         let key = if kind == "fill" { attr(jsx, "fill-opacity", "fillOpacity") } else { attr(jsx, "stroke-opacity", "strokeOpacity") };
-        let _ = write!(s, " {}=\"{}\"", key, fmt(c.a));
+        let _ = write!(s, " {}=\"{}\"", key, fmt(a));
     }
     s
 }
 
-fn stops(list: &[(f32, Color)], jsx: bool) -> String {
+fn stops(list: &[(f32, Color)], jsx: bool, theme: &Theme) -> String {
     let mut out = String::new();
     for (p, c) in list {
-        let _ = write!(out, "<stop offset=\"{}\" {}=\"{}\"", fmt(*p), attr(jsx, "stop-color", "stopColor"), Color { a: 1.0, ..*c }.hex());
-        if c.a < 0.999 {
-            let _ = write!(out, " {}=\"{}\"", attr(jsx, "stop-opacity", "stopOpacity"), fmt(c.a));
+        let (color, a) = ink(jsx, "stop-color", "stopColor", *c, theme);
+        let _ = write!(out, "<stop offset=\"{}\" {}", fmt(*p), color);
+        if a < 0.999 {
+            let _ = write!(out, " {}=\"{}\"", attr(jsx, "stop-opacity", "stopOpacity"), fmt(a));
         }
         out.push_str(" />");
     }
     out
 }
 
-fn paint_attr(p: &Paint, r: Rect, id: &str, jsx: bool, defs: &mut Vec<String>) -> Option<String> {
+fn paint_attr(p: &Paint, r: Rect, id: &str, jsx: bool, defs: &mut Vec<String>, theme: &Theme) -> Option<String> {
     let units = attr(jsx, "gradientUnits", "gradientUnits");
     match p {
-        Paint::Solid(c) => Some(color_attrs(jsx, "fill", *c)),
+        Paint::Solid(c) => Some(color_attrs(jsx, "fill", *c, theme)),
         Paint::Linear { angle, stops: st } => {
             let (a, b) = paint::linear_points(*angle, r);
             defs.push(format!(
@@ -55,7 +65,7 @@ fn paint_attr(p: &Paint, r: Rect, id: &str, jsx: bool, defs: &mut Vec<String>) -
                 fmt(a.y),
                 fmt(b.x),
                 fmt(b.y),
-                stops(st, jsx)
+                stops(st, jsx, theme)
             ));
             Some(format!("fill=\"url(#{})\"", id))
         }
@@ -68,7 +78,7 @@ fn paint_attr(p: &Paint, r: Rect, id: &str, jsx: bool, defs: &mut Vec<String>) -
                 fmt(c.x),
                 fmt(c.y),
                 fmt(rad.max(0.01)),
-                stops(st, jsx)
+                stops(st, jsx, theme)
             ));
             Some(format!("fill=\"url(#{})\"", id))
         }
@@ -76,7 +86,7 @@ fn paint_attr(p: &Paint, r: Rect, id: &str, jsx: bool, defs: &mut Vec<String>) -
     }
 }
 
-pub fn build(e: &El, w: f32, h: f32, prefix: &str, jsx: bool) -> Svg {
+pub fn build(e: &El, w: f32, h: f32, prefix: &str, jsx: bool, theme: &Theme) -> Svg {
     let paths: Vec<ShapePath> = shapes::node_paths(e, w, h);
     let mut defs: Vec<String> = Vec::new();
     let mut body: Vec<String> = Vec::new();
@@ -97,7 +107,7 @@ pub fn build(e: &El, w: f32, h: f32, prefix: &str, jsx: bool) -> Svg {
         let op = if sp.opacity < 0.999 { format!(" opacity=\"{}\"", fmt(sp.opacity)) } else { String::new() };
         for p in sp.fills.iter().rev() {
             let gid = id("g");
-            if let Some(a) = paint_attr(p, pr, &gid, jsx, &mut defs) {
+            if let Some(a) = paint_attr(p, pr, &gid, jsx, &mut defs, theme) {
                 body.push(format!("<path d=\"{}\" {}{} />", d, a, op));
             }
         }
@@ -107,7 +117,7 @@ pub fn build(e: &El, w: f32, h: f32, prefix: &str, jsx: bool) -> Svg {
         }
         let mut base = format!(
             "fill=\"none\" {} {}=\"{}\" {}=\"{}\"{}",
-            color_attrs(jsx, "stroke", st.color),
+            color_attrs(jsx, "stroke", st.color, theme),
             attr(jsx, "stroke-linecap", "strokeLinecap"),
             shapes::cap_name(st.cap),
             attr(jsx, "stroke-linejoin", "strokeLinejoin"),

@@ -322,7 +322,7 @@ impl<'a> Writer<'a> {
                 }
             }
             Tag::Shape => {
-                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), true);
+                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("s{}", i), true, self.theme);
                 let _ = writeln!(out, "{}<svg{} viewBox=\"0 0 {} {}\" overflow=\"visible\" aria-hidden=\"true\">", pad, attrs, num(n.rect.w), num(n.rect.h));
                 out.push_str(&svg.inner(&format!("{}  ", pad)));
                 let _ = writeln!(out, "{}</svg>", pad);
