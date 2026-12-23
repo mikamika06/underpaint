@@ -1,7 +1,7 @@
 # Underpaint
 
 **Figma for AI agents.** Your coding agent designs real app and web screens, you open and edit them like in Figma,
-and they export to React that runs. One 21 MB binary; the Figma desktop app installs 293 MB.
+and they export to React that runs. One 20 MB binary; the Figma desktop app installs 293 MB.
 
 <p align="center">
   <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, a person drags one element, and the exported React app runs in a browser">
