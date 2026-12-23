@@ -1,5 +1,6 @@
 use crate::layout::{Rect, Scene};
 use crate::model::{Align, Dir, Fit, Justify, Kind, Pin, TextAlign, Track};
+use super::theme::Theme;
 use crate::value::{Color, Paint, Shadow, SizeSpec};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -61,6 +62,7 @@ pub enum Decl {
     Placeholder,
     Radius([f32; 4]),
     Shadows(Vec<Shadow>),
+    InsetShadows(Vec<Shadow>, Vec<Shadow>),
     Stroke { w: f32, color: Color },
     StrokeOverlay { w: f32, color: Color, out: f32, dashed: bool, sides: [bool; 4], radius: [f32; 4] },
     Css(&'static str, String),
@@ -745,9 +747,7 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
         d.push(Decl::Radius(e.radius));
     }
     if !e.inner_shadows.is_empty() {
-        let mut list: Vec<String> = e.shadows.iter().map(|sh| shadow_css(sh, false)).collect();
-        list.extend(e.inner_shadows.iter().map(|sh| shadow_css(sh, true)));
-        d.push(Decl::Css("box-shadow", list.join(", ")));
+        d.push(Decl::InsetShadows(e.shadows.clone(), e.inner_shadows.clone()));
     } else if !e.shadows.is_empty() {
         d.push(Decl::Shadows(e.shadows.clone()));
     }
@@ -870,9 +870,19 @@ pub fn fmt(v: f32) -> String {
     }
 }
 
-pub fn shadow_css(sh: &Shadow, inset: bool) -> String {
+pub fn box_shadow(outer: &[Shadow], inner: &[Shadow], theme: &Theme) -> String {
+    let mut list: Vec<String> = outer.iter().map(|sh| shadow_css(sh, false, theme)).collect();
+    list.extend(inner.iter().map(|sh| shadow_css(sh, true, theme)));
+    list.join(", ")
+}
+
+fn shadow_css(sh: &Shadow, inset: bool, theme: &Theme) -> String {
     let p = |v: f32| if v == 0.0 { "0".to_string() } else { format!("{}px", fmt(v)) };
-    format!("{}{} {} {} {} {}", if inset { "inset " } else { "" }, p(sh.x), p(sh.y), p(sh.blur), p(sh.spread), sh.color.hex())
+    let color = match theme.vary(sh.color) {
+        Some((name, _)) => format!("var(--color-{})", name),
+        None => sh.color.hex(),
+    };
+    format!("{}{} {} {} {} {}", if inset { "inset " } else { "" }, p(sh.x), p(sh.y), p(sh.blur), p(sh.spread), color)
 }
 
 pub fn text_content(s: &Scene, i: usize) -> String {

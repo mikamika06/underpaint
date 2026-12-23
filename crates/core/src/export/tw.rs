@@ -338,6 +338,7 @@ pub fn classes(decls: &[Decl], theme: &Theme) -> Vec<String> {
                     out.push(format!("rounded-{}", arb(&format!("{} {} {} {}", p(r[0]), p(r[1]), p(r[2]), p(r[3])))));
                 }
             }
+            Decl::InsetShadows(outer, inner) => out.push(prop_class("box-shadow", &super::style::box_shadow(outer, inner, theme))),
             Decl::Shadows(list) => match theme.shadow(list) {
                 Some(n) => out.push(dash("shadow", if n == "default" { "" } else { n })),
                 None => out.push(format!("shadow-{}", arb(&shadow_value(list, theme)))),

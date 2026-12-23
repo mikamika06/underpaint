@@ -121,7 +121,7 @@ pub fn snapshot(s: &Scene, cx: &style::Ctx, decls: &[Vec<Decl>], root: usize, th
             spans: if e.kind == Kind::Text { super::react::span_parts(e, theme).unwrap_or_default().into_iter().filter(|(t, _)| !t.is_empty()).collect() } else { Vec::new() },
             plain: e.kind != Kind::Text || super::react::span_parts(e, theme).is_some(),
             shape: if cx.tags[j] == Tag::Shape {
-                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("c{}-{}x{}", idx, super::html::num(n.rect.w).replace('.', "_"), super::html::num(n.rect.h).replace('.', "_")), true);
+                let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("c{}-{}x{}", idx, super::html::num(n.rect.w).replace('.', "_"), super::html::num(n.rect.h).replace('.', "_")), true, theme);
                 Some((format!("0 0 {} {}", super::html::num(n.rect.w), super::html::num(n.rect.h)), svg.inner("")))
             } else {
                 None

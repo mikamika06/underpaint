@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use underpaint_core::export::theme::Theme;
 use underpaint_core::export::{self, Input, Options, Target};
 use underpaint_core::layout::{self, LayoutCtx, Scene};
 use underpaint_core::model::{self, Kind};
@@ -51,6 +52,41 @@ fn shared_light_values_keep_their_own_tokens_in_tailwind_and_react() {
             assert!(code.split(|c: char| c.is_whitespace() || c == '"').any(|w| w == want), "{:?} lacks {}\n{}", target, want, code);
         }
     }
+}
+
+const ART: &str = "tokens modes=light,dark\n  leaf #228844 #99DDAA\n  ring #CC4400 #FFBB88\n  glow #3344AA #AABBFF\n  deep #00000040 #00000099\n  still #777777 #777777\n\nscreen S w=300 h=200\n  path fern d=\"M0 0 L40 0 L20 40 Z\" w=40 h=40 fill=$leaf\n  ellipse dot w=40 h=40 stroke=3,$ring fill=$still\n  ellipse grad w=40 h=40 fill=linear(180,$glow,#FFFFFF)\n  rect soft w=40 h=40 fill=#FFFFFF shadow=0,4,12,0,$deep\n  rect sunk w=40 h=40 fill=#FFFFFF inner=0,2,4,0,$deep\n  chart line w=120 h=60 kind=area data=\"1,4,2,8\" color=$leaf\n";
+
+#[test]
+fn shapes_gradients_shadows_and_charts_carry_variables_in_html_and_react() {
+    let eng = Engine::new();
+    let loaded = eng.parse(ART, None).unwrap();
+    for (target, jsx) in [(Target::Html, false), (Target::React, true)] {
+        let (f, _) = export_all(&eng, &loaded, target);
+        let code: String = f.iter().filter(|x| x.path.ends_with(".html") || x.path.ends_with(".css") || x.path.ends_with(".tsx")).filter_map(|x| x.as_text()).collect();
+        let styled = |key: &str, react: &str, token: &str| if jsx { format!("style={{{{ {}: \"var(--color-{})\" }}}}", react, token) } else { format!("style=\"{}: var(--color-{})\"", key, token) };
+        for want in [styled("fill", "fill", "leaf"), styled("stroke", "stroke", "ring"), styled("stroke", "stroke", "leaf"), styled("stop-color", "stopColor", "glow"), styled("stop-color", "stopColor", "leaf")] {
+            assert!(code.contains(&want), "{:?} lacks {}\n{}", target, want, code);
+        }
+        assert!(code.matches("var(--color-deep)").count() >= 2, "{:?}\n{}", target, code);
+        assert!(!code.contains("var(--color-still)\" }}") && !code.contains("fill: var(--color-still)"), "{}", code);
+        for light in ["\"#228844\"", "\"#CC4400\"", "\"#3344AA\""] {
+            assert!(!code.contains(light), "{:?} still has {}\n{}", target, light, code);
+        }
+    }
+}
+
+fn paints_of(line: &str, resolve: &dyn Fn(&str) -> Option<Color>) -> Vec<Option<(Color, f32)>> {
+    let mut out = Vec::new();
+    for (key, opacity) in [("fill", "fill-opacity"), ("stroke", "stroke-opacity"), ("stop-color", "stop-opacity")] {
+        let styled = attr(line, "style").and_then(|v| v.strip_prefix(&format!("{}: ", key)));
+        let Some(value) = styled.or_else(|| attr(line, key)) else { continue };
+        if value == "none" || value.starts_with("url(") {
+            continue;
+        }
+        let a: f32 = attr(line, opacity).map(|v| v.parse().unwrap()).unwrap_or(1.0);
+        out.push(resolve(value).map(|c| (c, c.a * a)));
+    }
+    out
 }
 
 fn scenes_in(eng: &Engine, loaded: &Loaded, mode: &str) -> Vec<Scene> {
@@ -134,6 +170,8 @@ struct Tally {
     checked: usize,
     variable: usize,
     literal: usize,
+    art: usize,
+    cast: usize,
     first: Vec<String>,
 }
 
@@ -145,6 +183,24 @@ fn check_doc(name: &str, src: &str, base: &Path, tally: &mut Tally) -> bool {
         return false;
     }
     let (files, base_scenes) = export_all(&eng, &loaded, Target::Html);
+    let mut art: Vec<HashMap<String, Vec<String>>> = Vec::new();
+    for f in files.iter().filter(|f| f.path.ends_with("/index.html")) {
+        let mut blocks: HashMap<String, Vec<String>> = HashMap::new();
+        let mut open: Option<String> = None;
+        for line in f.as_text().unwrap().lines() {
+            let t = line.trim();
+            if t.starts_with("<svg") && t.contains("overflow=\"visible\"") {
+                open = attr(line, "data-p").map(str::to_string);
+            } else if t == "</svg>" {
+                open = None;
+            } else if let Some(p) = &open {
+                if !t.starts_with("<mask") && !t.starts_with("<clipPath") {
+                    blocks.entry(p.clone()).or_default().push(t.to_string());
+                }
+            }
+        }
+        art.push(blocks);
+    }
     let pages: Vec<Page> = files
         .iter()
         .filter(|f| f.path.ends_with("/index.html"))
@@ -163,7 +219,7 @@ fn check_doc(name: &str, src: &str, base: &Path, tally: &mut Tally) -> bool {
     assert_eq!(pages.len(), base_scenes.len());
     for mode in &modes {
         let core = scenes_in(&eng, &loaded, mode);
-        for (scene, page) in core.iter().zip(&pages) {
+        for ((scene, page), art) in core.iter().zip(&pages).zip(&art) {
             let mut vars: Vec<String> = Vec::new();
             let mut ink: Vec<Option<(String, String)>> = Vec::new();
             for (i, n) in scene.nodes.iter().enumerate() {
@@ -179,6 +235,42 @@ fn check_doc(name: &str, src: &str, base: &Path, tally: &mut Tally) -> bool {
                     continue;
                 }
                 let shape = e.shape.is_some() || e.chart.is_some();
+                if let Some(lines) = art.get(&n.path) {
+                    let svg = export::shape::build(e, n.rect.w, n.rect.h, "x", false, &Theme::default());
+                    let literal = |v: &str| parse_color(v).ok();
+                    let want: Vec<(Color, f32)> = svg.defs.iter().filter(|d| !d.starts_with("<mask") && !d.starts_with("<clipPath")).flat_map(|d| d.split("<stop ")).chain(svg.body.iter().map(String::as_str)).flat_map(|l| paints_of(&format!(" {}", l), &literal)).flatten().collect();
+                    let token = |v: &str| match v.strip_prefix("var(--color-") {
+                        Some(var) => prop(&page.rules, &format!(".mode-{}", here), &format!("--color-{}", var.trim_end_matches(')'))).and_then(|h| parse_color(h).ok()),
+                        None => parse_color(v).ok(),
+                    };
+                    let got: Vec<Option<(Color, f32)>> = lines.iter().flat_map(|l| l.split("<stop ")).flat_map(|l| paints_of(&format!(" {}", l), &token)).collect();
+                    tally.art += want.len();
+                    let same = got.len() == want.len() && got.iter().zip(&want).all(|(g, w)| g.map(|(c, a)| Color { a: 1.0, ..c }.hex() == Color { a: 1.0, ..w.0 }.hex() && (a - w.1).abs() < 0.006).unwrap_or(false));
+                    if !same {
+                        tally.literal += 1;
+                        if tally.first.len() < 12 {
+                            tally.first.push(format!("{} {} {} {} svg: got {:?} want {:?}", name, mode, scene.name, n.path, got, want));
+                        }
+                    }
+                }
+                let cast: Vec<Color> = e.shadows.iter().chain(&e.inner_shadows).map(|s| s.color).filter(|c| c.a > 0.0).collect();
+                if !cast.is_empty() {
+                    let value = prop(&page.rules, &selector, "box-shadow").map(|v| match v.strip_prefix("var(--shadow-") {
+                        Some(var) => prop(&page.rules, ":root", &format!("--shadow-{}", var.trim_end_matches(')'))).unwrap_or(v),
+                        None => v,
+                    });
+                    let got: Vec<Option<String>> = value.map(colors_in).unwrap_or_default().into_iter().map(|v| match v.strip_prefix("var(--color-") {
+                        Some(var) => prop(&page.rules, &format!(".mode-{}", here), &format!("--color-{}", var.trim_end_matches(')'))).and_then(|h| parse_color(h).ok()).map(|c| c.hex()),
+                        None => parse_color(v).ok().map(|c| c.hex()),
+                    }).filter(|c| c.as_deref().map(|h| parse_color(h).unwrap().a > 0.0).unwrap_or(true)).collect();
+                    tally.cast += cast.len();
+                    if got != cast.iter().map(|c| Some(c.hex())).collect::<Vec<_>>() {
+                        tally.literal += 1;
+                        if tally.first.len() < 12 {
+                            tally.first.push(format!("{} {} {} {} shadow: got {:?} from {:?}", name, mode, scene.name, n.path, got, value));
+                        }
+                    }
+                }
                 let mut test = |what: &str, got: Option<&str>, table: &str, want: Vec<Color>| {
                     let got = got.map(colors_in).unwrap_or_default();
                     for (k, w) in want.iter().enumerate() {
@@ -248,10 +340,10 @@ fn every_exported_colour_matches_the_core_in_every_mode() {
             moded += 1;
         }
     }
-    println!("docs with modes {} checked {} variable mismatches {} literal mismatches {}", moded, tally.checked, tally.variable, tally.literal);
+    println!("docs with modes {} checked {} svg colours {} shadow colours {} variable mismatches {} literal mismatches {}", moded, tally.checked, tally.art, tally.cast, tally.variable, tally.literal);
     for line in &tally.first {
         println!("{}", line);
     }
-    assert!(moded >= 1 && tally.checked > 500);
+    assert!(moded >= 1 && tally.checked > 500 && tally.art > 50 && tally.cast > 20);
     assert_eq!((tally.variable, tally.literal), (0, 0));
 }
