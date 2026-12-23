@@ -79,6 +79,13 @@ fn render_without_modes_is_unchanged_and_cli_takes_modes() {
     let (text, error, _) = call(&d, "render", json!({"path":"a.up","out":"board.png"}));
     assert!(!error && !text.contains("mode ") && text.contains("board of 2 screens"), "{}", text);
     assert_eq!(names(&d).iter().filter(|n| !n.starts_with('.')).collect::<Vec<_>>(), ["a.up", "board.png"]);
+    let (text, error, images) = call(&d, "render", json!({"path":"a.up","out":"final"}));
+    assert!(!error && images == 1 && text.contains("Wrote 2 clean PNGs") && !text.contains("mode "), "{}", text);
+    assert_eq!(names(&d.join("final")), ["home.png", "list.png"]);
+    assert_eq!(&std::fs::read(d.join("final/home.png")).unwrap()[1..4], b"PNG");
+    let (text, error, _) = call(&d, "render", json!({"path":"a.up","screen":"list","out":"one/"}));
+    assert!(!error && text.contains("Wrote 1 clean PNG "), "{}", text);
+    assert_eq!(names(&d.join("one")), ["list.png"]);
     let out = Command::new(env!("CARGO_BIN_EXE_underpaint")).args(["render", "a.up", "--modes", "all", "-o", "shots"]).current_dir(&d).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(names(&d.join("shots")).len(), 4);

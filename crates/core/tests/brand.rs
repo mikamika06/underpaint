@@ -66,6 +66,30 @@ fn token_op_keeps_a_modes_table_in_columns_and_fills_dark() {
 }
 
 #[test]
+fn token_op_with_only_values_keeps_the_first_value_and_never_drops_the_token() {
+    let src = "use \"underpaint:kit/sage\"\n\ntokens modes=light,dark\n  tile.sage   #E3ECDD\n  leaf.mid    #4A7C59\n  accent      #C2410C    #FF7B50\n\nscreen A w=390 h=300 fill=$bg\n  row hero w=fill h=80 fill=$tile.sage\n    rect leaf w=20 h=20 fill=$leaf.mid\n";
+    let (d, notes) = apply(src, json!([{"op":"token","name":"tile.sage","values":{"dark":"#25342A"}}, {"op":"token","name":"leaf.mid","values":{"light":"#4A7C59","dark":"#659E76"}}]));
+    let text = ast::print_doc(&d);
+    assert_eq!(token_line(&text, "tile.sage").split_whitespace().collect::<Vec<_>>(), vec!["tile.sage", "#E3ECDD", "#25342A"], "{}", text);
+    assert_eq!(token_line(&text, "leaf.mid").split_whitespace().collect::<Vec<_>>(), vec!["leaf.mid", "#4A7C59", "#659E76"], "{}", text);
+    assert!(notes.iter().any(|n| n.contains("tile.sage: light #E3ECDD, dark #25342A")), "{:?}", notes);
+    let eng = Engine::new();
+    let l = eng.parse(&text, None).unwrap();
+    let scenes = eng.scenes(&l);
+    assert!(eng.check_loaded(&l, &scenes[0], None).defects.iter().all(|x| !x.message.contains("unknown token")), "{}", text);
+
+    let mut d = ast::parse(src).unwrap();
+    let err = ops::apply(&mut d, &[json!({"op":"token","name":"tile.sage"})]).unwrap_err();
+    assert!(err[0].msg.contains("needs \"value\"") && err[0].msg.contains("null"), "{:?}", err);
+    let err = ops::apply(&mut d, &[json!({"op":"token","name":"tile.sage","values":{"light":"#000000"},"value":"#FFFFFF"})]).unwrap_err();
+    assert!(err[0].msg.contains("is the light value"), "{:?}", err);
+    let err = ops::apply(&mut d, &[json!({"op":"token","name":"brand.new","values":{"dark":"#000000"}})]).unwrap_err();
+    assert!(err[0].msg.contains("has no value yet"), "{:?}", err);
+    let (d, _) = apply(src, json!([{"op":"token","name":"tile.sage","value":null}]));
+    assert!(!ast::print_doc(&d).contains("tile.sage   #"), "an explicit null removes the token");
+}
+
+#[test]
 fn token_op_adopts_the_kit_modes_and_works_without_a_tokens_block() {
     let src = "use \"underpaint:kit/coral\"\n\nscreen A w=390 h=300 fill=$bg\n  row card w=fill h=80 fill=$accent.soft\n";
     let (d, notes) = apply(src, json!([{"op":"token","name":"accent.soft","value":"#FCEADF"}]));
@@ -149,6 +173,51 @@ fn theme_op_rebrands_accent_font_and_radius_in_one_call() {
         assert_eq!(find(root, "care").unwrap().radius, [12.0; 4]);
         assert_eq!(fill_hex(find(root, "go").unwrap()), color_in(&l.doc.tokens, "accent", m).unwrap().hex());
     }
+}
+
+#[test]
+fn theme_op_moves_neutrals_tinted_with_the_old_accent_to_the_new_hue() {
+    let before = loaded(FERN);
+    let (d, notes) = apply(FERN, json!([{"op":"theme","accent":"#C2410C"}]));
+    let text = ast::print_doc(&d);
+    let l = loaded(&text);
+    let hue = lch(parse_color("#C2410C").unwrap()).h;
+    let gap = |a: f64, b: f64| {
+        let d = (a - b).rem_euclid(std::f64::consts::TAU);
+        d.min(std::f64::consts::TAU - d).to_degrees()
+    };
+    for name in ["bg", "surface2", "surface3", "line", "line2", "ink", "muted", "subtle"] {
+        for m in 0..2 {
+            let (was, now) = (lch(color_in(&before.doc.tokens, name, m).unwrap()), lch(color_in(&l.doc.tokens, name, m).unwrap()));
+            assert!(gap(now.h, hue) < 12.0, "{} mode {} hue {:.0} vs accent {:.0}", name, m, now.h.to_degrees(), hue.to_degrees());
+            assert!((now.l - was.l).abs() < 0.04, "{} mode {} lightness {:.3} -> {:.3}", name, m, was.l, now.l);
+            assert!((now.c - was.c).abs() < 0.012, "{} mode {} chroma {:.3} -> {:.3}", name, m, was.c, now.c);
+        }
+    }
+    assert_eq!(color_in(&l.doc.tokens, "surface", 0).unwrap().hex(), "#FFFFFF");
+    assert!(notes.iter().any(|n| n.contains("neutrals were tinted with the old accent")), "{:?}", notes);
+    assert!(pair_issues(&l.doc.tokens).is_empty(), "{:?}", pair_issues(&l.doc.tokens).iter().map(|p| format!("{}/{} {} {}", p.fg, p.bg, p.mode, p.ratio)).collect::<Vec<_>>());
+    for m in 0..2 {
+        for (fg, bg, need) in PAIRS {
+            if let (Some(f), Some(b)) = (color_in(&l.doc.tokens, fg, m), color_in(&l.doc.tokens, bg, m)) {
+                if f.a > 0.99 && b.a > 0.99 && ["ink", "muted", "subtle"].contains(fg) {
+                    assert!(f.contrast(b) >= *need, "{}/{} in mode {} is {}", fg, bg, m, f.contrast(b));
+                }
+            }
+        }
+    }
+
+    for theme in ["coral", "graphite"] {
+        let src = format!("use \"underpaint:kit/{}\"\n\nscreen A w=100 h=100 fill=$bg\n", theme);
+        let (d, notes) = apply(&src, json!([{"op":"theme","accent":"#0E7490"}]));
+        let text = ast::print_doc(&d);
+        for name in ["bg", "surface2", "ink", "muted", "line"] {
+            assert!(!text.lines().any(|x| x.trim_start().starts_with(&format!("{} ", name))), "{}: {} written\n{}", theme, name, text);
+        }
+        assert!(!notes.iter().any(|n| n.contains("neutrals were tinted")), "{:?}", notes);
+    }
+    let (d, _) = apply(FERN, json!([{"op":"theme","accent":"#2F6E52"}]));
+    assert!(!ast::print_doc(&d).lines().any(|x| x.trim_start().starts_with("bg ")), "a hue within 10 degrees leaves the neutrals alone");
 }
 
 #[test]
