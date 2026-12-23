@@ -4,7 +4,7 @@
 and they export to React that runs. One 21 MB binary; the Figma desktop app installs 293 MB.
 
 <p align="center">
-  <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, a person drags one element, and the exported React app runs in a browser">
+  <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, one element is dragged in the editor, and the exported React app runs in a browser">
 </p>
 
 **Try it in 10 seconds:** [open the editor and the gallery in your browser](https://mikamika06.github.io/underpaint/)
@@ -24,6 +24,7 @@ curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underp
 
 # From source (Rust and Node)
 git clone https://github.com/mikamika06/underpaint && cd underpaint
+rustup target add wasm32-unknown-unknown
 tools/build-wasm.sh && (cd editor && npm ci && npm run build) && cargo install --path crates/cli
 
 # Put it on your PATH, then give it to Claude Code
@@ -36,9 +37,10 @@ Open what it made with `underpaint open home.up`, edit it, and run `underpaint e
 
 ## What one sentence gets you
 
-Every screen below was designed by Claude Code in a headless session that had only the Underpaint tools and the
-prompt shown. Each took one attempt, was then edited once by hand in the editor, and was exported to React and HTML.
-The full gallery, with transcripts, hand edits and the running exports, is [on the project page](https://mikamika06.github.io/underpaint/);
+Every screen below was designed by Claude Code in a headless session that had only the Underpaint tools, the
+prompt shown and one line asking it to use those tools. Each took one attempt, then got one edit in the editor
+(a drag, a colour or a text change, driven by a script through the editor UI), and was exported to React and HTML.
+The full gallery, with transcripts, the edits and the running exports, is [on the project page](https://mikamika06.github.io/underpaint/);
 its files are in [`gallery/`](gallery/).
 
 | Screen | Prompt | Time | React vs canvas |
@@ -57,9 +59,9 @@ its files are in [`gallery/`](gallery/).
   scale, text overflow, safe areas, broken layout at phone width, missing icons: each defect comes with its node,
   line, measurement and fix, and the agent gets a screenshot with the defects marked.
 - **An editor.** Layers, pages, auto layout, components and variants, styles and modes, undo, live reload while the
-  agent writes, in the browser or as a native window.
+  agent writes, in the browser or as a native window on macOS and Windows.
 - **Export.** Clean HTML/CSS and React + Tailwind with typed components, checked against the canvas pixel by pixel.
-- **MCP server and CLI.** `underpaint mcp` for Claude Code and other agents; every tool is also a CLI command.
+- **MCP server and CLI.** `underpaint mcp` for Claude Code and other agents; render, check, patch, layout, export and the rest are also CLI commands.
 
 ## Numbers
 
