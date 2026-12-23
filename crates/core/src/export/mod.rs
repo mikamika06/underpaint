@@ -1,6 +1,7 @@
 pub mod assets;
 pub mod components;
 pub mod html;
+pub mod modes;
 pub mod names;
 pub mod react;
 pub mod shape;
@@ -93,11 +94,14 @@ pub fn export(input: &Input, target: Target, opts: &Options) -> Result<Vec<File>
     if input.scenes.is_empty() {
         return Err("nothing to export: the document has no screen".into());
     }
+    let mut theme = theme::Theme::from_doc(&input.loaded.doc);
+    let pinned: Vec<Scene> = input.scenes.iter().map(|s| modes::pin(input, input.loaded, s, &mut theme, true)).collect();
+    let input = &Input { engine: input.engine, loaded: input.loaded, scenes: pinned.iter().collect(), load: input.load };
     match target {
-        Target::Html => Ok(html::files(input, opts)),
-        Target::Css => Ok(html::css_files(input)),
-        Target::React => Ok(react::project(input, opts)),
-        Target::Tailwind => Ok(react::snippets(input)),
+        Target::Html => Ok(html::files(input, theme, opts)),
+        Target::Css => Ok(html::css_files(input, theme)),
+        Target::React => Ok(react::project(input, theme, opts)),
+        Target::Tailwind => Ok(react::snippets(input, theme)),
     }
 }
 

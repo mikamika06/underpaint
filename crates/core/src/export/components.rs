@@ -118,8 +118,8 @@ pub fn snapshot(s: &Scene, cx: &style::Ctx, decls: &[Vec<Decl>], root: usize, th
             role: e.role.clone(),
             stroke: e.icon_stroke,
             scene: j,
-            spans: if e.kind == Kind::Text { super::react::span_parts(e).unwrap_or_default().into_iter().filter(|(t, _)| !t.is_empty()).collect() } else { Vec::new() },
-            plain: e.kind != Kind::Text || super::react::span_parts(e).is_some(),
+            spans: if e.kind == Kind::Text { super::react::span_parts(e, theme).unwrap_or_default().into_iter().filter(|(t, _)| !t.is_empty()).collect() } else { Vec::new() },
+            plain: e.kind != Kind::Text || super::react::span_parts(e, theme).is_some(),
             shape: if cx.tags[j] == Tag::Shape {
                 let svg = super::shape::build(e, n.rect.w, n.rect.h, &format!("c{}-{}x{}", idx, super::html::num(n.rect.w).replace('.', "_"), super::html::num(n.rect.h).replace('.', "_")), true);
                 Some((format!("0 0 {} {}", super::html::num(n.rect.w), super::html::num(n.rect.h)), svg.inner("")))
@@ -322,6 +322,7 @@ fn probe(input: &Input, comp: &Component, args: &[String], theme: &Theme, slot: 
         Some(load) => crate::rtree::frame_scenes(input.engine, &loaded.doc, 0, Some(0), None, load).into_iter().next()?.scene,
         None => input.engine.scenes(&loaded).into_iter().next()?,
     };
+    let s = super::modes::pin(input, &loaded, &s, &mut theme.clone(), false);
     if s.nodes.len() < 2 {
         return None;
     }

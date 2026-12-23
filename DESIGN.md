@@ -570,6 +570,18 @@ Share of pixels that differ by more than 10 % from the canvas render, in percent
 
 Also measured: the 40 corpus screens at 1x average 0.448 % (worst 1.147 %), React and HTML identical; `tsc` + `vite build`: 55/55 projects pass tsc + vite build; components 74 of 86 defined, 305 component calls. Boxes of `export --to html --annotate` against `underpaint layout` over export cases, corpora and demo: 3102 of 3116 within 1 px; the rest are rotated nodes (browser bounding box) and `visible=false` nodes.
 
+### Token variables across modes
+
+A resolved colour does not name its token: `surface` and `onInverse` are both white in light and differ in dark.
+Before any target writes a file, `export/modes.rs` lays each screen out once per mode and gives every colour of every
+node the token whose values equal the node's colour in all modes (only in its own mode under a `mode=` override). The
+first such token in document order wins, so output without a collision is unchanged. A colour that differs between
+modes and matches no token gets its own variable `--color-mix-N`; a constant one with no matching token stays a
+literal. The choice travels inside the scene: a sub-quantum fraction of the red channel indexes `Theme::pins`, which
+keeps `hex()` and every 8-bit comparison unchanged and makes two equal light values with different tokens unequal, so
+text colour inheritance stays right. Span colours and shadows use a variable only when they differ between modes.
+Shape and chart SVG paints and inner shadows are literals of the exported mode.
+
 ## 10. Checks
 
 Version 1 checks stay (overflow, clipped, truncated, overlap, contrast, touch-target, off-grid, spacing,
