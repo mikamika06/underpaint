@@ -516,7 +516,7 @@ fn main() {
         println!("underpaint {}", underpaint_core::VERSION);
         return;
     }
-    if cmd.is_empty() && (a.has("-h") || a.has("--help")) {
+    if a.has("-h") || a.has("--help") {
         println!("{}", HELP);
         return;
     }
