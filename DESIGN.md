@@ -73,7 +73,9 @@ text (.up) ──parse──> Doc (AST v2) ──resolve──> resolved tree (E
 ```
 
 - **Op semantics.** A batch is atomic: the first failing op rejects the whole batch, the document is unchanged
-  and the result carries `{"index", "op", "msg"}` for it. Success returns `changed` (ids whose own props or
+  and the result carries `{"index", "op", "msg"}` for it. The `patch` command and MCP tool go on past a failing op so
+  that one reply names every failing op (`3 of 26 edits failed; …`, later ops see the document without the failed
+  ones); the file is still unchanged. In the 23.12 bench one agent needed four tries to learn of four bad ops in one batch. Success returns `changed` (ids whose own props or
   children changed), `created` (new nodes and pages) and `removed` (every id that left the document).
   `index` is the final position among the parent's children (`-1` or past the end appends; for `move` it is
   counted after the node left its old place). `parent` may be a node id, a page id or name (a top-level

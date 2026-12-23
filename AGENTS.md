@@ -179,6 +179,7 @@ the person's edits.
   `[{"op":"set","path":"Settings/page/heading","props":{"size":32}}, {"op":"token","name":"muted","value":"#55555E"}]`.
   Other ops: `unset`, `text`, `remove`, `insert` (`parent`, `index`, `source`), `replace` (`find`, `with`).
   A prop the node or component does not have fails the patch, and the error lists the valid settings.
+  A failing batch changes nothing and names every failing op at once; send the whole batch again with those fixed.
 - To rebrand, use one `theme` op: `{"op":"theme","accent":"#C2410C","font":"Manrope","radius":12}` (each key
   optional; `title_font` for display and title styles). It writes the whole accent family in every mode with
   contrast checked, moves the theme's neutrals that were tinted with the old accent to the new hue, sets the font

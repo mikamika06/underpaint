@@ -336,59 +336,91 @@ pub fn report_line(r: &Report) -> String {
 pub fn apply_ops(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path) -> Result<(String, Vec<String>), String> {
     let mut text = src.to_string();
     let mut log = Vec::new();
+    let mut failed: Vec<String> = Vec::new();
     for (i, op) in ops.iter().enumerate() {
-        let kind = op.get("op").and_then(|v| v.as_str()).unwrap_or("");
-        let at = |m: String| format!("op {} ({}): {}", i + 1, if kind.is_empty() { "?" } else { kind }, m);
-        if kind == "replace" {
-            let find = op.get("find").and_then(|v| v.as_str()).unwrap_or("");
-            let with = op.get("with").or_else(|| op.get("replace")).and_then(|v| v.as_str());
-            if let (false, Some(with)) = (find.is_empty(), with) {
-                let n = text.matches(find).count();
-                if n == 1 {
-                    text = text.replacen(find, with, 1);
-                    log.push(format!("replaced {:?}", short(find)));
-                    continue;
-                }
-                if n > 1 {
-                    return Err(at(format!("\"find\" matched {} times; include more of the surrounding text so it matches once", n)));
-                }
-                let spans = loose_matches(&text, find);
-                match spans.as_slice() {
-                    [(a, b)] => {
-                        text.replace_range(*a..*b, with);
-                        log.push(format!("replaced {:?} (matched ignoring the column spacing)", short(find)));
-                        continue;
-                    }
-                    [] => return Err(at(format!("\"find\" matched 0 times. Closest lines:{}", closest_lines(&text, find)))),
-                    _ => return Err(at(format!("\"find\" matched 0 times exactly and {} times ignoring the column spacing; include more of the surrounding text", spans.len()))),
+        match apply_one(eng, &text, op, i, base) {
+            Ok((next, lines)) => {
+                text = next;
+                log.extend(lines);
+            }
+            Err((m, stop)) => {
+                failed.push(m);
+                if stop {
+                    break;
                 }
             }
         }
-        let mut d = underpaint_core::ast::parse(&text).map_err(|e| at(format!("the file does not parse at line {}: {}; fix it with replace first", e.line, e.msg)))?;
-        let paths_before: Vec<(u32, String)> = d.all_ids().into_iter().filter_map(|id| d.path_of(id).map(|p| (id, p))).collect();
-        if matches!(kind, "set" | "unset" | "text") {
-            let (full, _) = eng.parse_all(&text, Some(base));
-            underpaint_core::advise::check_op(&d, &full.doc.components, op).map_err(&at)?;
-        }
-        let applied = underpaint_core::ops::apply(&mut d, std::slice::from_ref(op)).map_err(|errs| at(errs.iter().map(|e| e.msg.clone()).collect::<Vec<_>>().join("; ")))?;
-        let name = |id: u32| d.path_of(id).or_else(|| paths_before.iter().find(|(i, _)| *i == id).map(|(_, p)| p.clone())).unwrap_or_else(|| format!("#{}", id));
-        let mut parts = Vec::new();
-        if !applied.changed.is_empty() {
-            parts.push(format!("changed {}", applied.changed.iter().map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
-        }
-        if !applied.created.is_empty() {
-            parts.push(format!("added {}", applied.created.iter().take(6).map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
-        }
-        if !applied.removed.is_empty() {
-            parts.push(format!("removed {} node(s)", applied.removed.len()));
-        }
-        if applied.notes.is_empty() || !parts.is_empty() {
-            log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
-        }
-        log.extend(applied.notes.iter().cloned());
-        text = underpaint_core::ast::print_doc(&d);
     }
-    Ok((canonical(&text), log))
+    match failed.len() {
+        0 => Ok((canonical(&text), log)),
+        1 => Err(failed.remove(0)),
+        n => {
+            let mut m = format!("{} of {} edits failed; the others were fine, so send them again with these fixed:", n, ops.len());
+            for f in failed.iter().take(12) {
+                m.push('\n');
+                m.push_str(f);
+            }
+            if n > 12 {
+                m.push_str(&format!("\n…and {} more", n - 12));
+            }
+            Err(m)
+        }
+    }
+}
+
+fn apply_one(eng: &Engine, text: &str, op: &serde_json::Value, i: usize, base: &Path) -> Result<(String, Vec<String>), (String, bool)> {
+    let kind = op.get("op").and_then(|v| v.as_str()).unwrap_or("");
+    let at = |m: String| (format!("op {} ({}): {}", i + 1, if kind.is_empty() { "?" } else { kind }, m), false);
+    if kind == "replace" {
+        let find = op.get("find").and_then(|v| v.as_str()).unwrap_or("");
+        let with = op.get("with").or_else(|| op.get("replace")).and_then(|v| v.as_str());
+        if let (false, Some(with)) = (find.is_empty(), with) {
+            let n = text.matches(find).count();
+            if n == 1 {
+                return Ok((text.replacen(find, with, 1), vec![format!("replaced {:?}", short(find))]));
+            }
+            if n > 1 {
+                return Err(at(format!("\"find\" matched {} times; include more of the surrounding text so it matches once", n)));
+            }
+            let spans = loose_matches(text, find);
+            return match spans.as_slice() {
+                [(a, b)] => {
+                    let mut t = text.to_string();
+                    t.replace_range(*a..*b, with);
+                    Ok((t, vec![format!("replaced {:?} (matched ignoring the column spacing)", short(find))]))
+                }
+                [] => Err(at(format!("\"find\" matched 0 times. Closest lines:{}", closest_lines(text, find)))),
+                _ => Err(at(format!("\"find\" matched 0 times exactly and {} times ignoring the column spacing; include more of the surrounding text", spans.len()))),
+            };
+        }
+    }
+    let mut d = underpaint_core::ast::parse(text).map_err(|e| {
+        let (m, _) = at(format!("the file does not parse at line {}: {}; fix it with replace first", e.line, e.msg));
+        (m, true)
+    })?;
+    let paths_before: Vec<(u32, String)> = d.all_ids().into_iter().filter_map(|id| d.path_of(id).map(|p| (id, p))).collect();
+    if matches!(kind, "set" | "unset" | "text") {
+        let (full, _) = eng.parse_all(text, Some(base));
+        underpaint_core::advise::check_op(&d, &full.doc.components, op).map_err(&at)?;
+    }
+    let applied = underpaint_core::ops::apply(&mut d, std::slice::from_ref(op)).map_err(|errs| at(errs.iter().map(|e| e.msg.clone()).collect::<Vec<_>>().join("; ")))?;
+    let name = |id: u32| d.path_of(id).or_else(|| paths_before.iter().find(|(i, _)| *i == id).map(|(_, p)| p.clone())).unwrap_or_else(|| format!("#{}", id));
+    let mut parts = Vec::new();
+    if !applied.changed.is_empty() {
+        parts.push(format!("changed {}", applied.changed.iter().map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
+    }
+    if !applied.created.is_empty() {
+        parts.push(format!("added {}", applied.created.iter().take(6).map(|id| name(*id)).collect::<Vec<_>>().join(", ")));
+    }
+    if !applied.removed.is_empty() {
+        parts.push(format!("removed {} node(s)", applied.removed.len()));
+    }
+    let mut log = Vec::new();
+    if applied.notes.is_empty() || !parts.is_empty() {
+        log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
+    }
+    log.extend(applied.notes.iter().cloned());
+    Ok((underpaint_core::ast::print_doc(&d), log))
 }
 
 pub fn canonical(text: &str) -> String {
