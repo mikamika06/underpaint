@@ -518,3 +518,27 @@ fn pages_pick_their_own_screens_and_patch_uses_core_ops() {
     let fmt = run(&["fmt", f.to_str().unwrap()]);
     assert_eq!(String::from_utf8_lossy(&fmt.stdout), text, "patch output is canonical");
 }
+
+#[test]
+fn a_patch_with_several_bad_edits_names_every_one_and_changes_nothing() {
+    let dir = scratch("patch-all-errors");
+    let f = dir.join("one.up");
+    std::fs::write(&f, "screen A w=200 h=100 fill=#FFFFFF\n  text title \"One\" size=14\n  text sub \"Two\" size=12\n").unwrap();
+    let before = std::fs::read_to_string(&f).unwrap();
+    let ops = dir.join("ops.json");
+    std::fs::write(
+        &ops,
+        r#"[{"op":"set","path":"A/title","props":{"size":20}},{"op":"replace","find":"\"Three\"","with":"\"3\""},{"op":"set","path":"A/sub","props":{"weight":600}},{"op":"set","path":"A/missing","props":{"size":9}},{"op":"replace","find":"size=14","with":"size=16"}]"#,
+    )
+    .unwrap();
+    let o = run(&["patch", f.to_str().unwrap(), ops.to_str().unwrap()]);
+    assert_eq!(o.status.code(), Some(2));
+    let err = String::from_utf8_lossy(&o.stderr).to_string();
+    assert!(err.contains("3 of 5 edits failed"), "{}", err);
+    assert!(err.contains("op 2 (replace)"), "{}", err);
+    assert!(err.contains("op 4 (set)"), "{}", err);
+    assert!(err.contains("op 5 (replace)"), "{}", err);
+    assert!(!err.contains("op 1 ") && !err.contains("op 3 "), "{}", err);
+    assert_eq!(std::fs::read_to_string(&f).unwrap(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
