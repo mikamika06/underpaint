@@ -326,8 +326,22 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
         "token" => {
             let name = str_field(op, "name")?.trim_start_matches('$').to_string();
             check_key(&name)?;
-            let value = value_str(op.get("value").unwrap_or(&Value::Null))?;
+            let mut value = value_str(op.get("value").unwrap_or(&Value::Null))?;
             let mode = op.get("mode").and_then(|m| m.as_str());
+            if value.is_none() && op.get("value").is_none() {
+                let Some(given) = op.get("values").and_then(|v| v.as_object()) else {
+                    return Err(format!("token needs \"value\"; {{\"op\":\"token\",\"name\":\"{}\",\"value\":null}} removes it", name).into());
+                };
+                let full = crate::expand_kit(doc).0;
+                let modes_now = if doc.tokens.modes.is_empty() { full.tokens.modes.clone() } else { doc.tokens.modes.clone() };
+                value = match modes_now.first().and_then(|m| given.get(m)) {
+                    Some(x) => value_str(x)?,
+                    None => doc.tokens.get(&name).or_else(|| full.tokens.get(&name)).and_then(|t| t.values.first().cloned()),
+                };
+                if value.is_none() {
+                    return Err(format!("token {} has no value yet; give \"value\" for the {} mode as well", name, modes_now.first().map(String::as_str).unwrap_or("first")).into());
+                }
+            }
             let mut modes = doc.tokens.modes.clone();
             let mut start = vec![];
             if mode.is_some() && (modes.is_empty() || !doc.tokens.items.iter().any(|t| t.name == name)) {

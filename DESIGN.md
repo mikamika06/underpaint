@@ -413,8 +413,10 @@ Token and theme ops (`crates/core/src/brand.rs`, called from `ops.rs`; each retu
   value from `"values": {"dark": "#F97316"}`, else one derived from the token's own old light-to-dark pair when
   it had one, else the value resolution would derive from the kit (section 11), else the same value (written
   once). The table stays in the canonical column layout because the AST is printed again. `"mode": "dark"`
-  still sets one mode only; `"value": null` deletes the token. The note lists the value per mode and the
-  contrast of every pair the token is in.
+  still sets one mode only; `"value": null` deletes the token. With `"values"` and no `"value"` the first mode
+  keeps its current value (or takes `values`' first-mode entry), so `{"op":"token","name":"tile","values":{"dark":"#25342A"}}`
+  adds a dark value; a token op with neither is an error, never a silent delete. The note lists the value per mode
+  and the contrast of every pair the token is in.
 - `{"op":"theme", "accent":"#C2410C", "font":"Manrope", "title_font":"Fraunces", "radius":12}`, each key optional,
   is the one call for a rebrand. It reads the document merged with the kit (`expand_kit`; file imports are not
   read) and writes document tokens and styles only:
@@ -428,6 +430,13 @@ Token and theme ops (`crates/core/src/brand.rs`, called from `ops.rs`; each retu
     token's old light value to its old value in that mode, applied to the new light value, then the contrast
     fit, in the order soft, accent, ink, onAccent (so `onAccent` adapts to the accent, as sage's dark mode does
     with dark text on a light accent). A given accent that misses 3:1 on `bg` is kept and reported as `(under 3)`.
+    Neutrals tinted with the old accent: when the old accent has OKLCH chroma of at least 0.03 and the new hue is
+    at least 10 degrees away, each of `bg`, `surface`, `surface2`, `surface3`, `line`, `line2`, `ink`, `muted`,
+    `subtle` whose value in a mode has chroma of at least 0.006 and a hue within 50 degrees of that mode's old
+    accent takes the new accent's hue at the same lightness and chroma (no chroma when the new accent is grey);
+    `ink`, `muted` and `subtle` are then fitted to their pairs on the neutrals. Sage's green-grey paper becomes a
+    warm paper under a burnt orange; coral's and graphite's untinted greys are left alone. The bench's rebrand
+    left 105 of 215 UI elements green before this rule, because the agent trusted the op and the sage paper stayed.
   - `font` (and `title_font` for `display`, `title1..3` and any style in the display face when the theme's display
     and body faces differ): every type style (a style with `size`, `font`, `weight`, `lh` or `tracking`; a
     monospace style is kept) is written into the document's `styles` as the kit's full bundle with the new `font`,
@@ -465,7 +474,8 @@ appends one JSON line per request with timing, arguments and result sizes.
 run per mode with that mode's token values and are grouped by mode, then screen. `render` returns one board with a
 row per mode. When `out` is a folder (an existing one, or a path without an image extension) it writes
 `<screen>.png` for the document's first mode and `<screen>-<mode>.png` for the others; a `.png` `out` gets the
-clean board. A document without modes is drawn once under `"all"`.
+clean board. A document without modes is drawn once under `"all"`. Without `modes`, a folder `out` gets one clean
+`<screen>.png` per drawn screen, so saving every screen takes one call, not one call per screen.
 
 **Patch errors** (`crates/core/src/advise.rs`, used by CLI and MCP `patch`, not by the editor). `set`, `unset` and
 `text` fail on a prop the target certainly lacks: the same rule as the unknown-property check (parameters,

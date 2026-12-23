@@ -77,6 +77,10 @@ const NEUTRAL: &[&str] = &[
 
 const FAMILY: &[&str] = &["accent", "accent.soft", "accent.ink", "onAccent", "focus"];
 
+const TINTED: &[&str] = &["bg", "surface", "surface2", "surface3", "line", "line2", "ink", "muted", "subtle"];
+
+const TEXT_NEUTRALS: &[&str] = &["ink", "muted", "subtle"];
+
 const RADII: &[(&str, f64)] = &[
     ("radius.xs", 6.0),
     ("radius.sm", 8.0),
@@ -514,6 +518,9 @@ pub fn op_token(doc: &mut Doc, op: &Value, name: &str, value: String) -> Result<
                     }
                 })?;
                 if i == 0 {
+                    if value_text(x)? == value {
+                        continue;
+                    }
                     return Err(format!("\"value\" is the {} value; \"values\" gives the other modes ({})", modes[0], modes[1..].join(", ")));
                 }
                 given.push((i, value_text(x)?));
@@ -644,6 +651,58 @@ pub fn op_theme(doc: &mut Doc, op: &Value) -> Result<Vec<String>, String> {
     Ok(notes)
 }
 
+fn hue_gap(a: f64, b: f64) -> f64 {
+    let d = (a - b).rem_euclid(std::f64::consts::TAU);
+    d.min(std::f64::consts::TAU - d)
+}
+
+fn retint(t: &Tokens, nm: usize, to: Lch) -> Vec<(String, Vec<Color>)> {
+    let Some(was) = color_in(t, "accent", 0).map(lch).filter(|a| a.c >= 0.03) else { return Vec::new() };
+    let grey = to.c < 0.03;
+    if !grey && hue_gap(to.h, was.h) < 10f64.to_radians() {
+        return Vec::new();
+    }
+    let mut out: Vec<(String, Vec<Color>)> = Vec::new();
+    for name in TINTED {
+        if t.get(name).is_none() || raw_in(t, name, 0).map(|r| r.contains('$')).unwrap_or(true) {
+            continue;
+        }
+        let mut vals = Vec::new();
+        let mut changed = false;
+        for m in 0..nm {
+            let Some(c) = color_in(t, name, m) else { break };
+            let p = lch(c);
+            let ah = color_in(t, "accent", m).map(lch).filter(|a| a.c >= 0.03).map(|a| a.h).unwrap_or(was.h);
+            if p.c >= 0.006 && hue_gap(p.h, ah) <= 50f64.to_radians() {
+                let x = if grey { from_lch(p.l, 0.0, p.h, c.a) } else { from_lch(p.l, p.c, to.h, c.a) };
+                changed |= !same(x, c);
+                vals.push(x);
+            } else {
+                vals.push(quant(c));
+            }
+        }
+        if changed && vals.len() == nm {
+            out.push((name.to_string(), vals));
+        }
+    }
+    let snapshot = out.clone();
+    let look = |o: &str, m: usize| -> Option<Color> { snapshot.iter().find(|(n, _)| n == o).and_then(|(_, v)| v.get(m).copied()).or_else(|| color_in(t, o, m)) };
+    for (name, vals) in out.iter_mut() {
+        if !TEXT_NEUTRALS.contains(&name.as_str()) {
+            continue;
+        }
+        for (m, v) in vals.iter_mut().enumerate() {
+            let cons: Vec<(Color, f32)> = PAIRS
+                .iter()
+                .filter(|(f, b, _)| f == name && !FAMILY.contains(b))
+                .filter_map(|(_, b, need)| look(b, m).filter(|c| c.a >= 0.999).map(|c| (c, *need)))
+                .collect();
+            *v = fit(*v, &cons);
+        }
+    }
+    out
+}
+
 fn soft_from(n: Lch, soft: Lch, acc: Lch) -> (f64, f64) {
     let c = if acc.c >= 0.04 && soft.c >= 0.01 { soft.c * (n.c / acc.c).clamp(0.5, 1.5) } else { (n.c * 0.15).min(0.03) };
     (soft.l, c)
@@ -665,6 +724,11 @@ fn theme_accent(doc: &mut Doc, value: &str) -> Result<Vec<String>, String> {
     let mut order: Vec<String> = Vec::new();
     let has = |name: &str| t.get(name).is_some();
     let nl = lch(n);
+    let tinted = retint(t, nm, nl);
+    for (name, vals) in &tinted {
+        new.insert(name.clone(), vals.clone());
+        order.push(name.clone());
+    }
     new.insert("accent".into(), vec![n]);
     order.push("accent".into());
     if let (true, Some(os), Some(oa)) = (has("accent.soft"), old("accent.soft", 0), was) {
@@ -673,8 +737,8 @@ fn theme_accent(doc: &mut Doc, value: &str) -> Result<Vec<String>, String> {
         order.push("accent.soft".into());
     }
     let look0 = |new: &HashMap<String, Vec<Color>>, o: &str, m: usize| -> Option<Color> {
-        if FAMILY.contains(&o) && new.contains_key(o) {
-            return new.get(o).and_then(|v| v.get(m)).copied();
+        if let Some(v) = new.get(o) {
+            return v.get(m).copied();
         }
         if FAMILY.contains(&o) && has(o) {
             return None;
@@ -783,6 +847,12 @@ fn theme_accent(doc: &mut Doc, value: &str) -> Result<Vec<String>, String> {
         was.map(|w| format!(" (was {})", w.hex())).unwrap_or_default(),
         order.join(", ")
     )];
+    if !tinted.is_empty() {
+        out.push(format!(
+            "  the theme's neutrals were tinted with the old accent's hue; {} now carry the new hue at the same lightness and chroma",
+            tinted.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", ")
+        ));
+    }
     for m in 0..nm {
         let list: Vec<String> = order.iter().filter_map(|name| new.get(name).and_then(|v| v.get(m)).map(|c| format!("{} {}", name, c.hex()))).collect();
         out.push(format!("  {}: {}", if modes.is_empty() { "value".to_string() } else { modes[m].clone() }, list.join(", ")));

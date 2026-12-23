@@ -92,7 +92,7 @@ pub fn tools() -> Value {
         tool(
             "render",
             "Render",
-            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes a clean image file (PNG, or SVG for a single screen) without defect boxes, for the user. With text instead of path it draws that source without saving anything, to try an idea. To show light and dark, call it once with modes \"all\" and out a folder: one board comes back (a row per mode) and the folder gets <screen>.png for the first mode and <screen>-<mode>.png for the others, such as home.png and home-dark.png.",
+            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes clean images without defect boxes, for the user: a .png or .svg file name writes one file (the board, or the one screen), and a folder writes every drawn screen as its own PNG, <screen>.png, in one call. With text instead of path it draws that source without saving anything, to try an idea. To show light and dark, call it once with modes \"all\" and out a folder: one board comes back (a row per mode) and the folder gets <screen>.png for the first mode and <screen>-<mode>.png for the others, such as home.png and home-dark.png.",
             json!({
                 "path": path,
                 "text": {"type": "string", "description": "Draw this .up source instead of a file; nothing is saved."},
@@ -103,7 +103,7 @@ pub fn tools() -> Value {
                 "scale": {"type": "number", "description": "Pixel density wanted (default 2); lowered to fit the image limit."},
                 "width": width,
                 "modes": modes,
-                "out": {"type": "string", "description": "Also write the clean image here (.png or .svg). With modes, a folder (no image extension) gets one PNG per screen and mode."}
+                "out": {"type": "string", "description": "Also write clean images: a .png or .svg file, or a folder (no image extension) that gets one PNG per screen, <screen>.png, and with modes also <screen>-<mode>.png."}
             }),
             &[],
             false
@@ -498,6 +498,17 @@ fn tool_patch(ctx: &Ctx, args: &Value) -> Out {
 
 fn write_clean(eng: &Engine, list: &[&Scene], out: &str, scale: f32) -> Result<String, String> {
     let p = Path::new(out);
+    if doc::is_folder_out(out) {
+        std::fs::create_dir_all(p).map_err(|e| format!("{}: {}", out, e))?;
+        let mut names = Vec::new();
+        for s in list {
+            let name = format!("{}.png", s.name);
+            let path = p.join(&name);
+            std::fs::write(&path, encode_png(&eng.render(s, scale, None))).map_err(|e| format!("{}: {}", path.display(), e))?;
+            names.push(name);
+        }
+        return Ok(format!("Wrote {} clean PNG{} (no defect boxes) to {}: {}.", names.len(), if names.len() == 1 { "" } else { "s" }, out, names.join(", ")));
+    }
     if let Some(dir) = p.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
     }
