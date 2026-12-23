@@ -66,7 +66,7 @@ async function copyWasm() {
   const shared = join(repo, '..', 'underpaint-wt', 'target');
   const target = process.env.CARGO_TARGET_DIR || (existsSync(shared) ? shared : join(repo, 'target'));
   const src = process.env.UP_WASM || join(target, 'wasm32-unknown-unknown', 'release', 'underpaint_wasm.wasm');
-  const how = 'cargo build --release --target wasm32-unknown-unknown -p underpaint-wasm';
+  const how = 'tools/build-wasm.sh';
   if (!existsSync(src)) {
     console.error(`underpaint.wasm is missing at ${src}\nbuild it with: ${how}\nor point UP_WASM at a wasm built that way`);
     process.exit(1);

@@ -13,6 +13,7 @@ const opt = (k, d) => {
 const fixture = opt('--fixture', null);
 const scale = Number(opt('--scale', '2'));
 const out = resolve(opt('--out', join(here, 'out', 'editor-vs-core')));
+const ref = opt('--ref', null);
 const docs = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 mkdirSync(out, { recursive: true });
 
@@ -99,7 +100,11 @@ try {
       await page.evaluate((m) => window.__upAssets(m), assets);
       const frames = await page.evaluate(async (text) => window.__upOpenText(text), text);
       await page.waitForFunction(() => window.__up.store.tree.value.nodes.every((n) => !n.image || !n.image.error || !/not loaded/.test(n.image.error)), null, { timeout: 4000 }).catch(() => {});
-      await page.waitForTimeout(400);
+      for (let i = 0; i < 3; i++) {
+        await page.evaluate((ids) => ids.map((id) => window.__up.corePng(id, 1)), frames);
+        await page.evaluate(() => window.__up.store.core.value.ready?.());
+        await page.waitForTimeout(700);
+      }
       for (const f of frames) {
         const pair = await page.evaluate(([id, s]) => ({ editor: window.__up.renderFrame(id, s), core: window.__up.corePng(id, s), name: window.__up.store.rnode({ id })?.name ?? String(id) }), [f, scale]);
         if (!pair.core) continue;
@@ -108,7 +113,14 @@ try {
         save(`${base}-editor.png`, pair.editor);
         save(`${base}-core.png`, pair.core);
         save(`${base}-diff.png`, r.diff);
-        rows.push({ screen: base, scale, size: r.sizeA, ref: r.sizeB, differing: +(r.bad * 100).toFixed(3), mean: +(r.mean * 100).toFixed(3), max: r.max });
+        const row = { screen: base, scale, size: r.sizeA, ref: r.sizeB, differing: +(r.bad * 100).toFixed(3), mean: +(r.mean * 100).toFixed(3), max: r.max };
+        if (ref) {
+          const name = `${doc.split('/').pop().replace(/\.up$/, '')}@${scale}x.png`;
+          const c = await diffInPage(page, pair.core, `data:image/png;base64,${readFileSync(join(ref, name)).toString('base64')}`);
+          save(`${base}-cli-diff.png`, c.diff);
+          Object.assign(row, { cli_size: c.sizeB, cli_differing: +(c.bad * 100).toFixed(3), cli_mean: +(c.mean * 100).toFixed(3), cli_max: c.max });
+        }
+        rows.push(row);
       }
       await page.context().close();
     }
@@ -120,5 +132,5 @@ try {
 const avg = (k) => rows.reduce((a, r) => a + r[k], 0) / Math.max(1, rows.length);
 const summary = { screens: rows.length, mean_differing_pct: +avg('differing').toFixed(3), worst_differing_pct: Math.max(0, ...rows.map((r) => r.differing)), mean_abs_diff_pct: +avg('mean').toFixed(3), rows };
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary, null, 2));
-for (const r of rows) console.log(`${r.screen.padEnd(28)} ${String(r.differing).padStart(7)} % px >10%   mean ${r.mean} %   max ${r.max}`);
+for (const r of rows) console.log(`${r.screen.padEnd(28)} ${String(r.differing).padStart(7)} % px >10%   mean ${r.mean} %   max ${r.max}${ref ? `   core vs cli ${r.cli_differing} % mean ${r.cli_mean} % max ${r.cli_max}` : ''}`);
 console.log(`screens ${summary.screens}  mean ${summary.mean_differing_pct} %  worst ${summary.worst_differing_pct} %  mean abs ${summary.mean_abs_diff_pct} %`);

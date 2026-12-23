@@ -995,13 +995,13 @@ pub struct Placed {
 }
 
 pub fn decoration_metrics(inst: &Inst, size: f32, underline: bool) -> (f32, f32) {
-    let k = size / inst.upem;
-    let thick = (size / 10.0).max(1.0).floor().max(1.0);
+    let auto = (size / 10.0).max(1.0);
+    let thick = auto.floor();
     if underline {
-        let gap = (inst.underline_pos * k).trunc().max(1.0);
-        (gap, thick)
+        ((auto / 2.0).ceil().max(1.0), thick)
     } else {
-        (-(inst.strike_pos * k), thick)
+        let ascent = (inst.ascender * size / inst.upem).round();
+        (-(ascent / 3.0 + auto / 2.0), thick)
     }
 }
 
@@ -1070,6 +1070,20 @@ impl TextLayout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn decorations_sit_where_chromium_puts_them() {
+        let eng = TextEngine::new();
+        let inst = eng.fonts.select("Inter", 400.0, false, 14.0);
+        let at = |size: f32, under: bool| {
+            let (off, th) = decoration_metrics(&inst, size, under);
+            (off.round(), th)
+        };
+        for (size, under, strike) in [(8.0, (1.0, 1.0), (-3.0, 1.0)), (14.0, (1.0, 1.0), (-5.0, 1.0)), (20.0, (1.0, 2.0), (-7.0, 2.0)), (21.0, (2.0, 2.0), (-8.0, 2.0)), (44.0, (3.0, 4.0), (-17.0, 4.0)), (64.0, (4.0, 6.0), (-24.0, 6.0)), (96.0, (5.0, 9.0), (-36.0, 9.0))] {
+            assert_eq!(at(size, true), under, "underline {}", size);
+            assert_eq!(at(size, false), strike, "strike {}", size);
+        }
+    }
 
     fn spec(t: &str) -> TextSpec {
         TextSpec { text: t.into(), size: 16.0, weight: 400.0, tracking: 0.0, line_height: 24.0, upper: false }

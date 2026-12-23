@@ -249,9 +249,17 @@ allocated with `up_alloc` and frees with `up_free(ptr, len)` after the call. Eve
   image once to validate it and keeps the bytes for `src`; layout decodes it once more and caches the result by
   content hash. `up_version()`: `{"version", "format": 2, "embed_fonts", "embed_library"}`.
 
+Built-in `use` lines in the browser: the session keeps the author's Doc exactly as parsed, and every call that
+draws or measures (`up_render_tree`, `up_render_png`, `up_check`, `up_doc_node`) works on a throwaway copy with
+the kit merged in (`underpaint_core::expand_kit`, the same merge `Engine::parse_with_all` does). `up_doc_text`,
+`up_doc_json`, ops, undo and export read the author's Doc, so the kit is never written into the file. An unknown
+kit theme fails `up_doc_open` and `up_doc_replace` as it fails the CLI. File `use` lines are not read in the
+browser.
+
 TypeScript: `editor/src/core/wasm.ts` wraps all of this (`loadCore(url | bytes, {fonts, library})`, `Core`,
 `Doc`). Build: `tools/build-wasm.sh`, which is `cargo build --release --target wasm32-unknown-unknown -p
-underpaint-wasm`. The wasm crate depends on the core with `default-features = false`, so only Inter and the
+underpaint-wasm` followed by `wasm-opt -Oz` in place (binaryen; `WASM_OPT` names the binary; without it the
+script warns and leaves the unoptimised module). CI, Pages and Release install binaryen 134 before they build. The wasm crate depends on the core with `default-features = false`, so only Inter and the
 Lucide icons are embedded; other fonts, the library photos and the Phosphor pack load at run time. `wasm.ts`
 asks `up_icons_missing` after a render tree, PNG or icon list, fetches `icons/phosphor.z` next to the editor,
 passes it to `up_icons_add` and tells the editor to render again (`Core.packs.onLoad`); `Core.ready()` waits
@@ -325,7 +333,9 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 - **Gestures** are one undo step each: every drag applies its ops with one `merge` key. Moving in auto layout
   applies `move` ops (index among the new parent's children without the dragged node) as the insertion point
   changes, so the core reflows live while a ghost follows the cursor.
-- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; changes arrive on
+- **Live sync** (`state/live.ts`): served mode is detected by `GET /api/files`; when no document is open (an empty
+  folder) the first `hello`, `files` or `changed` event that shows a `.up` file opens it (`?file=` first) and fits
+  it to the view (`editor/test/serve-late.mjs`); changes arrive on
   `EventSource('/api/events')` and go through `replace`; new nodes fade and slide in, staggered in paint order
   (about 300 ms per screen); saves are `PUT /api/file` 350 ms after the last edit. Images dropped into the
   served editor are written with `PUT /api/asset?path=images/NAME`.
@@ -673,6 +683,30 @@ constraints and rotation (`tests/render-tree/layout.up`) and the round 1 atlas d
 1440 x 1136, Geist loaded at run time) added to the comparison: 17 screens, mean 0.176%, worst 0.853%
 (`06-fonts`), layout fixture 0.058%, atlas 0.144%.
 
+### Fixes round 3 (2026-12-23)
+
+Linux build box, headless Chromium, release builds.
+
+**Kit screens in the browser** (`oracle/editor_vs_core.mjs --scale 1|2 --ref REF kit/showcase/*.up`, `REF` holding
+`underpaint render` PNGs): the share of pixels where `up_render_png` differs from the CLI by more than 10 % was
+6.3 to 99.3 % per screen at 1x and 6.1 to 99.5 % at 2x before the wasm merged the built-in kit, and 0 % on all
+ten screens at both scales after (largest channel difference 1 of 255).
+
+**wasm size** (`tools/build-wasm.sh` with binaryen 134, then `wc -c` and `gzip -9 -c | wc -c`): 4,560,847 B raw,
+1,952,081 B gzip -9 on the box (4,561,571 B and 1,946,954 B on the Mac with Homebrew binaryen), from
+5,113,708 B raw and 1,978,147 B gzip -9 without `wasm-opt`. `opt-level` stays 3.
+
+**Decorations** (`oracle/pixel_effects.mjs text-decoration`): underline and strike rows are the same pixel rows as
+Chromium's at 12, 14, 20, 28 and 40 px; the case differs on 15.15 % of pixels (over 8) before and 11.17 % after,
+the rest being glyph anti-aliasing (the same text without decorations differs on 12.02 %). The HTML export of
+`tests/export-cases/02-text.up` (`oracle/pixeldiff.mjs --targets html`) went from 1.19 % to 1.14 % at 1x and from
+0.64 % to 0.59 % at 2x, largest difference from 185 to 62 and 99.
+
+**Fading gradients** (`#FF0000` to `#0000FF00`, linear and radial): the core PNG and SVG already matched CSS
+(0.00 % over 8, `pixel_effects.mjs fade-to-blue`). The editor canvas did not: on `tests/render-tree/fade.up` it
+differed from the core on 46.8 % of pixels by more than 10 % and 0 % after the render tree carried
+premultiplied stops.
+
 ## 13. Core modules and how to add a prop
 
 - `ast.rs`: the Doc (AST v2), the parser (`parse_all` returns the Doc and every error, sorted by line; `parse`
@@ -738,6 +772,10 @@ and descent rounded separately, half-leading floored, and the line box is the un
 run's inline box at the fixed line height, so a larger span grows its line the way it does in a browser.
 `TextLayout::place` gives absolute glyph origins per run and the decoration rectangles; the PNG, SVG and render
 tree all draw from it.
+Underline and strike follow Blink's `auto` geometry, not the font's metrics (measured at 31 sizes from 8 to 96 px
+in headless Chromium): with `t = max(size / 10, 1)`, thickness is `floor(t)`, the underline top is
+`max(1, ceil(t / 2))` below the baseline, and the strike top is `ascent / 3 + t / 2` above it, `ascent` being
+the rounded font ascent. Skip-ink is not drawn.
 
 **Paint order** for one node: drop shadows, background blur, fills from last to first (the first fill is on
 top), inner shadows, own content (image, text, shape paths, chart), children (clipped to the rounded box when
@@ -746,7 +784,9 @@ first, which is blurred, then composited with the node's opacity and blend mode.
 the node and its subtree around the box centre.
 
 **CSS semantics.** Gradients use the CSS gradient line (length `|w sin a| + |h cos a|`), CSS stop fix-up and
-premultiplied interpolation; radial is a circle to the farthest corner. Shadow blur is the CSS blur radius
+premultiplied interpolation; radial is a circle to the farthest corner. Canvas 2D interpolates gradient
+stops without premultiplying, so the render tree carries `premul_stops` output (extra stops between stops of
+different alpha) and the editor draws them as they are. Shadow blur is the CSS blur radius
 (sigma = blur / 2), spread follows the CSS corner formula, and a frame's shadow is cut out of its box. Blurs are
 three box passes sized as the SVG and Skia triple box (sigma 2 or more) or an exact Gaussian kernel below
 that. `blur` is `filter: blur()` and `bgblur` is `backdrop-filter: blur()` with mirrored edges. Contained
