@@ -181,9 +181,11 @@ the person's edits.
   A prop the node or component does not have fails the patch, and the error lists the valid settings.
 - To rebrand, use one `theme` op: `{"op":"theme","accent":"#C2410C","font":"Manrope","radius":12}` (each key
   optional; `title_font` for display and title styles). It writes the whole accent family in every mode with
-  contrast checked, the font of every text style and every radius, and lists what it wrote with the contrast ratios.
+  contrast checked, moves the theme's neutrals that were tinted with the old accent to the new hue, sets the font
+  of every text style and every radius, and lists what it wrote with the contrast ratios.
   Do not rewrite the `tokens` block with `replace`. One token: `{"op":"token","name":"accent","value":"#C2410C"}`
-  sets light and derives dark (or give `"values":{"dark":"#F97316"}`).
+  sets light and derives dark (or give `"values":{"dark":"#F97316"}`). `{"op":"token","name":"tile","values":{"dark":"#25342A"}}`
+  keeps the light value and adds the dark one.
 - To add dark mode to a kit document, keep every colour a token: the kit has dark values and derives the dark
   value of any token you override with one colour. Then look at it with `render` and `modes:"all"`; the
   `token-contrast` check reports a pair of your tokens that fails in any mode, with a value that passes.
