@@ -97,6 +97,17 @@ pub fn child_segs(children: &[Node]) -> Vec<String> {
         .collect()
 }
 
+fn closest_first(mut names: Vec<String>, want: &str) -> Vec<String> {
+    let base = |s: &str| s.split('[').next().unwrap_or(s).to_ascii_lowercase();
+    let w = base(want);
+    names.sort_by_key(|n| {
+        let b = base(n);
+        let partial = b.starts_with(&w) || w.starts_with(&b) || b.contains(&w);
+        (usize::from(!partial), crate::hints::distance(&w, &b))
+    });
+    names
+}
+
 fn norm_seg(s: &str) -> String {
     match s.rfind('#') {
         Some(i) if i > 0 && s[i + 1..].bytes().all(|c| c.is_ascii_digit()) && i + 1 < s.len() => format!("{}[{}]", &s[..i], &s[i + 1..]),
@@ -276,7 +287,7 @@ impl Doc {
                 if all.len() == 1 {
                     (0, all[0])
                 } else {
-                    let names: Vec<String> = all.iter().map(|n| seg_base(n)).collect();
+                    let names = closest_first(all.iter().map(|n| seg_base(n)).collect(), &segs[0]);
                     return Err(format!("no screen `{}`; screens: {}", segs[0], names.join(", ")));
                 }
             }
@@ -284,7 +295,7 @@ impl Doc {
         let mut cur = frame;
         let mut i = start;
         while i < segs.len() {
-            if cur.is_instance() {
+            if cur.is_instance() && !child_segs(&cur.children).contains(&segs[i]) {
                 return Ok((cur.id, Some(segs[i..].iter().map(|s| s.split('[').next().unwrap_or(s).to_string()).collect::<Vec<_>>().join("/"))));
             }
             let names = child_segs(&cur.children);
@@ -298,7 +309,7 @@ impl Doc {
                         "no node `{}` under `{}`; children are: {}",
                         segs[i],
                         segs[..i].join("/"),
-                        if names.is_empty() { "(none)".to_string() } else { names.join(", ") }
+                        if names.is_empty() { "(none)".to_string() } else { closest_first(names.clone(), &segs[i]).join(", ") }
                     ))
                 }
             }

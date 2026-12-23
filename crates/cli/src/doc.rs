@@ -69,9 +69,14 @@ pub fn load(eng: &Engine, file: &str) -> Result<(String, Loaded), (String, Vec<S
 }
 
 pub fn scenes(eng: &Engine, loaded: &Loaded, width: Option<f32>) -> Vec<Scene> {
-    let Some(w) = width.filter(|w| w.is_finite() && *w >= 1.0) else {
+    scenes_in(eng, loaded, width, None)
+}
+
+pub fn scenes_in(eng: &Engine, loaded: &Loaded, width: Option<f32>, mode: Option<&str>) -> Vec<Scene> {
+    let width = width.filter(|w| w.is_finite() && *w >= 1.0);
+    if width.is_none() && mode.is_none() {
         return eng.scenes(loaded);
-    };
+    }
     let base = loaded.base.clone();
     let loader = move |src: &str| -> Result<Vec<u8>, String> {
         let p = match &base {
@@ -81,11 +86,14 @@ pub fn scenes(eng: &Engine, loaded: &Loaded, width: Option<f32>) -> Vec<Scene> {
         std::fs::read(&p).map_err(|e| format!("{}: {}", src, e))
     };
     let ctx = layout::LayoutCtx { text: &eng.text, loader: &loader };
-    model::resolve(&loaded.doc)
+    let frames: Vec<_> = loaded.doc.screens().collect();
+    model::resolve_frames(&loaded.doc, &frames, mode)
         .into_iter()
         .map(|mut s| {
-            s.w = w;
-            s.root.w = underpaint_core::value::SizeSpec::Fixed(w);
+            if let Some(w) = width {
+                s.w = w;
+                s.root.w = underpaint_core::value::SizeSpec::Fixed(w);
+            }
             layout::build_scene(&s, &ctx)
         })
         .collect()
@@ -197,30 +205,47 @@ pub struct BoardBox {
     pub h: f32,
 }
 
-pub fn board_layout(list: &[&Scene], title: f32) -> (Vec<BoardBox>, f32, f32) {
+pub fn board_layout(rows: &[Vec<&Scene>], title: f32) -> (Vec<BoardBox>, f32, f32) {
     let mut boxes = Vec::new();
-    let mut x = BOARD_MARGIN;
-    let top = BOARD_MARGIN + title;
-    let mut maxh: f32 = 0.0;
-    for s in list {
-        boxes.push(BoardBox { x, y: top, w: s.w, h: s.h });
-        x += s.w + BOARD_GAP;
-        maxh = maxh.max(s.h);
+    let mut top = BOARD_MARGIN + title;
+    let mut right: f32 = BOARD_MARGIN * 2.0;
+    let mut bottom = top + BOARD_MARGIN;
+    for row in rows {
+        let mut x = BOARD_MARGIN;
+        let mut maxh: f32 = 0.0;
+        for s in row {
+            boxes.push(BoardBox { x, y: top, w: s.w, h: s.h });
+            x += s.w + BOARD_GAP;
+            maxh = maxh.max(s.h);
+        }
+        right = right.max(x - BOARD_GAP + BOARD_MARGIN);
+        bottom = top + maxh + BOARD_MARGIN;
+        top += maxh + BOARD_GAP + title;
     }
-    let w = (x - BOARD_GAP + BOARD_MARGIN).max(BOARD_MARGIN * 2.0);
-    let h = top + maxh + BOARD_MARGIN;
-    (boxes, w, h)
+    (boxes, right, bottom)
 }
 
-pub fn board_size(list: &[&Scene]) -> (f32, f32) {
-    let (_, w, h) = board_layout(list, 28.0);
+pub fn board_size(rows: &[Vec<&Scene>]) -> (f32, f32) {
+    let (_, w, h) = board_layout(rows, 28.0);
     (w, h)
 }
 
+pub struct Card<'a> {
+    pub scene: &'a Scene,
+    pub title: String,
+    pub report: Option<&'a Report>,
+}
+
 pub fn board(eng: &Engine, list: &[&Scene], reports: Option<&[Report]>, scale: f32) -> Pixmap {
+    let row = list.iter().enumerate().map(|(i, s)| Card { scene: s, title: s.name.clone(), report: reports.and_then(|r| r.get(i)) }).collect();
+    board_rows(eng, &[row], scale)
+}
+
+pub fn board_rows(eng: &Engine, rows: &[Vec<Card>], scale: f32) -> Pixmap {
     let title_size = (13.0 / scale).max(13.0);
     let title_gap = title_size * 2.0;
-    let (boxes, bw, bh) = board_layout(list, title_gap);
+    let shapes: Vec<Vec<&Scene>> = rows.iter().map(|r| r.iter().map(|c| c.scene).collect()).collect();
+    let (boxes, bw, bh) = board_layout(&shapes, title_gap);
     let scale = underpaint_core::render::fit_scale(bw, bh, scale);
     let pw = (bw * scale).ceil().max(1.0) as u32;
     let ph = (bh * scale).ceil().max(1.0) as u32;
@@ -241,8 +266,9 @@ pub fn board(eng: &Engine, list: &[&Scene], reports: Option<&[Report]>, scale: f
         let paint = PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..PixmapPaint::default() };
         pm.draw_pixmap(0, 0, shadow.as_ref(), &paint, Transform::from_scale(k, k), None);
     }
-    for (i, (s, b)) in list.iter().zip(boxes.iter()).enumerate() {
-        let spec = TextSpec { text: s.name.clone(), size: title_size, weight: 500.0, tracking: 0.0, line_height: title_size * 1.3, upper: false };
+    for (card, b) in rows.iter().flatten().zip(boxes.iter()) {
+        let s = card.scene;
+        let spec = TextSpec { text: card.title.clone(), size: title_size, weight: 500.0, tracking: 0.0, line_height: title_size * 1.3, upper: false };
         let tl = eng.text.layout(&spec, None, None);
         let ty = b.y - title_size * 1.3 - title_size * 0.55;
         draw_text_layout(
@@ -257,8 +283,7 @@ pub fn board(eng: &Engine, list: &[&Scene], reports: Option<&[Report]>, scale: f
             ts,
             None,
         );
-        let overlay = reports.and_then(|r| r.get(i));
-        let shot = eng.render(s, scale, overlay);
+        let shot = eng.render(s, scale, card.report);
         pm.draw_pixmap((b.x * scale).round() as i32, (b.y * scale).round() as i32, shot.as_ref(), &PixmapPaint::default(), Transform::identity(), None);
         if let Some(path) = underpaint_core::render::rrect_path(Rect::new(b.x - 0.5, b.y - 0.5, b.w + 1.0, b.h + 1.0), [0.0; 4]) {
             let stroke = tiny_skia::Stroke { width: 1.0 / scale.max(0.01), ..Default::default() };
@@ -308,7 +333,7 @@ pub fn report_line(r: &Report) -> String {
     )
 }
 
-pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<String>), String> {
+pub fn apply_ops(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path) -> Result<(String, Vec<String>), String> {
     let mut text = src.to_string();
     let mut log = Vec::new();
     for (i, op) in ops.iter().enumerate() {
@@ -327,10 +352,24 @@ pub fn apply_ops(src: &str, ops: &[serde_json::Value]) -> Result<(String, Vec<St
                 if n > 1 {
                     return Err(at(format!("\"find\" matched {} times; include more of the surrounding text so it matches once", n)));
                 }
+                let spans = loose_matches(&text, find);
+                match spans.as_slice() {
+                    [(a, b)] => {
+                        text.replace_range(*a..*b, with);
+                        log.push(format!("replaced {:?} (matched ignoring the column spacing)", short(find)));
+                        continue;
+                    }
+                    [] => return Err(at(format!("\"find\" matched 0 times. Closest lines:{}", closest_lines(&text, find)))),
+                    _ => return Err(at(format!("\"find\" matched 0 times exactly and {} times ignoring the column spacing; include more of the surrounding text", spans.len()))),
+                }
             }
         }
         let mut d = underpaint_core::ast::parse(&text).map_err(|e| at(format!("the file does not parse at line {}: {}; fix it with replace first", e.line, e.msg)))?;
         let paths_before: Vec<(u32, String)> = d.all_ids().into_iter().filter_map(|id| d.path_of(id).map(|p| (id, p))).collect();
+        if matches!(kind, "set" | "unset" | "text") {
+            let (full, _) = eng.parse_all(&text, Some(base));
+            underpaint_core::advise::check_op(&d, &full.doc.components, op).map_err(&at)?;
+        }
         let applied = underpaint_core::ops::apply(&mut d, std::slice::from_ref(op)).map_err(|errs| at(errs.iter().map(|e| e.msg.clone()).collect::<Vec<_>>().join("; ")))?;
         let name = |id: u32| d.path_of(id).or_else(|| paths_before.iter().find(|(i, _)| *i == id).map(|(_, p)| p.clone())).unwrap_or_else(|| format!("#{}", id));
         let mut parts = Vec::new();
@@ -357,7 +396,7 @@ pub fn canonical(text: &str) -> String {
 }
 
 pub fn apply_ops_checked(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path, file: &str) -> Result<(String, Vec<String>), String> {
-    let (out, log) = apply_ops(src, ops)?;
+    let (out, log) = apply_ops(eng, src, ops, base)?;
     if parse_all(eng, src, base).is_ok() {
         if let Err(errs) = parse_all(eng, &out, base) {
             let mut m = format!("the edits would leave {} unparseable ({} error{}):", file, errs.len(), if errs.len() == 1 { "" } else { "s" });
@@ -371,6 +410,69 @@ pub fn apply_ops_checked(eng: &Engine, src: &str, ops: &[serde_json::Value], bas
     Ok((out, log))
 }
 
+fn squeeze(s: &str) -> (String, Vec<usize>) {
+    let mut out = String::new();
+    let mut at = Vec::new();
+    let mut leading = true;
+    let mut gap = false;
+    for (i, c) in s.char_indices() {
+        let blank = c == ' ' || c == '\t';
+        if blank && !leading {
+            if !gap {
+                at.push(i);
+                out.push(' ');
+            }
+            gap = true;
+            continue;
+        }
+        gap = false;
+        leading = c == '\n' || (leading && blank);
+        for k in 0..c.len_utf8() {
+            at.push(i + k);
+        }
+        out.push(c);
+    }
+    at.push(s.len());
+    (out, at)
+}
+
+fn loose_matches(text: &str, find: &str) -> Vec<(usize, usize)> {
+    let (hay, at) = squeeze(text);
+    let (needle, _) = squeeze(find);
+    if needle.trim().is_empty() {
+        return Vec::new();
+    }
+    hay.match_indices(&needle).map(|(i, m)| (at[i], at[i + m.len()])).collect()
+}
+
+fn closest_lines(text: &str, find: &str) -> String {
+    let words = |s: &str| s.split_whitespace().map(str::to_string).collect::<std::collections::HashSet<_>>();
+    let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let wanted: Vec<String> = find.lines().map(flat).filter(|l| !l.is_empty()).collect();
+    let mut scored: Vec<(f32, usize, &str)> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, l)| !l.trim().is_empty())
+        .map(|(i, l)| {
+            let line = flat(l);
+            let have = words(&line);
+            let score = wanted
+                .iter()
+                .map(|w| {
+                    let need = words(w);
+                    let shared = need.intersection(&have).count() as f32 * 2.0 / (need.len() + have.len()).max(1) as f32;
+                    let longest = w.chars().count().max(line.chars().count()).max(1) as f32;
+                    shared + 1.0 - underpaint_core::hints::distance(w, &line) as f32 / longest
+                })
+                .fold(0.0f32, f32::max);
+            (score, i + 1, l)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+    let best = scored.first().map(|x| x.0).unwrap_or(0.0);
+    scored.iter().take(3).filter(|x| x.0 >= best * 0.6).map(|(_, n, l)| format!("\n  line {}: {}", n, l.trim_end())).collect()
+}
+
 fn short(s: &str) -> String {
     let one: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
     if one.chars().count() > 60 {
@@ -378,4 +480,105 @@ fn short(s: &str) -> String {
     } else {
         one
     }
+}
+
+pub fn pick_modes(loaded: &Loaded, want: &[String]) -> Result<Vec<Option<String>>, String> {
+    let have = &loaded.doc.tokens.modes;
+    if want.iter().any(|m| m.eq_ignore_ascii_case("all")) {
+        return Ok(if have.is_empty() { vec![None] } else { have.iter().cloned().map(Some).collect() });
+    }
+    let mut out: Vec<Option<String>> = Vec::new();
+    for w in want {
+        let Some(m) = have.iter().find(|m| m.eq_ignore_ascii_case(w)) else {
+            return Err(if have.is_empty() {
+                format!("no mode `{}`: the document declares no modes; write tokens modes=light,dark or pass modes \"all\"", w)
+            } else {
+                format!("no mode `{}`; modes: {}", w, have.join(", "))
+            });
+        };
+        if !out.contains(&Some(m.clone())) {
+            out.push(Some(m.clone()));
+        }
+    }
+    Ok(out)
+}
+
+pub struct ModeShot {
+    pub mode: Option<String>,
+    pub suffix: Option<String>,
+    pub scenes: Vec<Scene>,
+    pub reports: Vec<Report>,
+}
+
+impl ModeShot {
+    pub fn title(&self, screen: &str) -> String {
+        match &self.suffix {
+            Some(m) => format!("{} ({})", screen, m),
+            None => screen.to_string(),
+        }
+    }
+
+    pub fn file_name(&self, screen: &str) -> String {
+        match &self.suffix {
+            Some(m) => format!("{}-{}.png", screen, m),
+            None => format!("{}.png", screen),
+        }
+    }
+
+    pub fn label(&self) -> &str {
+        self.mode.as_deref().unwrap_or("default")
+    }
+}
+
+pub fn mode_shots(eng: &Engine, loaded: &Loaded, modes: &[Option<String>], names: &[String], width: Option<f32>, only: Option<&[String]>) -> Vec<ModeShot> {
+    modes
+        .iter()
+        .map(|mode| {
+            let mut all = scenes_in(eng, loaded, width, mode.as_deref());
+            let scenes: Vec<Scene> = names.iter().filter_map(|n| all.iter().position(|s| &s.name == n).map(|i| all.remove(i))).collect();
+            let reports = scenes.iter().map(|s| eng.check_in_mode(loaded, s, only, mode.as_deref())).collect();
+            let suffix = mode.clone().filter(|m| loaded.doc.tokens.modes.first() != Some(m));
+            ModeShot { mode: mode.clone(), suffix, scenes, reports }
+        })
+        .collect()
+}
+
+pub fn cards(shots: &[ModeShot], overlay: bool) -> Vec<Vec<Card<'_>>> {
+    shots
+        .iter()
+        .map(|m| m.scenes.iter().zip(&m.reports).map(|(s, r)| Card { scene: s, title: m.title(&s.name), report: if overlay { Some(r) } else { None } }).collect())
+        .collect()
+}
+
+pub fn is_folder_out(out: &str) -> bool {
+    let p = Path::new(out);
+    let image = p.extension().and_then(|e| e.to_str()).map(|e| ["png", "svg", "jpg", "jpeg", "webp"].contains(&e.to_ascii_lowercase().as_str())).unwrap_or(false);
+    p.is_dir() || !image
+}
+
+pub fn write_modes(eng: &Engine, shots: &[ModeShot], out: &str, scale: f32) -> Result<String, String> {
+    if out.to_ascii_lowercase().ends_with(".svg") && !Path::new(out).is_dir() {
+        return Err("modes draws PNG; give a folder or a .png path as out".into());
+    }
+    if !is_folder_out(out) {
+        let p = Path::new(out);
+        if let Some(dir) = p.parent().filter(|d| !d.as_os_str().is_empty()) {
+            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
+        }
+        let pm = board_rows(eng, &cards(shots, false), scale);
+        std::fs::write(p, underpaint_core::image::encode_png(&pm)).map_err(|e| format!("{}: {}", out, e))?;
+        return Ok(format!("Wrote the clean board ({}x{} px) to {}.", pm.width(), pm.height(), out));
+    }
+    let dir = Path::new(out);
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {}", out, e))?;
+    let mut names = Vec::new();
+    for m in shots {
+        for s in &m.scenes {
+            let name = m.file_name(&s.name);
+            let path = dir.join(&name);
+            std::fs::write(&path, underpaint_core::image::encode_png(&eng.render(s, scale, None))).map_err(|e| format!("{}: {}", path.display(), e))?;
+            names.push(name);
+        }
+    }
+    Ok(format!("Wrote {} clean PNG{} to {}: {}.", names.len(), if names.len() == 1 { "" } else { "s" }, out, names.join(", ")))
 }

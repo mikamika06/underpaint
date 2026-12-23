@@ -1,3 +1,4 @@
+pub mod advise;
 pub mod art;
 pub mod ast;
 pub mod chart;
@@ -173,10 +174,16 @@ impl Engine {
     }
 
     pub fn check_loaded(&self, loaded: &Loaded, scene: &Scene, only: Option<&[String]>) -> Report {
-        let screens = model::resolve(&loaded.doc);
+        self.check_in_mode(loaded, scene, only, None)
+    }
+
+    pub fn check_in_mode(&self, loaded: &Loaded, scene: &Scene, only: Option<&[String]>, mode: Option<&str>) -> Report {
+        let frames: Vec<&ast::Node> = loaded.doc.screens().collect();
+        let screens = model::resolve_frames(&loaded.doc, &frames, mode);
         let screen = screens.iter().find(|s| s.name == scene.name);
         let props: Vec<(String, String)> = loaded.doc.screens().find(|n| n.name.as_deref() == Some(scene.name.as_str())).map(|n| n.props.clone()).unwrap_or_default();
-        let tokens: Vec<(String, String)> = loaded.doc.tokens.items.iter().filter_map(|t| t.values.first().map(|v| (t.name.clone(), v.clone()))).collect();
+        let index = loaded.doc.tokens.mode_index(mode);
+        let tokens: Vec<(String, String)> = loaded.doc.tokens.items.iter().filter_map(|t| t.values.get(index).or(t.values.first()).map(|v| (t.name.clone(), v.clone()))).collect();
         let base = loaded.base.clone();
         let loader = move |src: &str| -> Result<Vec<u8>, String> {
             let p = match &base {

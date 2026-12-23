@@ -39,6 +39,7 @@ fn tool(name: &str, title: &str, desc: &str, props: Value, required: &[&str], re
 pub fn tools() -> Value {
     let path = json!({"type": "string", "description": "Path of the .up file, relative to the working directory or absolute."});
     let screen = json!({"type": "string", "description": "Screen name; several as A,B. Default: every screen of the file."});
+    let modes = json!({"type": ["string", "array"], "items": {"type": "string"}, "description": "Token modes to draw: \"all\" or a list such as [\"light\",\"dark\"]. Every chosen screen once per mode, defects grouped by mode. A screen with its own mode= keeps it."});
     let width = json!({"type": "number", "description": "Lay the screen out again at this width (px) before drawing or checking, to test a responsive screen."});
     let topics = crate::guide_topics();
     let guide_desc = if topics.is_empty() {
@@ -79,7 +80,7 @@ pub fn tools() -> Value {
         tool(
             "patch",
             "Edit a document",
-            "Edits a .up file in place, then re-checks it: returns what changed, which defects were fixed, which are new, and the image of the edited screens. ops run in order, all or none: {\"op\":\"set\",\"path\":P,\"props\":{\"w\":120,\"fill\":\"#111\",\"shadow\":null}} (null removes a prop); {\"op\":\"text\",\"path\":P,\"value\":\"New\"}; {\"op\":\"insert\",\"parent\":P,\"index\":0,\"source\":\".up lines\"} (no index appends); {\"op\":\"delete\",\"path\":P}; {\"op\":\"move\",\"path\":P,\"parent\":P2,\"index\":0}; {\"op\":\"rename\",\"path\":P,\"name\":\"title\"}; {\"op\":\"token\",\"name\":\"accent\",\"value\":\"#5B5BD6\"}; {\"op\":\"replace\",\"find\":\"exact text\",\"with\":\"new text\"} (must match once; works even while the file does not parse). A path is Screen/name/name as in the defect list; an unnamed node is its kind, numbered when siblings share it: Home/list/row[2]. Inside a component instance, set inner layers by path too (Home/pay/label).",
+            "Edits a .up file in place, then re-checks it: returns what changed, which defects were fixed, which are new, and the image of the edited screens. ops run in order, all or none: {\"op\":\"set\",\"path\":P,\"props\":{\"w\":120,\"fill\":\"#111\",\"shadow\":null}} (null removes a prop); {\"op\":\"text\",\"path\":P,\"value\":\"New\"}; {\"op\":\"insert\",\"parent\":P,\"index\":0,\"source\":\".up lines\"} (no index appends); {\"op\":\"delete\",\"path\":P}; {\"op\":\"move\",\"path\":P,\"parent\":P2,\"index\":0}; {\"op\":\"rename\",\"path\":P,\"name\":\"title\"}; {\"op\":\"token\",\"name\":\"accent\",\"value\":\"#5B5BD6\"}; {\"op\":\"replace\",\"find\":\"exact text\",\"with\":\"new text\"} (must match once, column spacing may differ; works even while the file does not parse). A prop the node or component does not have fails the edit and the error lists the valid settings. A path is Screen/name/name as in the defect list; an unnamed node is its kind, numbered when siblings share it: Home/list/row[2]. Inside a component instance, set inner layers by path too (Home/pay/label).",
             json!({
                 "path": path,
                 "ops": {"type": "array", "items": {"type": "object"}, "description": "Edits, applied in order; all or none."},
@@ -91,7 +92,7 @@ pub fn tools() -> Value {
         tool(
             "render",
             "Render",
-            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes a clean image file (PNG, or SVG for a single screen) without defect boxes, for the user. With text instead of path it draws that source without saving anything, to try an idea.",
+            "Draws a screen and returns the image with its defect list. Without screen, a file with several screens is drawn as one board, all screens side by side with their titles, like a Figma page. Images are scaled to fit 1568 px; to see detail, give one screen, or node to zoom into one layer. out also writes a clean image file (PNG, or SVG for a single screen) without defect boxes, for the user. With text instead of path it draws that source without saving anything, to try an idea. To show light and dark, call it once with modes \"all\" and out a folder: one board comes back (a row per mode) and the folder gets <screen>.png for the first mode and <screen>-<mode>.png for the others, such as home.png and home-dark.png.",
             json!({
                 "path": path,
                 "text": {"type": "string", "description": "Draw this .up source instead of a file; nothing is saved."},
@@ -101,7 +102,8 @@ pub fn tools() -> Value {
                 "overlay": {"type": "boolean", "description": "Box defects in red on the returned image (default true)."},
                 "scale": {"type": "number", "description": "Pixel density wanted (default 2); lowered to fit the image limit."},
                 "width": width,
-                "out": {"type": "string", "description": "Also write the clean image here (.png or .svg)."}
+                "modes": modes,
+                "out": {"type": "string", "description": "Also write the clean image here (.png or .svg). With modes, a folder (no image extension) gets one PNG per screen and mode."}
             }),
             &[],
             false
@@ -115,7 +117,8 @@ pub fn tools() -> Value {
                 "text": {"type": "string", "description": "Check this .up source instead of a file; nothing is saved."},
                 "screen": screen,
                 "only": {"type": "array", "items": {"type": "string"}, "description": "Run only these checks."},
-                "width": width
+                "width": width,
+                "modes": modes
             }),
             &[],
             true
@@ -301,7 +304,7 @@ fn picture(eng: &Engine, list: &[&Scene], reports: &[Report], overlay: bool, wan
         let note = image_note(pm.width(), pm.height(), scale, &format!("screen {}", s.name));
         (encode_png(&pm), note)
     } else {
-        let (bw, bh) = doc::board_size(list);
+        let (bw, bh) = doc::board_size(&[list.to_vec()]);
         let scale = doc::model_scale(bw, bh, want);
         let pm = doc::board(eng, list, if overlay { Some(reports) } else { None }, scale);
         let note = image_note(pm.width(), pm.height(), scale, &format!("board of {} screens", list.len()));
@@ -510,11 +513,42 @@ fn write_clean(eng: &Engine, list: &[&Scene], out: &str, scale: f32) -> Result<S
     Ok(format!("Wrote the clean image ({}x{} px, no defect boxes) to {}.", pm.width(), pm.height(), out))
 }
 
+fn arg_modes(args: &Value, loaded: &Loaded) -> Result<Option<Vec<Option<String>>>, String> {
+    let want: Vec<String> = match args.get("modes") {
+        Some(Value::String(s)) => match serde_json::from_str::<Vec<String>>(s) {
+            Ok(list) => list,
+            Err(_) => s.split(',').map(|m| m.trim().to_string()).collect(),
+        },
+        Some(Value::Array(a)) => a.iter().filter_map(|m| m.as_str().map(str::to_string)).collect(),
+        _ => return Ok(None),
+    };
+    let want: Vec<String> = want.into_iter().filter(|m| !m.is_empty()).collect();
+    if want.is_empty() {
+        return Ok(None);
+    }
+    doc::pick_modes(loaded, &want).map(Some)
+}
+
+fn mode_report(shots: &[doc::ModeShot]) -> String {
+    let mut s = String::new();
+    for m in shots {
+        s.push_str(&format!("mode {}:\n", m.label()));
+        for r in &m.reports {
+            s.push_str(&report_block(r));
+        }
+    }
+    s
+}
+
 fn tool_render(ctx: &Ctx, args: &Value) -> Out {
     let eng = &ctx.eng;
     let (_, loaded) = match load_arg(eng, args) {
         Ok(v) => v,
         Err(o) => return o,
+    };
+    let modes = match arg_modes(args, &loaded) {
+        Ok(m) => m,
+        Err(e) => return Out::fail(e),
     };
     let scenes = doc::scenes(eng, &loaded, arg_num(args, "width"));
     let (list, page_note) = match doc::pick_view(&loaded, &scenes, arg_str(args, "page"), arg_str(args, "screen")) {
@@ -523,6 +557,31 @@ fn tool_render(ctx: &Ctx, args: &Value) -> Out {
     };
     let overlay = arg_bool(args, "overlay", true);
     let want = arg_num(args, "scale").unwrap_or(2.0).clamp(0.1, 8.0);
+    if let Some(modes) = modes {
+        if arg_str(args, "node").is_some() {
+            return Out::fail("node zooms one picture; drop modes, or drop node");
+        }
+        let names: Vec<String> = list.iter().map(|s| s.name.clone()).collect();
+        let shots = doc::mode_shots(eng, &loaded, &modes, &names, arg_num(args, "width"), None);
+        let mut t = if page_note.is_empty() { String::new() } else { format!("{}\n", page_note) };
+        t.push_str(&mode_report(&shots));
+        if let Some(out) = arg_str(args, "out") {
+            match doc::write_modes(eng, &shots, out, want) {
+                Ok(m) => {
+                    t.push_str(&m);
+                    t.push('\n');
+                }
+                Err(e) => return Out::fail(e),
+            }
+        }
+        let shapes: Vec<Vec<&Scene>> = shots.iter().map(|m| m.scenes.iter().collect()).collect();
+        let (bw, bh) = doc::board_size(&shapes);
+        let scale = doc::model_scale(bw, bh, want);
+        let pm = doc::board_rows(eng, &doc::cards(&shots, overlay), scale);
+        let what = format!("board of {} screen{}, one row per mode ({})", names.len(), if names.len() == 1 { "" } else { "s" }, shots.iter().map(|m| m.label()).collect::<Vec<_>>().join(", "));
+        t.push_str(&image_note(pm.width(), pm.height(), scale, &what));
+        return Out { content: vec![text_content(t), image_content(&encode_png(&pm))], error: false };
+    }
     let reports: Vec<Report> = list.iter().map(|s| eng.check_loaded(&loaded, s, None)).collect();
     let mut t = String::new();
     if !page_note.is_empty() {
@@ -579,6 +638,14 @@ fn tool_check(ctx: &Ctx, args: &Value) -> Out {
         Err(e) => return Out::fail(e),
     };
     let only: Option<Vec<String>> = args.get("only").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect());
+    match arg_modes(args, &loaded) {
+        Ok(Some(modes)) => {
+            let names: Vec<String> = list.iter().map(|s| s.name.clone()).collect();
+            return Out::text(mode_report(&doc::mode_shots(eng, &loaded, &modes, &names, arg_num(args, "width"), only.as_deref())));
+        }
+        Ok(None) => {}
+        Err(e) => return Out::fail(e),
+    }
     let mut t = String::new();
     for s in list {
         let r = eng.check_loaded(&loaded, s, only.as_deref());

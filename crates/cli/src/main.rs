@@ -17,8 +17,8 @@ const HELP: &str = "underpaint: Figma for AI agents. An agent writes screens in 
 lists every defect with a fix, and a human opens the same file in the editor.
 
 usage:
-  underpaint render FILE [-o OUT.png|OUT.svg] [--screen A,B] [--page [NAME]] [--scale N] [--overlay] [--width W]
-  underpaint check  FILE [--json] [--screen A,B] [--only a,b] [--png OUT.png] [--width W] [--strict]
+  underpaint render FILE [-o OUT.png|OUT.svg] [--screen A,B] [--page [NAME]] [--scale N] [--overlay] [--width W] [--modes all|light,dark]
+  underpaint check  FILE [--json] [--screen A,B] [--only a,b] [--png OUT.png] [--width W] [--strict] [--modes all]
   underpaint export FILE --to html|react|css|tailwind [--screen A,B] [-o DIR] [--annotate] [--inline]
   underpaint open   FILE|DIR [--browser] [--serve] [--port N]
   underpaint patch  FILE OPS.json [--dry-run]
@@ -34,6 +34,7 @@ usage:
   underpaint bench  FILE [-n 100]
 
 FILE is a .up document (or its JSON form); `-` reads standard input. `underpaint guide` teaches the format.
+--modes draws or checks every screen once per token mode; render -o DIR then writes SCREEN.png and SCREEN-MODE.png.
 --page renders every screen of a page side by side on the canvas, like a Figma board.
 check exits with 1 when there are errors (with --strict, also on warnings) and 2 when the file does not parse.";
 
@@ -46,7 +47,7 @@ impl Args {
     pub fn parse(v: &[String]) -> Args {
         let takes = [
             "-o", "--out", "--screen", "--scale", "--only", "--png", "--font-url", "--size", "--weight", "--width", "-n", "--lh", "--to", "--port", "--idle-exit", "--log",
-            "--target",
+            "--target", "--modes",
         ];
         let mut pos = Vec::new();
         let mut flags = HashMap::new();
@@ -138,12 +139,32 @@ fn write_or_die(p: &Path, data: &[u8]) {
     std::fs::write(p, data).unwrap_or_else(|e| die(&format!("{}: {}", p.display(), e), 2));
 }
 
+fn modes_arg(a: &Args, loaded: &Loaded) -> Option<Vec<Option<String>>> {
+    let v = a.get(&["--modes"])?;
+    let want: Vec<String> = v.split(',').map(|m| m.trim().to_string()).filter(|m| !m.is_empty()).collect();
+    let want = if want.is_empty() { vec!["all".to_string()] } else { want };
+    Some(doc::pick_modes(loaded, &want).unwrap_or_else(|e| die(&e, 2)))
+}
+
 fn cmd_render(a: &Args) {
     let file = need_file(a, "render");
     let eng = Engine::new();
     let loaded = load_or_die(&eng, &file);
     let all = doc::scenes(&eng, &loaded, a.num("--width"));
     let scale = a.num("--scale").unwrap_or(2.0);
+    if let Some(modes) = modes_arg(a, &loaded) {
+        let names: Vec<String> = doc::pick_view(&loaded, &all, a.get(&["--page"]), a.get(&["--screen"])).unwrap_or_else(|e| die(&e, 2)).0.iter().map(|s| s.name.clone()).collect();
+        let shots = doc::mode_shots(&eng, &loaded, &modes, &names, a.num("--width"), None);
+        let fallback = Path::new(if file == "-" { "screen.up" } else { file.as_str() }).with_extension("");
+        let out = a.get(&["-o", "--out"]).map(str::to_string).unwrap_or_else(|| fallback.to_string_lossy().to_string());
+        println!("{}", doc::write_modes(&eng, &shots, &out, scale).unwrap_or_else(|e| die(&e, 2)));
+        if a.has("--overlay") {
+            for m in &shots {
+                println!("mode {}: {} errors, {} warnings", m.label(), m.reports.iter().map(|r| r.errors()).sum::<usize>(), m.reports.iter().map(|r| r.warnings()).sum::<usize>());
+            }
+        }
+        return;
+    }
     if a.has("--page") || a.has("--board") {
         let pages = doc::pages(&loaded, &all);
         let page = doc::pick_page(&pages, a.get(&["--page"])).unwrap_or_else(|e| die(&e, 2));
@@ -228,6 +249,29 @@ fn cmd_check(a: &Args) {
     let only: Option<Vec<String>> = a.get(&["--only"]).map(|s| s.split(',').map(|x| x.trim().to_string()).collect());
     let mut errors = 0;
     let mut warnings = 0;
+    if let Some(modes) = modes_arg(a, &loaded) {
+        let names: Vec<String> = list.iter().map(|s| s.name.clone()).collect();
+        let shots = doc::mode_shots(&eng, &loaded, &modes, &names, a.num("--width"), only.as_deref());
+        for r in shots.iter().flat_map(|m| &m.reports) {
+            errors += r.errors();
+            warnings += r.warnings();
+        }
+        if json_mode {
+            let v: serde_json::Map<String, serde_json::Value> = shots.iter().map(|m| (m.label().to_string(), m.reports.iter().map(|r| r.to_json()).collect::<Vec<_>>().into())).collect();
+            println!("{}", serde_json::to_string_pretty(&v).unwrap());
+        } else {
+            for m in &shots {
+                println!("mode {}:", m.label());
+                for r in &m.reports {
+                    print!("{}", r.to_text());
+                }
+            }
+        }
+        if errors > 0 || (a.has("--strict") && warnings > 0) {
+            exit(1);
+        }
+        return;
+    }
     let mut reports = Vec::new();
     let multi = list.len() > 1;
     for s in &list {

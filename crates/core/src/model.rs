@@ -609,7 +609,7 @@ fn child_by_seg(n: &Node, seg: &str) -> Option<usize> {
     None
 }
 
-fn find_seg_path(n: &Node, seg: &str) -> Option<Vec<usize>> {
+pub(crate) fn find_seg_path(n: &Node, seg: &str) -> Option<Vec<usize>> {
     if let Some(i) = child_by_seg(n, seg) {
         return Some(vec![i]);
     }
