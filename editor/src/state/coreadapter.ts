@@ -12,6 +12,7 @@ interface RawDoc {
   replace(text: string): { ok: boolean; new: number[]; removed: number[]; errors: E[] };
   text(): string;
   json(): unknown;
+  library?(): unknown;
   node(id: number, sub?: string | null): Record<string, unknown> | null;
   renderTree(page: number, mode?: string | null): RenderTree;
   png(node: number, scale?: number): { bytes: Uint8Array };
@@ -39,6 +40,7 @@ class WasmDoc implements CoreDoc {
   private r = false;
   private exports = new Map<string, ExportResult>();
   private jsonCache: { v: number; j: unknown } | null = null;
+  private libraryCache: { v: number; j: unknown } | null = null;
   private ver = 0;
 
   constructor(private d: RawDoc) {
@@ -122,6 +124,11 @@ class WasmDoc implements CoreDoc {
   json(): unknown {
     if (!this.jsonCache || this.jsonCache.v !== this.ver) this.jsonCache = { v: this.ver, j: this.d.json() };
     return this.jsonCache.j;
+  }
+
+  library(): unknown {
+    if (!this.libraryCache || this.libraryCache.v !== this.ver) this.libraryCache = { v: this.ver, j: this.d.library?.() ?? null };
+    return this.libraryCache.j;
   }
 
   source(id: number): string | undefined {

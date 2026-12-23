@@ -2,7 +2,7 @@ import { signal, computed } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store } from '../state/store';
 import { Icon, Button, Segmented, Popover, ColorPicker, NumberField, Section, ICON_NAMES, fuzzy, toast, type IconName } from '../ui';
-import { components, tokenItems, modes, modeIndex, resolveColor, resolveValue, docJson, type ComponentJson } from './model';
+import { components, tokenItems, styleItems, modes, modeIndex, resolveColor, resolveValue, docJson, kitLibrary, type ComponentJson } from './model';
 import { paramsOf } from './design/Instance';
 import { insertSource } from './commands';
 import './assets.css';
@@ -43,7 +43,7 @@ function hashBytes(b: Uint8Array): number {
 
 function docBg(): string {
   const hasBg = tokenItems.value.some((t) => t.name === 'bg');
-  const raw = hasBg ? resolveColor('$bg') : '#FFFFFF';
+  const raw = hasBg ? resolveColor('$bg', modeIndex()) : '#FFFFFF';
   return /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(raw) ? raw.slice(0, 7) : '#FFFFFF';
 }
 
@@ -52,7 +52,7 @@ function fillsWidth(name: string): boolean {
   const props = (c?.root as { props?: [string, string][] } | undefined)?.props ?? [];
   return props.some(([k, v]) => k === 'w' && v === 'fill');
 }
-let previewVersion = -1;
+let previewKey = '';
 let previewTimer: ReturnType<typeof setTimeout> | null = null;
 
 function buildPreviews(): void {
@@ -97,9 +97,11 @@ function buildPreviews(): void {
 }
 
 function schedulePreviews(): void {
-  const v = store.version.value + (store.mode.value === 'dark' ? 1e9 : 0);
-  if (v === previewVersion) return;
-  previewVersion = v;
+  store.version.value;
+  const own = docJson.value;
+  const key = JSON.stringify([store.activeKey.value, store.mode.value, own?.uses, own?.tokens, own?.styles, own?.components, kitLibrary.value]);
+  if (key === previewKey) return;
+  previewKey = key;
   if (previewTimer) clearTimeout(previewTimer);
   previewTimer = setTimeout(() => {
     previewTimer = null;
@@ -111,6 +113,14 @@ function drag(e: DragEvent, source: string): void {
   e.dataTransfer?.setData('application/x-underpaint-insert', JSON.stringify({ source }));
   e.dataTransfer?.setData('text/plain', source);
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+}
+
+function KitTag() {
+  return (
+    <span class="up-as-kit" title="From the built-in kit, read-only">
+      kit
+    </span>
+  );
 }
 
 function ComponentSet({ c, q }: { c: ComponentJson; q: string }) {
@@ -133,11 +143,12 @@ function ComponentSet({ c, q }: { c: ComponentJson; q: string }) {
     return false;
   });
   return (
-    <div class="up-as-set">
+    <div class="up-as-set" data-kit={c.kit || undefined}>
       <button type="button" class="up-as-set-head" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Icon name={open ? 'chevron-down' : 'chevron-right'} size={12} class="up-as-chev" />
         <Icon name="component" size={14} class="up-as-comp" />
         <span class="up-as-set-name">{c.name}</span>
+        {c.kit && <KitTag />}
         <span class="up-as-count up-num">{all.length}</span>
       </button>
       {open && (
@@ -231,13 +242,36 @@ function Icons({ q }: { q: string }) {
   );
 }
 
+function KitToken({ name, values }: { name: string; values: string[] }) {
+  const raw = values[modeIndex()] ?? values[0] ?? '';
+  const value = resolveValue(raw, modeIndex());
+  const hex = resolveColor(raw, modeIndex());
+  const color = !/^-?\d+(\.\d+)?$/.test(value);
+  return (
+    <div class="up-as-token" data-token={name} data-kit title={`${name} comes from the kit and is read-only`}>
+      {color ? (
+        <span class="up-as-swatch up-checker">
+          <i style={{ background: hex }} />
+        </span>
+      ) : (
+        <span class="up-as-numicon">
+          <Icon name="hash" size={12} />
+        </span>
+      )}
+      <span class="up-as-token-name">{name}</span>
+      <KitTag />
+      <span class="up-as-token-val up-mono">{color ? hex.replace('#', '') : value}</span>
+    </div>
+  );
+}
+
 function ColorToken({ name, values }: { name: string; values: string[] }) {
   const ref = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const ms = modes.value;
   const i = modeIndex();
   const raw = values[i] ?? values[0] ?? '';
-  const hex = resolveColor(raw);
+  const hex = resolveColor(raw, i);
   const mode = ms.length ? ms[Math.min(i, ms.length - 1)] : undefined;
   return (
     <div class="up-as-token" data-token={name}>
@@ -271,7 +305,7 @@ function ColorToken({ name, values }: { name: string; values: string[] }) {
 function NumberToken({ name, values }: { name: string; values: string[] }) {
   const i = modeIndex();
   const raw = values[i] ?? values[0] ?? '';
-  const v = parseFloat(resolveValue(raw));
+  const v = parseFloat(resolveValue(raw, i));
   return (
     <div class="up-as-token" data-token={name}>
       <span class="up-as-numicon">
@@ -288,7 +322,7 @@ function Tokens({ q }: { q: string }) {
   const items = tokenItems.value.filter((t) => !q || fuzzy(q, t.name));
   const colors = items.filter((t) => /^#|^\$|^(white|black|transparent)$/i.test(resolveValue(t.values[0] ?? '')) && resolveColor(t.values[0] ?? '').startsWith('#'));
   const nums = items.filter((t) => /^-?\d+(\.\d+)?$/.test(resolveValue(t.values[0] ?? '')));
-  const styles = (docJson.value?.styles?.items ?? []).filter((s) => !q || fuzzy(q, s.name));
+  const styles = styleItems.value.filter((s) => !q || fuzzy(q, s.name));
   return (
     <>
       {ms.length > 1 && (
@@ -297,18 +331,19 @@ function Tokens({ q }: { q: string }) {
         </div>
       )}
       {colors.map((t) => (
-        <ColorToken name={t.name} values={t.values} />
+        t.kit ? <KitToken name={t.name} values={t.values} /> : <ColorToken name={t.name} values={t.values} />
       ))}
       {nums.map((t) => (
-        <NumberToken name={t.name} values={t.values} />
+        t.kit ? <KitToken name={t.name} values={t.values} /> : <NumberToken name={t.name} values={t.values} />
       ))}
       {styles.length > 0 && <div class="up-as-sub">Styles</div>}
       {styles.map((s) => (
-        <div class="up-as-token" data-style={s.name}>
+        <div class="up-as-token" data-style={s.name} data-kit={s.kit || undefined}>
           <span class="up-as-numicon">
             <Icon name="swatch-book" size={12} />
           </span>
           <span class="up-as-token-name">{s.name}</span>
+          {s.kit && <KitTag />}
           <span class="up-as-token-val up-mono">{s.props.map(([k, v]) => `${k}=${v}`).join(' ')}</span>
         </div>
       ))}

@@ -13,6 +13,7 @@ export interface TokenColor {
   name: string;
   value: string;
   group?: string;
+  kit?: boolean;
 }
 
 export type Resolve = (color: string) => string;

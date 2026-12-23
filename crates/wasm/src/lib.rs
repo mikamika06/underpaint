@@ -334,6 +334,28 @@ pub extern "C" fn up_doc_text(h: u32) -> i32 {
     .unwrap_or_else(|| no_doc(h))
 }
 
+fn kit_library(own: &Doc) -> Value {
+    let full = shown(own);
+    let base = ast::parse_all(underpaint_core::kit::text()).0;
+    let rank = |name: &str| base.tokens.items.iter().position(|t| t.name == name).unwrap_or(usize::MAX);
+    let mut lib = Doc::default();
+    lib.tokens.modes = full.tokens.modes.clone();
+    lib.tokens.items = full.tokens.items.iter().filter(|t| !own.tokens.items.iter().any(|o| o.name == t.name)).cloned().collect();
+    lib.tokens.items.sort_by_key(|t| rank(&t.name));
+    lib.styles.items = full.styles.items.iter().filter(|s| !own.styles.items.iter().any(|o| o.name == s.name)).cloned().collect();
+    lib.components = full.components.iter().filter(|c| !own.components.iter().any(|o| o.name == c.name)).cloned().collect();
+    ast::doc_to_json(&lib)
+}
+
+#[no_mangle]
+pub extern "C" fn up_doc_library(h: u32) -> i32 {
+    with_doc(h, |s, _| {
+        out_json(&kit_library(&s.doc));
+        1
+    })
+    .unwrap_or_else(|| no_doc(h))
+}
+
 #[no_mangle]
 pub extern "C" fn up_doc_json(h: u32) -> i32 {
     with_doc(h, |s, _| {
@@ -625,6 +647,23 @@ mod tests {
         assert_eq!(text_of(h), original);
         assert_eq!(unsafe { up_doc_replace(h, src.as_ptr(), src.len()) }, 1);
         assert_eq!(text_of(h), original);
+        up_doc_close(h);
+    }
+
+    #[test]
+    fn the_library_lists_only_what_the_kit_adds() {
+        let src = "use \"underpaint:kit/sage\"\ntokens\n  accent #FF0000\nscreen A w=100 h=100\n  Badge \"x\"\n";
+        let h = unsafe { up_doc_open(src.as_ptr(), src.len()) };
+        assert_ne!(h, 0, "{}", out());
+        assert_eq!(up_doc_library(h), 1);
+        let lib = out();
+        assert_eq!(lib["components"].as_array().unwrap().len(), 34);
+        let tokens = lib["tokens"]["items"].as_array().unwrap();
+        assert!(tokens.iter().any(|t| t["name"] == "surface" && t["values"][0] == "#FFFFFF"));
+        assert!(!tokens.iter().any(|t| t["name"] == "accent"));
+        assert_eq!(tokens[0]["name"], "bg");
+        assert_eq!(lib["tokens"]["modes"].as_array().unwrap().len(), 2);
+        assert!(lib["styles"]["items"].as_array().unwrap().iter().any(|s| s["name"] == "headline"));
         up_doc_close(h);
     }
 

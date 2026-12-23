@@ -201,6 +201,7 @@ document handle per open file.
 | `up_doc_undo(h)`, `up_doc_redo(h)` | | `{"ok":true,"can_undo":..,"can_redo":..}` |
 | `up_doc_replace(h, text)` | external change | `{"ok":true,"new":[ids],"removed":[ids]}` |
 | `up_doc_text(h)` | | canonical text |
+| `up_doc_library(h)` | | the kit's share of the document: tokens, styles, components (section 6) |
 | `up_doc_node(h, id, sub)` | | the AST node with its props, resolved values and computed box |
 | `up_render_tree(h, page, mode)` | | render tree JSON (section 4) |
 | `up_glyph_path(font, gid)` | | SVG path string |
@@ -297,6 +298,15 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 - **Live sync**: in the served editor an `EventSource` on `/api/events` receives external file changes; the
   editor calls `up_doc_replace` and animates new nodes in, so an agent's work appears as it is written.
   Saves are debounced `PUT /api/file` calls with the canonical text.
+
+**Kit in the panels.** `up_doc_library(h)` returns what the built-in kit adds to the author's Doc: the modes of
+the merged Doc and the tokens (in the order of `kit/kit.up`), type styles and components the document does not
+define itself. `up_doc_json` stays the author's Doc. The panels read both (`panels/model.ts`), mark every kit
+item and keep it read-only: no swatch editor or number field for a kit token, and inserting a kit component
+writes one instance line. The Design panel resolves `$token` values in the mode of the selected screen
+(`mode=`), else the mode of the top bar; "Colours on this page" names each drawn colour after the token that
+gives it in that screen's mode, preferring tokens the document refers to. Asset previews are redrawn only when
+tokens, styles, components, `use` lines or the mode change.
 
 ### 6.1 Editor canvas internals (editor-canvas)
 

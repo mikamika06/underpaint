@@ -216,7 +216,8 @@ export function FillSection({ list }: { list: Target[] }) {
 function tokenMenu(pick: (name: string) => void): MenuItem[] {
   const toks = colorTokens.value;
   if (!toks.length) return [{ label: 'No colour tokens in this document', disabled: true }];
-  return [{ heading: 'Colour tokens' }, ...toks.map((t) => ({ label: t.name, swatch: t.value, hint: t.value, run: () => pick(t.name) }))];
+  const group = (heading: string, list: typeof toks): MenuItem[] => (list.length ? [{ heading }, ...list.map((t) => ({ label: t.name, swatch: t.value, hint: t.value, run: () => pick(t.name) }))] : []);
+  return [...group('Colour tokens', toks.filter((t) => !t.kit)), ...group('Kit colours', toks.filter((t) => t.kit))];
 }
 
 const SIDES = [

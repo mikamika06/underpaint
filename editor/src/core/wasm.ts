@@ -133,6 +133,7 @@ interface Exports {
   up_doc_replace(h: number, ptr: number, len: number): number;
   up_doc_text(h: number): number;
   up_doc_json(h: number): number;
+  up_doc_library(h: number): number;
   up_doc_node(h: number, id: number, sp: number, sl: number): number;
   up_render_tree(h: number, page: number, mp: number, ml: number): number;
   up_glyph_path(fp: number, fl: number, gid: number): number;
@@ -299,6 +300,11 @@ export class Doc {
   json(): unknown {
     this.x.up_doc_json(this.handle);
     return this.raw.json<unknown>();
+  }
+
+  library(): unknown {
+    this.x.up_doc_library(this.handle);
+    return this.raw.json();
   }
 
   node(id: number, sub: string | null = null): NodeInfo | PageNodeInfo | null {
