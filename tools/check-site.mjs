@@ -65,7 +65,8 @@ if (shots) await gallery.page.screenshot({ path: join(shots, 'gallery.png') });
 await gallery.context.close();
 
 let linked = 0;
-for (const l of links) {
+const internal = links.filter((l) => l.url.startsWith(origin));
+for (const l of internal) {
   const r = await fetch(l.url);
   if (r.ok && l.url.startsWith(`${origin}${PREFIX}`)) linked++;
   else failures.push(`link ${l.href}: ${r.status}`);
@@ -131,7 +132,7 @@ await browser.close();
 server.close();
 const imagesOk = images.filter((i) => i.ok).length;
 console.log(`gallery images ${imagesOk}/${images.length}`);
-console.log(`gallery links ${linked}/${links.length}`);
+console.log(`gallery links ${linked}/${internal.length}, external ${links.length - internal.length}`);
 console.log(`open in editor ${editorOk}/${editorLinks.length}`);
 console.log(`run the code and HTML exports ${codeOk}/${codeLinks.length}`);
 if (!images.length || !editorLinks.length || !codeLinks.length) failures.push('expected images, editor links and export links');

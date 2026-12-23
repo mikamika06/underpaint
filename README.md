@@ -1,7 +1,8 @@
-# Underpaint
+# Underpaint: Figma for AI agents
 
-**Figma for AI agents.** Your coding agent designs real app and web screens, you open and edit them like in Figma,
-and they export to React that runs. One 21 MB binary; the Figma desktop app installs 293 MB.
+Underpaint is an open-source Figma alternative made for coding agents. Your agent designs real app and web screens,
+you open and edit them like in Figma, and they export to React that runs. One 21 MB binary; the Figma desktop app
+installs 293 MB.
 
 <p align="center">
   <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, one element is dragged in the editor, and the exported React app runs in a browser">
@@ -47,10 +48,10 @@ its files are in [`gallery/`](gallery/).
 
 | Screen | Prompt | Time | React vs canvas |
 |---|---|---|---|
-| ![](gallery/kestrel/home/screen.webp) | "Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark." | 81 s | 0.74% px |
-| ![](gallery/hum/now-playing/screen.webp) | "Design the now-playing screen of Hum, a music player." | 54 s | 0.30% px |
-| ![](gallery/tally/overview/screen.webp) | "Design the overview dashboard of Tally, a subscription revenue analytics SaaS." | 100 s | 0.48% px |
-| ![](gallery/slate/hero/screen.webp) | "Design the landing page hero for Slate, a calm calendar app for teams." | 87 s | 0.24% px |
+| ![Kestrel banking app home screen in dark mode: total balance, Send, Request, Exchange and Top up, two cards and recent transactions](gallery/kestrel/home/screen.webp) | "Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark." | 81 s | 0.74% px |
+| ![Hum music player now-playing screen: an illustrated album cover of a cat asleep on a rainy windowsill, track title, waveform progress bar and playback controls](gallery/hum/now-playing/screen.webp) | "Design the now-playing screen of Hum, a music player." | 54 s | 0.30% px |
+| ![Tally analytics dashboard: monthly recurring revenue with a waterfall chart, five key metrics, a retention cohort table, revenue at risk and revenue by plan](gallery/tally/overview/screen.webp) | "Design the overview dashboard of Tally, a subscription revenue analytics SaaS." | 100 s | 0.48% px |
+| ![Slate landing page hero: the headline Your team's day, with room left in it, a sign-up button and a team calendar with one free slot highlighted](gallery/slate/hero/screen.webp) | "Design the landing page hero for Slate, a calm calendar app for teams." | 87 s | 0.24% px |
 
 ### Same app, two agents
 
@@ -71,6 +72,14 @@ are in [DESIGN.md §12](DESIGN.md#agent-bench-against-plain-html-2026-12-23).
   agent writes, in the browser or as a native window on macOS and Windows.
 - **Export.** Clean HTML/CSS and React + Tailwind with typed components, checked against the canvas pixel by pixel.
 - **MCP server and CLI.** `underpaint mcp` for Claude Code and other agents; render, check, patch, layout, export and the rest are also CLI commands.
+
+## Is Underpaint a Figma alternative?
+
+For an AI agent, yes. Claude Code or any other MCP client designs the screens in Underpaint, and you edit them in an
+editor with layers, pages, auto layout, components and variants, and light and dark modes, then export React or
+HTML. It is free, MIT-licensed and runs on your machine with no account, on macOS, Linux and Windows; on Linux the
+editor opens in your browser. It does not open `.fig` files, though `underpaint import figma FILE.json` turns the
+JSON of Figma's REST API into a `.up` document, and it has no shared team workspace.
 
 ## Numbers
 
