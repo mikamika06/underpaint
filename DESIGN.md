@@ -721,7 +721,7 @@ records each method and result as they are made.
 
 | number | value | method |
 |---|---|---|
-| Underpaint binary, macOS arm64 | 20,400,288 B (20 MB) | `ls -l target/release/underpaint` after `tools/build-wasm.sh` (with `wasm-opt -Oz`), `npm run build` in `editor/` and `cargo build --release -p underpaint` on main after the round 3 fixes, 2026-12-23 (Rust 1.100.0, `lto = "fat"`, `strip = true`); the binary embeds the web editor, fonts, icons and image library, the same build the release workflow packages |
+| Underpaint binary, macOS arm64 | 20,764,064 B (21 MB) | `ls -l target/release/underpaint` after `tools/build-wasm.sh` (with `wasm-opt -Oz`), `npm run build` in `editor/` and `cargo build --release -p underpaint` on main after round 5 (modes, theme op, derived dark values), 2026-12-23 (Rust 1.100.0, `lto = "fat"`, `strip = true`); the binary embeds the web editor, fonts, icons and image library, the same build the release workflow packages |
 | Figma desktop, macOS arm64 | 292,973,510 B (293 MB) installed | Figma 126.13.7 for Apple silicon from Figma's official download (130,458,590 B zip), unzipped, `du -sb Figma.app`; the download was deleted after measuring |
 | Gallery time per screen | 40 s to 100 s | `wall_s` in each `gallery/*/*/session/session.json`: wall time of one `claude -p` session from start to its result event, written by `tools/agent_session.py` |
 | React vs canvas | per screen in `gallery/summary.json` | `oracle/pixeldiff.mjs` at 1x in headless Chromium: share of pixels where any channel differs by more than 10% between the built React app and the core render of the same frame |
