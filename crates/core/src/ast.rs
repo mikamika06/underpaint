@@ -39,6 +39,8 @@ pub struct Tokens {
     pub line: usize,
     pub comments: Vec<String>,
     pub trailing: Option<String>,
+    pub imported: Vec<String>,
+    pub derived: Vec<(String, usize)>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]

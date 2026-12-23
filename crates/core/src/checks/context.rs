@@ -10,6 +10,7 @@ pub struct Context<'a> {
     pub responsive: Option<(f32, f32)>,
     pub target_set: bool,
     pub relayout: Option<&'a dyn Fn(f32) -> Option<Scene>>,
+    pub token_defects: Vec<super::Defect>,
 }
 
 fn starts_any(name: &str, prefixes: &[&str]) -> bool {

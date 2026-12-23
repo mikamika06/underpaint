@@ -406,6 +406,39 @@ canonical print. If the file parsed before and the result would not, nothing is 
 come back. A file that parses is stored as the canonical print (`fmt`) by `patch` and by MCP `write`, so a
 later edit in the editor, which also saves the canonical print, diffs as the lines it really changed.
 
+Token and theme ops (`crates/core/src/brand.rs`, called from `ops.rs`; each returns notes that `patch` prints):
+
+- `{"op":"token","name":"accent","value":"#C2410C"}` is mode-aware. It sets the first mode's value and fills
+  every other mode in force (the document's `modes=`, else the built-in kit's, which the block then adopts): a
+  value from `"values": {"dark": "#F97316"}`, else one derived from the token's own old light-to-dark pair when
+  it had one, else the value resolution would derive from the kit (section 11), else the same value (written
+  once). The table stays in the canonical column layout because the AST is printed again. `"mode": "dark"`
+  still sets one mode only; `"value": null` deletes the token. The note lists the value per mode and the
+  contrast of every pair the token is in.
+- `{"op":"theme", "accent":"#C2410C", "font":"Manrope", "title_font":"Fraunces", "radius":12}`, each key optional,
+  is the one call for a rebrand. It reads the document merged with the kit (`expand_kit`; file imports are not
+  read) and writes document tokens and styles only:
+  - `accent`: the family `accent`, `accent.soft`, `accent.ink`, `onAccent`, `focus`, plus every non-neutral token
+    whose light value equals the old `accent`, `accent.ink` or `accent.soft` (`link`, `chart.1`, a document's own
+    `tab.active`), for every mode. Light: `accent` is the given colour unchanged; `accent.soft` keeps the theme's
+    soft lightness with the new hue and the theme's soft chroma scaled by the accents' chroma ratio (0.5 to 1.5);
+    `accent.ink` keeps the theme's lightness offset below its accent (at most 0.12) and a chroma ratio of 0.6 to
+    1.2, then is fitted to 4.5:1 on `accent.soft`, `bg` and `surface`; `onAccent` is the theme's value if it reaches 4.5:1 on the new accent, else white, else a
+    near-black ink; `focus` is the accent at the theme's focus alpha. Other modes: the section 11 move from the
+    token's old light value to its old value in that mode, applied to the new light value, then the contrast
+    fit, in the order soft, accent, ink, onAccent (so `onAccent` adapts to the accent, as sage's dark mode does
+    with dark text on a light accent). A given accent that misses 3:1 on `bg` is kept and reported as `(under 3)`.
+  - `font` (and `title_font` for `display`, `title1..3` and any style in the display face when the theme's display
+    and body faces differ): every type style (a style with `size`, `font`, `weight`, `lh` or `tracking`; a
+    monospace style is kept) is written into the document's `styles` as the kit's full bundle with the new `font`,
+    since a document style replaces the kit's bundle of that name; nodes with a written `font=` equal to an old
+    family take the new one.
+  - `radius`: `radius.card` becomes the value; `radius.xs..2xl`, `radius.control` and `radius.sheet` keep their
+    ratio to the old card radius, rounded; a pill (999 or more) stays a pill.
+
+  The notes list every token per mode, the styles written, the radii before and after, and the contrast of
+  every pair touching a written token per mode.
+
 MCP server (`underpaint mcp`, stdio JSON-RPC). It speaks both eras of the protocol: requests with
 `_meta["io.modelcontextprotocol/protocolVersion"]` are handled statelessly (2026-07-28: `server/discover`,
 per-request version and client capabilities, `resultType`), and `initialize` negotiates 2025-11-25, 2025-06-18,
@@ -491,6 +524,10 @@ yet), angular and diamond gradients (drawn radial), per-side stroke widths, grid
 
 - **HTML/CSS**: flexbox and grid matching the layout, CSS custom properties for tokens (one class per mode),
   `@font-face` for the bundled fonts used, inline SVG for icons, shapes and charts, images copied next to the page.
+  When the modes include one named `dark` (not the first), `mode_rules` also writes its colour values under
+  `@media (prefers-color-scheme: dark) { :root { ... } }` (inside `@layer base` for Tailwind), so the exported app
+  follows the system setting; a screen or frame with `mode=` keeps its `.mode-NAME` class, which sets the
+  variables on that element and wins for its subtree. Derived dark values (section 11) are in both.
 - **React + Tailwind**: a runnable Vite project (`package.json`, `index.html`, `src/main.tsx`,
   `src/screens/*.tsx`, `src/components/*.tsx`, `src/index.css` with `@import "tailwindcss"` and `@theme`
   tokens). Components become React components; variants become props. Exact sizes use arbitrary values
@@ -553,6 +590,7 @@ New checks, all warnings unless marked:
 | `measure` | a wrapped paragraph (24 px or smaller, 2 or more lines) averaging more than 80 characters per line, or under 20 over 3 or more lines | a `w=` or `maxw=` giving about 66 or 45 characters |
 | `safe-area` | text, icons, controls or non-background images inside the status bar or home-indicator area of a fixed-height phone screen, 4 px deep or more. Insets: 54/34 for 393x852, 402x874, 430x932, 440x956; 47/34 for 390x844, 375x812, 360x780, 428x926; 20/0 for 375x667, 320x568, 414x736; 24/16 for common Android sizes. A drawn status bar (a frame named `status*`, or a time like "9:41" in the band) counts as chrome | `pt=`/`pb=` on the frame that owns the padding, or a status bar row |
 | `balance` | on a fixed-height screen at least 400 px tall, an empty vertical band over half the height (the content is bunched at one end) | spread the sections, anchor the actions at the bottom, or `h=hug` for a scrolling page |
+| `token-contrast` | a colour pair of the kit (section 11) below its ratio in any mode, when the document writes one of its two tokens and the screen uses one of them; the message names the mode and says when the value was derived | the written token's value that passes (keeping its other pairs), as a ready `token` op |
 
 Grid parents are read as rows and columns of cells, not as a column: mixed-gap and near-miss gap rules skip
 them (the gaps are `colgap`/`rowgap` by construction), touching compares each cell with its right and lower
@@ -622,6 +660,57 @@ example). Every runnable example in them is checked with the release binary befo
 
 Theme layering: `use "underpaint:kit/NAME"` parses the kit, then the theme on top of it (the theme's tokens and
 styles win), then merges that into the document (the document's own tokens and styles win).
+
+**Derived modes** (`model::merge_docs` calls `brand::derive_missing`). When a token of the importing document has
+fewer values than the modes in force and the imported kit or theme has a value for that name in a missing mode
+(modes are matched by name, else by position when both lists are as long), the missing value is derived instead
+of repeating the first one. Only a literal colour is derived: a `$reference` resolves per mode as before, and
+numbers, shadows and tokens the import does not have keep one value for every mode. The derived values go into the
+merged document's token values, so render, check, the wasm light/dark switch (`expand_kit`) and the code export
+(`Theme::from_doc`, its `.mode-dark` rules and its `prefers-color-scheme: dark` block) all read the same colours;
+the document text is untouched. `Tokens.imported` lists the names that came from imports, `Tokens.derived` the
+(name, mode) pairs that were derived.
+
+The move, in OKLCH, from the kit's light value K0 to its value K1 in that mode, applied to the author's light A:
+
+- lightness: `L = K1.L + (A.L - K0.L) * (1 - 2f)`, where `f = min(1, |K1.L - K0.L| / |swing|)` and `swing` is the
+  kit's `bg` lightness change between the two modes (0.8 without a `bg`). A token that stays put keeps the
+  author's offset (`f = 0`, e.g. onyx's lime accent); a token that swings as far as the page (surfaces, `ink`,
+  `accent.soft`) mirrors it, so an author's slightly deeper tint in light is a slightly deeper tint in dark;
+- a neutral kit token (chroma under 0.03 in both modes) that moves against the page, like graphite's ink-coloured
+  `accent`, says nothing about where a coloured value belongs, so a chromatic author colour (chroma 0.05 or more)
+  keeps its own lightness there (`L = A.L`) and only the contrast fit moves it;
+- chroma: `C = A.C * (K1.C + 0.02) / (K0.C + 0.02)` (unchanged for a neutral kit token); hue: the author's; alpha:
+  `A.a * K1.a / K0.a`;
+- when the sRGB gamut would cut that chroma by more than 15 %, the lightness moves (by at most 0.1) towards the
+  nearest lightness that holds 85 % of it, so a dark-mode accent stays saturated instead of turning pastel;
+- then the contrast fit: the lightness moves in steps of 0.002, nearest first, until every pair the token is in
+  reaches its ratio plus 0.03 against counterparts that are final, with chroma cut back to the gamut at each step.
+
+Tokens are derived in a fixed order, backgrounds first (`bg`, `surface*`, `accent.soft`, the `.soft` tones,
+`inverse`, `accent`) and text after (`accent.ink`, `onAccent`, `ink`, `muted`, `subtle`, `link`, the status
+colours, `onInverse`), so a derived text colour is fitted to the derived background it sits on, and a derived
+background is fitted to the kit's text colours it carries.
+
+Pairs, taken from how the kit's components use the tokens (`brand::PAIRS`), each tested in every mode:
+
+| text or mark | on | ratio | where the kit puts it |
+|---|---|---|---|
+| `ink` | `bg`, `surface`, `surface2`, `accent.soft` | 4.5 | content; secondary buttons; tinted cards |
+| `muted` | `bg`, `surface`, `surface2`, `accent.soft` | 4.5 | secondary text, section actions, hints |
+| `subtle` | `surface` | 4.5 | placeholders in Input and Search |
+| `link` | `bg`, `surface` | 4.5 | links |
+| `accent.ink` | `accent.soft`, `bg`, `surface` | 4.5 | accent Badge, accent ListRow tile, ghost Button |
+| `onAccent` | `accent` | 4.5 | primary Button, solid IconButton, selected Chip, Checkbox, Switch knob |
+| `accent` | `bg`, `surface` | 3 | non-text: Switch track, Progress, active Tab bar and TabItem, focus |
+| `success`, `warning`, `danger` | their `.soft` | 4.5 | Badge and Stat tones |
+| `onInverse` | `inverse` | 4.5 | Toast |
+
+Measured on the six themes (`python3` over `kit/themes/*.up`): every pair passes except coral dark
+`onAccent/accent` 3.01, onyx light `accent/bg` 1.18 and `accent/surface` 1.30 (a lime fill under dark text by
+design) and `success/success.soft` 4.39, pop light `accent/bg` 2.93. The `token-contrast` check reports a pair only
+when the document writes one of its tokens, so these kit values are not reported on documents that leave them
+alone.
 
 ## 12. Measurements
 
@@ -758,6 +847,10 @@ premultiplied stops.
 - `doc.rs`: ids (`locate`, `node`, `parent_id`, `frame_of`), paths (`path_of`, `resolve_path`), frame placement
   (`frame_positions`, `device_size`), `replace_from`, and `Session` (undo, redo, merge, the id high-water mark).
 - `ops.rs`: `apply(doc, ops)`; `Session::apply` runs it on a copy and commits only on success.
+- `brand.rs`: colour roles and modes. OKLab/OKLCH conversion with gamut mapping, `PAIRS` (section 11), `moved`
+  (the light-to-dark move) and `fit` (the contrast fit), `derive_missing` (called by `model::merge_docs`),
+  `pair_issues` (the `token-contrast` check, wrapped by `checks/tokens.rs`), and the `token` and `theme` ops
+  (section 8), which read the document merged with the built-in kit through `expand_kit`.
 - `model.rs`: resolve. `resolve_frames(doc, frames, mode)` runs, per frame: `expand` (instances: parameter
   defaults, instance parameters with variant checks, matching `when` blocks, `{...}` expressions, root props,
   `layer.prop` overrides, slots), `apply_styles` (bundles spliced before the node's own props), `subst_tree`

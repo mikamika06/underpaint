@@ -36,6 +36,18 @@ page "Today"
 A theme only overrides tokens and styles, so every component works in every theme. Set `mode=dark` on a screen
 (or a frame) to switch every `$token` inside it to its dark value.
 
+**Rebrand.** Pick the closest theme, then one patch op: `{"op":"theme","accent":"#C2410C","font":"Manrope",
+"radius":12}` (each key optional, `title_font` for display and title styles). It writes `accent`, `accent.soft`,
+`accent.ink`, `onAccent`, `focus` and the tokens that shared the old accent (`link`, `chart.1`) for light and dark,
+fitted to contrast, puts the font on every text style and scales every radius from `radius.card`. The reply lists
+each value per mode with its contrast ratios.
+
+**Dark mode.** Keep colours as tokens and the kit does it: every kit token has a dark value, and a token you
+override with one colour (`accent.soft #FCEADF`) gets a dark value derived from the theme's own light-to-dark move,
+checked for contrast. Raw hex on nodes stays the same in dark. Look at every screen in both modes with `render`
+and `modes:"all"`; `token-contrast` in `check` names a pair of your tokens that fails in a mode and the value that
+fixes it.
+
 ## Tokens
 
 | group | names |

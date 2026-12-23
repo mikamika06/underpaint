@@ -24,7 +24,7 @@ use "underpaint:kit"               // the built-in kit (section 9)
 tokens modes=light,dark            // modes are optional; without them each token has one value
   bg        #FFFFFF  #0B0B0C       // one value per mode, in the order of modes=
   ink       #0B0B0C  #F4F4F5
-  accent    #5B5BD6               // one value: same in every mode
+  accent    #5B5BD6               // one value: same in every mode (derived per mode over a kit, see below)
   space.4   16                     // numbers
   radius.lg 16
   h1        32/40/700              // type shorthand size/line-height/weight (version 1)
@@ -62,6 +62,12 @@ page "Mobile" bg=#E9E9EC
   `modes=` the whole rest of a token line is its value (version 1, so `linear(180, #FFF, #000)` with spaces
   works); with `modes=` the values are split at spaces outside parentheses and quotes, so quote a value that
   contains spaces.
+- A token with fewer values than the modes in force takes its first value in the missing modes, except when an
+  imported kit or theme (`use "underpaint:kit/sage"`, or a file with `modes=`) has a value for that name in that
+  mode and the token's first value is a literal colour: then the missing value is derived from the kit's own
+  light-to-dark move for that token, keeping the author's hue, and fitted to contrast with the colours it is
+  paired with (DESIGN.md section 11). So `accent.soft #FCEADF` over a kit gets a dark tint in dark mode. The text
+  of the document does not change; render, check, the editor and the export all use the derived value.
 - `when` lines hold conditions (keys without a dot); `layer.prop=value` pairs may follow on the same line or on
   the indented lines under it.
 - `style=a,b` applies the bundles in order (a later bundle wins over an earlier one for the same key), and the

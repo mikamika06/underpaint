@@ -382,7 +382,10 @@ pub fn apply_ops(eng: &Engine, src: &str, ops: &[serde_json::Value], base: &Path
         if !applied.removed.is_empty() {
             parts.push(format!("removed {} node(s)", applied.removed.len()));
         }
-        log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
+        if applied.notes.is_empty() || !parts.is_empty() {
+            log.push(format!("{}: {}", kind, if parts.is_empty() { "no change".into() } else { parts.join("; ") }));
+        }
+        log.extend(applied.notes.iter().cloned());
         text = underpaint_core::ast::print_doc(&d);
     }
     Ok((canonical(&text), log))

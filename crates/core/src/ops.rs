@@ -8,6 +8,7 @@ pub struct Applied {
     pub changed: Vec<u32>,
     pub created: Vec<u32>,
     pub removed: Vec<u32>,
+    pub notes: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -19,7 +20,11 @@ pub struct OpError {
 
 impl Applied {
     pub fn to_json(&self) -> Value {
-        json!({"changed": self.changed, "created": self.created, "removed": self.removed})
+        let mut v = json!({"changed": self.changed, "created": self.created, "removed": self.removed});
+        if !self.notes.is_empty() {
+            v["notes"] = json!(self.notes);
+        }
+        v
     }
 }
 
@@ -29,7 +34,7 @@ impl OpError {
     }
 }
 
-pub const OPS: &str = "set, text, rename, retype, insert, delete, move, token, style, page.add, page.rename, page.delete, component.create, replace (and the version 1 names unset, remove, add)";
+pub const OPS: &str = "set, text, rename, retype, insert, delete, move, token, theme, style, page.add, page.rename, page.delete, component.create, replace (and the version 1 names unset, remove, add)";
 
 pub fn apply(doc: &mut Doc, ops: &[Value]) -> Result<Applied, Vec<OpError>> {
     let mut out = Applied::default();
@@ -323,11 +328,25 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
             check_key(&name)?;
             let value = value_str(op.get("value").unwrap_or(&Value::Null))?;
             let mode = op.get("mode").and_then(|m| m.as_str());
-            let modes = doc.tokens.modes.clone();
+            let mut modes = doc.tokens.modes.clone();
+            let mut start = vec![];
+            if mode.is_some() && (modes.is_empty() || !doc.tokens.items.iter().any(|t| t.name == name)) {
+                let full = crate::expand_kit(doc).0;
+                if modes.is_empty() {
+                    modes = full.tokens.modes.clone();
+                }
+                if full.tokens.modes == modes {
+                    start = full.tokens.get(&name).map(|t| t.values.clone()).unwrap_or_default();
+                }
+            }
             let Some(v) = value else {
                 doc.tokens.items.retain(|t| t.name != name);
                 return Ok(());
             };
+            if mode.is_none() {
+                out.notes.extend(crate::brand::op_token(doc, op, &name, v)?);
+                return Ok(());
+            }
             let idx = match mode {
                 Some(m) => Some(modes.iter().position(|x| x == m).ok_or_else(|| {
                     if modes.is_empty() {
@@ -338,10 +357,14 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
                 })?),
                 None => None,
             };
+            if doc.tokens.modes.is_empty() {
+                doc.tokens.modes = modes.clone();
+            }
             let item = match doc.tokens.items.iter().rposition(|t| t.name == name) {
                 Some(i) => &mut doc.tokens.items[i],
                 None => {
-                    doc.tokens.items.push(TokenItem { name: name.clone(), values: vec![v.clone()], ..Default::default() });
+                    let values = if start.is_empty() { vec![v.clone()] } else { start };
+                    doc.tokens.items.push(TokenItem { name: name.clone(), values, ..Default::default() });
                     doc.tokens.items.last_mut().ok_or("token list")?
                 }
             };
@@ -355,6 +378,10 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
                     item.values[i] = v;
                 }
             }
+            Ok(())
+        }
+        "theme" => {
+            out.notes.extend(crate::brand::op_theme(doc, op)?);
             Ok(())
         }
         "style" => {
