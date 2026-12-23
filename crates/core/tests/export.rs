@@ -62,3 +62,15 @@ fn hidden_clamped_text_stays_hidden() {
     }
     assert_eq!(css.matches("display: none").count(), 2, "{}", css);
 }
+
+#[test]
+fn an_icon_parameter_left_empty_everywhere_still_type_checks() {
+    let src = "use \"underpaint:kit\"\n\nscreen A w=390 h=200\n  row chips gap=8\n    Chip \"All\" selected=true\n    Chip \"Easy care\"\n  TabBar\n    TabItem icon=house label=Home active=true\n    TabItem icon=user label=Profile\n";
+    let f = files(src, Target::React);
+    let chip = text(&f, "src/components/Chip.tsx");
+    assert!(chip.contains("import type { ComponentType, SVGProps } from \"react\";"), "{}", chip);
+    assert!(chip.contains("const IconIcon = iconIcons[icon] as ComponentType<SVGProps<SVGSVGElement>> | null;"), "{}", chip);
+    assert!(chip.contains("{IconIcon && <IconIcon"), "{}", chip);
+    let tab = text(&f, "src/components/TabItem.tsx");
+    assert!(!tab.contains("| null;") && !tab.contains("ComponentType"), "{}", tab);
+}

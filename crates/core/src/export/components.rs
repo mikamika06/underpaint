@@ -827,6 +827,7 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
     let mut head = String::new();
     let mut body = String::new();
     let mut maps = String::new();
+    let mut null_maps: Vec<usize> = Vec::new();
     let mut icon_imports: Vec<String> = Vec::new();
     let exposed: Vec<usize> = (0..m.params.len()).filter(|&i| m.exposed(i)).collect();
     for &pi in &exposed {
@@ -867,6 +868,9 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
                     }
                     None => {
                         let _ = writeln!(maps, "  {}: null,", k);
+                        if !null_maps.contains(&pi) {
+                            null_maps.push(pi);
+                        }
                     }
                 }
             }
@@ -903,10 +907,6 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
     }
     props.push_str("  className?: string;\n");
     destructure.push("className".into());
-    if m.slot.is_some() {
-        head.push_str("import type { ReactNode } from \"react\";\n");
-    }
-    let _ = write!(head, "import {{ cn }} from \"../lib/cn\";\n");
     let mut static_icons: Vec<String> = Vec::new();
     let mut icon_vars: Vec<(usize, String)> = Vec::new();
     for &pi in &exposed {
@@ -914,6 +914,17 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
             icon_vars.push((pi, format!("{}Icon", pascal(&m.params[pi].prop))));
         }
     }
+    let mut react_types: Vec<&str> = Vec::new();
+    if icon_vars.iter().any(|(pi, _)| null_maps.contains(pi)) {
+        react_types.extend(["ComponentType", "SVGProps"]);
+    }
+    if m.slot.is_some() {
+        react_types.push("ReactNode");
+    }
+    if !react_types.is_empty() {
+        let _ = writeln!(head, "import type {{ {} }} from \"react\";", react_types.join(", "));
+    }
+    let _ = write!(head, "import {{ cn }} from \"../lib/cn\";\n");
     write_layer(m, 0, 2, &mut body, icons, &mut static_icons, &icon_vars);
     let mut all_icons = icon_imports.clone();
     for s in static_icons {
@@ -931,7 +942,11 @@ pub fn generate(m: &Model, icons: &mut Icons) -> Generated {
     let _ = write!(code, "export type {}Props = {{\n{}}};\n\n", m.name, props);
     let _ = writeln!(code, "export function {}({{ {} }}: {}Props) {{", m.name, destructure.join(", "), m.name);
     for (pi, var) in &icon_vars {
-        let _ = writeln!(code, "  const {} = {}[{}];", var, m.icon_map_name(*pi), m.params[*pi].prop);
+        if null_maps.contains(pi) {
+            let _ = writeln!(code, "  const {} = {}[{}] as ComponentType<SVGProps<SVGSVGElement>> | null;", var, m.icon_map_name(*pi), m.params[*pi].prop);
+        } else {
+            let _ = writeln!(code, "  const {} = {}[{}];", var, m.icon_map_name(*pi), m.params[*pi].prop);
+        }
     }
     let _ = write!(code, "  return (\n{}  );\n}}\n", body);
     Generated { file: format!("src/components/{}.tsx", m.name), code }
