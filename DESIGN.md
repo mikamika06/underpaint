@@ -389,9 +389,9 @@ CLI (all commands take `--json` where it makes sense). Parse errors are all repo
 exit code 2.
 
 ```
-underpaint render FILE [--screen S,T] [-o out.png|out.svg] [--scale 2] [--overlay] [--width 375]
+underpaint render FILE [--screen S,T] [-o out.png|out.svg] [--scale 2] [--overlay] [--width 375] [--modes all|light,dark]
 underpaint render FILE --page [NAME] [-o board.png]      every screen of a page side by side, with titles
-underpaint check  FILE [--screen S] [--json] [--only a,b] [--png overlay.png] [--width 375]
+underpaint check  FILE [--screen S] [--json] [--only a,b] [--png overlay.png] [--width 375] [--modes all]
 underpaint export FILE [--screen S] --to html|react|swiftui [-o DIR]
 underpaint open   FILE|DIR [--browser] [--serve] [--port N] [--idle-exit MIN] [--quiet]
 underpaint patch  FILE OPS.json [--dry-run]     underpaint fmt FILE [--write]     underpaint diff A B
@@ -418,14 +418,30 @@ appends one JSON line per request with timing, arguments and result sizes.
 | `write(path, text, render=true, force=false)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
 | `read(path)` | numbered lines and the screen list |
 | `patch(path, ops, render=true)` | core ops; returns what changed, defects fixed and new on the touched screens, and the image |
-| `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |
-| `check(path\|text, screen?, only?, width?)` | defects as text |
+| `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, modes?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |
+| `check(path\|text, screen?, only?, width?, modes?)` | defects as text |
 | `defect(path, id, screen?)` | one defect with a zoomed crop |
 | `export(path, screen?, target, out?)` | writes code and returns the file list |
 | `canvas(path)` | starts or reuses the live server and returns its URL |
 | `icons(query)` | names per query word; an empty query lists every icon |
 | `layout(path, screen?, width?)` | every node's box as JSON |
 | `import_figma(path, out?)` | imports a Figma REST file JSON and reports what it made |
+
+**Modes.** `modes` (`"all"` or a list; CLI `--modes`) resolves every chosen screen once per token mode through
+`model::resolve_frames`, leaving the document untouched; a screen or frame with its own `mode=` keeps it. Checks
+run per mode with that mode's token values and are grouped by mode, then screen. `render` returns one board with a
+row per mode. When `out` is a folder (an existing one, or a path without an image extension) it writes
+`<screen>.png` for the document's first mode and `<screen>-<mode>.png` for the others; a `.png` `out` gets the
+clean board. A document without modes is drawn once under `"all"`.
+
+**Patch errors** (`crates/core/src/advise.rs`, used by CLI and MCP `patch`, not by the editor). `set`, `unset` and
+`text` fail on a prop the target certainly lacks: the same rule as the unknown-property check (parameters,
+properties, `layer.prop` overrides), plus a dotted key on a node that is not a component instance. A prop already
+in the file can always be removed. The message gives the closest match, the parameters with variants and at most
+12 layers. A path that does not resolve lists the children, closest first. Children written under an instance are
+addressed by path (`home/page/TabBar/TabItem[1]`). A `replace` whose `find` matches nothing is applied if it
+matches exactly once with runs of spaces inside lines collapsed; otherwise the error shows up to three closest
+lines with numbers.
 
 **Edits made outside the agent** (`crates/cli/src/seen.rs`). A person edits the file in the editor while the agent
 is away, and an agent that then writes the whole file from memory would erase the work. The server keeps the text the agent has seen in `<folder of the file>/.underpaint/seen/<file name>`

@@ -177,12 +177,15 @@ the person's edits.
 - Edit the file, or use `underpaint patch file.up ops.json` / the MCP `patch` tool:
   `[{"op":"set","path":"Settings/page/heading","props":{"size":32}}, {"op":"token","name":"muted","value":"#55555E"}]`.
   Other ops: `unset`, `text`, `remove`, `insert` (`parent`, `index`, `source`), `replace` (`find`, `with`).
+  A prop the node or component does not have fails the patch, and the error lists the valid settings.
+- To see and save light and dark, call `render` once with `modes:"all"` and `out` set to a folder: it writes
+  `<screen>.png` and `<screen>-dark.png` for every screen and lists the defects of each mode.
 - Each defect's `fix` field gives a concrete value when one exists (a wider width, a darker colour).
 - Contrast on a photo or art: add a gradient between the image and the text, darken the art colours, or move the text.
 - `underpaint diff old.up new.up` lists what moved and which defects were fixed or introduced.
 
 ## Commands
 
-`render FILE [-o out.png|out.svg] [--scale 2] [--overlay]`, `check FILE [--json] [--png overlay.png]`, `diff A B`,
+`render FILE [-o out.png|out.svg] [--scale 2] [--overlay] [--modes all]`, `check FILE [--json] [--png overlay.png]`, `diff A B`,
 `patch FILE OPS`, `layout FILE`, `measure "text" --size 16 --weight 600`, `icons [query]`, `images [query]`, `kit`,
 `fonts`, `guide [taste|icons|images|kit|patterns|format]`, `fmt FILE`, `mcp`.
