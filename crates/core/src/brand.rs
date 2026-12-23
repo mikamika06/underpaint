@@ -210,10 +210,13 @@ fn keep_chroma(l: f64, c: f64, h: f64) -> f64 {
 
 pub fn moved(author: Color, k0: Color, k1: Color, swing: Option<f64>) -> Color {
     let (a, p, q) = (lch(author), lch(k0), lch(k1));
-    let span = swing.map(f64::abs).filter(|s| *s > 0.05).unwrap_or(0.8);
-    let follow = ((q.l - p.l).abs() / span).min(1.0);
-    let c = a.c * (q.c + 0.02) / (p.c + 0.02);
-    let l = keep_chroma((q.l + (a.l - p.l) * (1.0 - 2.0 * follow)).clamp(0.0, 1.0), c, a.h);
+    let swing = swing.filter(|s| s.abs() > 0.05).unwrap_or(-0.8);
+    let neutral = p.c < 0.03 && q.c < 0.03;
+    let against = (q.l - p.l) * swing < 0.0;
+    let follow = ((q.l - p.l).abs() / swing.abs()).min(1.0);
+    let c = if neutral { a.c } else { a.c * (q.c + 0.02) / (p.c + 0.02) };
+    let l = if neutral && against && a.c >= 0.05 { a.l } else { q.l + (a.l - p.l) * (1.0 - 2.0 * follow) };
+    let l = keep_chroma(l.clamp(0.0, 1.0), c, a.h);
     let alpha = if k0.a > 0.0 { (author.a * k1.a / k0.a).min(1.0) } else { author.a };
     from_lch(l, c, a.h, alpha)
 }
@@ -680,7 +683,7 @@ fn theme_accent(doc: &mut Doc, value: &str) -> Result<Vec<String>, String> {
     };
     if let (true, Some(oi), Some(oa)) = (has("accent.ink"), old("accent.ink", 0), was) {
         let (pi, pa) = (lch(oi), lch(oa));
-        let start = if same(oi, oa) { n } else { from_lch(nl.l + (pi.l - pa.l), nl.c * (pi.c + 0.02) / (pa.c + 0.02), nl.h, 1.0) };
+        let start = if same(oi, oa) { n } else { from_lch(nl.l + (pi.l - pa.l).clamp(-0.12, 0.0), nl.c * ((pi.c + 0.02) / (pa.c + 0.02)).clamp(0.6, 1.2), nl.h, 1.0) };
         let cons = constraints("accent.ink", &|o: &str| look0(&new, o, 0));
         new.insert("accent.ink".into(), vec![fit(start, &cons)]);
         order.push("accent.ink".into());

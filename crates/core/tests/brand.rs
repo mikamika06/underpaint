@@ -77,6 +77,12 @@ fn token_op_adopts_the_kit_modes_and_works_without_a_tokens_block() {
     let l = loaded(src.replace("screen A", "tokens\n  accent.soft #FCEADF\n\nscreen A").as_str());
     assert_eq!(l.doc.tokens.get("accent.soft").unwrap().values[1], cells[2], "the op writes what resolution derives");
 
+    let (d, _) = apply(src, json!([{"op":"token","name":"accent","value":"#F97316","mode":"dark"}]));
+    let text = ast::print_doc(&d);
+    assert!(text.contains("tokens modes=light,dark\n"), "{}", text);
+    let kit_light = loaded(src).doc.tokens.get("accent").unwrap().values[0].clone();
+    assert_eq!(token_line(&text, "accent").split_whitespace().collect::<Vec<_>>(), vec!["accent", kit_light.as_str(), "#F97316"]);
+
     let (d, notes) = apply("screen A w=100 h=100\n", json!([{"op":"token","name":"brand","value":"#123456"}]));
     assert!(ast::print_doc(&d).starts_with("tokens\n  brand #123456\n"), "{}", ast::print_doc(&d));
     assert_eq!(notes, vec!["token brand = #123456".to_string()]);

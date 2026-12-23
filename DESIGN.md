@@ -422,8 +422,8 @@ Token and theme ops (`crates/core/src/brand.rs`, called from `ops.rs`; each retu
     whose light value equals the old `accent`, `accent.ink` or `accent.soft` (`link`, `chart.1`, a document's own
     `tab.active`), for every mode. Light: `accent` is the given colour unchanged; `accent.soft` keeps the theme's
     soft lightness with the new hue and the theme's soft chroma scaled by the accents' chroma ratio (0.5 to 1.5);
-    `accent.ink` keeps the theme's lightness offset from its accent, then is fitted to 4.5:1 on `accent.soft`,
-    `bg` and `surface`; `onAccent` is the theme's value if it reaches 4.5:1 on the new accent, else white, else a
+    `accent.ink` keeps the theme's lightness offset below its accent (at most 0.12) and a chroma ratio of 0.6 to
+    1.2, then is fitted to 4.5:1 on `accent.soft`, `bg` and `surface`; `onAccent` is the theme's value if it reaches 4.5:1 on the new accent, else white, else a
     near-black ink; `focus` is the accent at the theme's focus alpha. Other modes: the section 11 move from the
     token's old light value to its old value in that mode, applied to the new light value, then the contrast
     fit, in the order soft, accent, ink, onAccent (so `onAccent` adapts to the accent, as sage's dark mode does
@@ -661,7 +661,11 @@ The move, in OKLCH, from the kit's light value K0 to its value K1 in that mode, 
   kit's `bg` lightness change between the two modes (0.8 without a `bg`). A token that stays put keeps the
   author's offset (`f = 0`, e.g. onyx's lime accent); a token that swings as far as the page (surfaces, `ink`,
   `accent.soft`) mirrors it, so an author's slightly deeper tint in light is a slightly deeper tint in dark;
-- chroma: `C = A.C * (K1.C + 0.02) / (K0.C + 0.02)`; hue: the author's; alpha: `A.a * K1.a / K0.a`;
+- a neutral kit token (chroma under 0.03 in both modes) that moves against the page, like graphite's ink-coloured
+  `accent`, says nothing about where a coloured value belongs, so a chromatic author colour (chroma 0.05 or more)
+  keeps its own lightness there (`L = A.L`) and only the contrast fit moves it;
+- chroma: `C = A.C * (K1.C + 0.02) / (K0.C + 0.02)` (unchanged for a neutral kit token); hue: the author's; alpha:
+  `A.a * K1.a / K0.a`;
 - when the sRGB gamut would cut that chroma by more than 15 %, the lightness moves (by at most 0.1) towards the
   nearest lightness that holds 85 % of it, so a dark-mode accent stays saturated instead of turning pastel;
 - then the contrast fit: the lightness moves in steps of 0.002, nearest first, until every pair the token is in

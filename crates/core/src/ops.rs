@@ -328,7 +328,17 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
             check_key(&name)?;
             let value = value_str(op.get("value").unwrap_or(&Value::Null))?;
             let mode = op.get("mode").and_then(|m| m.as_str());
-            let modes = doc.tokens.modes.clone();
+            let mut modes = doc.tokens.modes.clone();
+            let mut start = vec![];
+            if mode.is_some() && (modes.is_empty() || !doc.tokens.items.iter().any(|t| t.name == name)) {
+                let full = crate::expand_kit(doc).0;
+                if modes.is_empty() {
+                    modes = full.tokens.modes.clone();
+                }
+                if full.tokens.modes == modes {
+                    start = full.tokens.get(&name).map(|t| t.values.clone()).unwrap_or_default();
+                }
+            }
             let Some(v) = value else {
                 doc.tokens.items.retain(|t| t.name != name);
                 return Ok(());
@@ -347,10 +357,14 @@ fn apply_one(doc: &mut Doc, op: &Value, kind: &str, out: &mut Applied) -> Result
                 })?),
                 None => None,
             };
+            if doc.tokens.modes.is_empty() {
+                doc.tokens.modes = modes.clone();
+            }
             let item = match doc.tokens.items.iter().rposition(|t| t.name == name) {
                 Some(i) => &mut doc.tokens.items[i],
                 None => {
-                    doc.tokens.items.push(TokenItem { name: name.clone(), values: vec![v.clone()], ..Default::default() });
+                    let values = if start.is_empty() { vec![v.clone()] } else { start };
+                    doc.tokens.items.push(TokenItem { name: name.clone(), values, ..Default::default() });
                     doc.tokens.items.last_mut().ok_or("token list")?
                 }
             };
