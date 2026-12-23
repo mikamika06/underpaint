@@ -173,6 +173,10 @@ fn query(target: &str) -> (String, HashMap<String, String>) {
     (unpct(p), m)
 }
 
+fn is_private(part: &std::ffi::OsStr) -> bool {
+    part.to_str().map(|s| s.eq_ignore_ascii_case(crate::seen::DIR)).unwrap_or(false)
+}
+
 fn safe_rel(rel: &str) -> Option<PathBuf> {
     let p = Path::new(rel.trim_start_matches('/'));
     if rel.is_empty() || p.is_absolute() {
@@ -180,6 +184,7 @@ fn safe_rel(rel: &str) -> Option<PathBuf> {
     }
     for c in p.components() {
         match c {
+            Component::Normal(n) if is_private(n) => return None,
             Component::Normal(_) => {}
             Component::CurDir => {}
             _ => return None,
@@ -192,7 +197,7 @@ fn resolve_in(root: &Path, rel: &str) -> Option<PathBuf> {
     let p = root.join(safe_rel(rel)?);
     let parent = p.parent()?;
     let cp = std::fs::canonicalize(parent).ok()?;
-    if !cp.starts_with(root) {
+    if !cp.starts_with(root) || cp.strip_prefix(root).ok()?.components().any(|c| is_private(c.as_os_str())) {
         return None;
     }
     Some(cp.join(p.file_name()?))

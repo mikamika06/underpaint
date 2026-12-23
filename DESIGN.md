@@ -201,6 +201,7 @@ document handle per open file.
 | `up_doc_undo(h)`, `up_doc_redo(h)` | | `{"ok":true,"can_undo":..,"can_redo":..}` |
 | `up_doc_replace(h, text)` | external change | `{"ok":true,"new":[ids],"removed":[ids]}` |
 | `up_doc_text(h)` | | canonical text |
+| `up_doc_library(h)` | | the kit's share of the document: tokens, styles, components (section 6) |
 | `up_doc_node(h, id, sub)` | | the AST node with its props, resolved values and computed box |
 | `up_render_tree(h, page, mode)` | | render tree JSON (section 4) |
 | `up_glyph_path(font, gid)` | | SVG path string |
@@ -297,6 +298,15 @@ TypeScript with Preact and signals, bundled by esbuild into `editor/dist` (no ru
 - **Live sync**: in the served editor an `EventSource` on `/api/events` receives external file changes; the
   editor calls `up_doc_replace` and animates new nodes in, so an agent's work appears as it is written.
   Saves are debounced `PUT /api/file` calls with the canonical text.
+
+**Kit in the panels.** `up_doc_library(h)` returns what the built-in kit adds to the author's Doc: the modes of
+the merged Doc and the tokens (in the order of `kit/kit.up`), type styles and components the document does not
+define itself. `up_doc_json` stays the author's Doc. The panels read both (`panels/model.ts`), mark every kit
+item and keep it read-only: no swatch editor or number field for a kit token, and inserting a kit component
+writes one instance line. The Design panel resolves `$token` values in the mode of the selected screen
+(`mode=`), else the mode of the top bar; "Colours on this page" names each drawn colour after the token that
+gives it in that screen's mode, preferring tokens the document refers to. Asset previews are redrawn only when
+tokens, styles, components, `use` lines or the mode change.
 
 ### 6.1 Editor canvas internals (editor-canvas)
 
@@ -405,7 +415,7 @@ appends one JSON line per request with timing, arguments and result sizes.
 | tool | |
 |---|---|
 | `guide(topic?)` | the agent guide; topics from `docs/guide/*.md` |
-| `write(path, text, render=true)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
+| `write(path, text, render=true, force=false)` | writes atomically, as the canonical print when it parses; returns all parse errors with source lines, or the check summary and the image |
 | `read(path)` | numbered lines and the screen list |
 | `patch(path, ops, render=true)` | core ops; returns what changed, defects fixed and new on the touched screens, and the image |
 | `render(path\|text, screen?, page?, node?, overlay=true, scale=2, width?, out?)` | one screen, or a page board when no screen is given; `node` zooms into a layer; images are scaled to fit 1568 px and about 1.15 MP and say so; `out` writes the clean image (no defect boxes) |
@@ -416,6 +426,21 @@ appends one JSON line per request with timing, arguments and result sizes.
 | `icons(query)` | names per query word; an empty query lists every icon |
 | `layout(path, screen?, width?)` | every node's box as JSON |
 | `import_figma(path, out?)` | imports a Figma REST file JSON and reports what it made |
+
+**Edits made outside the agent** (`crates/cli/src/seen.rs`). A person edits the file in the editor while the agent
+is away, and an agent that then writes the whole file from memory would erase the work. The server keeps the text the agent has seen in `<folder of the file>/.underpaint/seen/<file name>`
+(the folder carries a `.gitignore` of `*`); only `read`, `patch` and a successful `write` (forced or not) update it,
+while `render`, `check`, `defect`, `layout` and `export` create it when there is none and otherwise leave it, as
+`import_figma` always does. The copy outlives the server process and the session. Before such a call a file that differs from that copy was
+changed outside (comparison of canonical prints, so layout of the text alone does not count). The change is
+described by `diff::diff_docs`, a semantic diff of the two documents by node path: text, props, kind and name
+changes, moves, reorders, added and removed layers, pages, tokens, styles and components; layers are matched by
+identity of their subtree first, then name, content and props, so an inserted unnamed sibling is one addition.
+When either text does not parse, changed lines are listed instead. `write` refuses and lists the changes unless
+`force` is true or its text is what the file already holds; every other tool runs and starts its reply with
+"Changed outside since you last saw this file ... Keep these changes." A refusal or a note leaves the copy alone, so the note repeats and `write` stays refused until the agent reads or patches. `import_figma` refuses the same way
+for an `out` file that was changed outside. `render` and `check` of `text` touch no file. The live server never
+lists, serves, renders or writes anything under `.underpaint/`.
 
 Agent sessions are measured with `tools/agent_session.py` (Claude Code headless, only this MCP server, no user
 or project settings): transcript, wall time, turns, tool calls, tokens, the images the agent saw, and the

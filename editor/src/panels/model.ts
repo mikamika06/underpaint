@@ -10,6 +10,13 @@ import { parseColor, toHex } from '../ui/color';
 export interface TokenItem {
   name: string;
   values: string[];
+  kit?: boolean;
+}
+
+export interface StyleItem {
+  name: string;
+  props: [string, string][];
+  kit?: boolean;
 }
 
 export interface ComponentJson {
@@ -17,11 +24,12 @@ export interface ComponentJson {
   params: [string, string][];
   root?: unknown;
   when?: { if: [string, string][] }[];
+  kit?: boolean;
 }
 
 export interface DocJson {
   tokens?: { modes?: string[]; items?: TokenItem[] };
-  styles?: { items?: { name: string; props: [string, string][] }[] };
+  styles?: { items?: StyleItem[] };
   components?: ComponentJson[];
   pages?: { id: number; name: string; props?: [string, string][] }[];
   uses?: { path: string }[];
@@ -37,9 +45,27 @@ export const docJson = computed<DocJson | null>(() => {
   }
 });
 
-export const modes = computed<string[]>(() => docJson.value?.tokens?.modes ?? []);
+export const kitLibrary = computed<DocJson | null>(() => {
+  store.version.value;
+  try {
+    return (store.doc?.library?.() as DocJson | undefined) ?? null;
+  } catch {
+    return null;
+  }
+});
 
-export const tokenItems = computed<TokenItem[]>(() => docJson.value?.tokens?.items ?? []);
+function withKit<T extends { kit?: boolean }>(own: T[] | undefined, kit: T[] | undefined): T[] {
+  return [...(own ?? []), ...(kit ?? []).map((x) => ({ ...x, kit: true }))];
+}
+
+export const modes = computed<string[]>(() => {
+  const shared = kitLibrary.value?.tokens?.modes ?? [];
+  return shared.length ? shared : (docJson.value?.tokens?.modes ?? []);
+});
+
+export const tokenItems = computed<TokenItem[]>(() => withKit(docJson.value?.tokens?.items, kitLibrary.value?.tokens?.items));
+
+export const styleItems = computed<StyleItem[]>(() => withKit(docJson.value?.styles?.items, kitLibrary.value?.styles?.items));
 
 export function modeIndex(): number {
   const m = store.mode.value;
@@ -47,21 +73,41 @@ export function modeIndex(): number {
   return i < 0 ? 0 : i;
 }
 
-export const tokenMap = computed<Map<string, string>>(() => {
-  const i = modeIndex();
-  const map = new Map<string, string>();
-  for (const t of tokenItems.value) map.set(t.name, t.values[i] ?? t.values[0] ?? '');
+const ownModes = computed<Map<number, number>>(() => {
+  const map = new Map<number, number>();
+  const ms = modes.value;
+  const walk = (x: unknown) => {
+    if (Array.isArray(x)) x.forEach(walk);
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+    const n = x as { id?: number; props?: [string, string][]; children?: unknown };
+    const m = Array.isArray(n.props) ? n.props.find(([k]) => k === 'mode')?.[1] : undefined;
+    if (n.id != null && m != null) map.set(n.id, Math.max(0, ms.indexOf(m)));
+    walk(n.children);
+  };
+  walk(docJson.value?.pages);
   return map;
 });
 
-export function resolveValue(v: string, depth = 0): string {
+const viewMode = computed<number>(() => {
+  store.version.value;
+  let ref: Selection | null = store.selection.value[0] ?? null;
+  while (ref) {
+    const i = ownModes.value.get(ref.id);
+    if (i != null) return i;
+    const p = store.parentOf(ref);
+    ref = p ? { id: p.id, sub: p.sub } : null;
+  }
+  return modeIndex();
+});
+
+export function resolveValue(v: string, mode = viewMode.value, depth = 0): string {
   if (!v.startsWith('$') || depth > 8) return v;
-  const t = tokenMap.value.get(v.slice(1));
-  return t == null ? v : resolveValue(t, depth + 1);
+  const t = tokenItems.value.find((x) => x.name === v.slice(1));
+  return t == null ? v : resolveValue(t.values[mode] ?? t.values[0] ?? '', mode, depth + 1);
 }
 
-export function resolveColor(v: string): string {
-  const r = resolveValue(v);
+export function resolveColor(v: string, mode = viewMode.value): string {
+  const r = resolveValue(v, mode);
   const c = parseColor(r);
   return c ? toHex(c) : r;
 }
@@ -69,37 +115,61 @@ export function resolveColor(v: string): string {
 export const colorTokens = computed<TokenColor[]>(() =>
   tokenItems.value
     .filter((t) => parseColor(resolveValue(t.values[0] ?? '')))
-    .map((t) => ({ name: t.name, value: resolveColor(`$${t.name}`) })),
+    .map((t) => ({ name: t.name, value: resolveColor(`$${t.name}`), kit: t.kit })),
 );
 
 export const numberTokens = computed<{ name: string; value: string }[]>(() =>
   tokenItems.value.filter((t) => /^-?\d+(\.\d+)?$/.test(resolveValue(t.values[0] ?? ''))).map((t) => ({ name: t.name, value: resolveValue(`$${t.name}`) })),
 );
 
-export const components = computed<ComponentJson[]>(() => docJson.value?.components ?? []);
+export const components = computed<ComponentJson[]>(() => withKit(docJson.value?.components, kitLibrary.value?.components));
 
 export function hexOf(c: string): string {
   const p = parseColor(c.length === 9 && c.startsWith('#') ? c : c);
   return p ? toHex(p) : c;
 }
 
-export const docColors = computed<string[]>(() => {
+export interface PageColor {
+  value: string;
+  hex: string;
+  kit: boolean;
+}
+
+const usedTokens = computed<Set<string>>(() => new Set(JSON.stringify(docJson.value?.pages ?? []).match(/\$[A-Za-z][\w.]*/g) ?? []));
+
+export const pageColors = computed<PageColor[]>(() => {
   const t = store.tree.value;
-  const seen = new Map<string, number>();
-  const bump = (c: string) => seen.set(c, (seen.get(c) ?? 0) + 1);
-  for (const n of t?.nodes ?? []) {
-    for (const f of n.fills) if (f.t === 'solid') bump(hexOf(f.c));
-    for (const s of n.strokes) if (s.paint.t === 'solid') bump(hexOf(s.paint.c));
-    for (const r of n.text?.runs ?? []) bump(hexOf(r.c));
+  const seen = new Map<string, { hex: string; mode: number; n: number }>();
+  const inherited: number[] = [];
+  const base = modeIndex();
+  const nodes = t?.nodes ?? [];
+  nodes.forEach((n, i) => {
+    const mode = (n.sub ? undefined : ownModes.value.get(n.id)) ?? (n.parent == null ? base : inherited[n.parent]);
+    inherited[i] = mode;
+    const bump = (c: string) => {
+      const hex = hexOf(c);
+      const key = `${hex}:${mode}`;
+      const hit = seen.get(key);
+      if (hit) hit.n++;
+      else seen.set(key, { hex, mode, n: 1 });
+    };
+    for (const f of n.fills) if (f.t === 'solid') bump(f.c);
+    for (const s of n.strokes) if (s.paint.t === 'solid') bump(s.paint.c);
+    for (const r of n.text?.runs ?? []) bump(r.c);
+  });
+  const used = usedTokens.value;
+  const ranked = [...colorTokens.value].sort((a, b) => Number(used.has(`$${b.name}`)) - Number(used.has(`$${a.name}`)));
+  const out = new Map<string, PageColor>();
+  for (const c of [...seen.values()].sort((a, b) => b.n - a.n)) {
+    const tok = ranked.find((x) => resolveColor(`$${x.name}`, c.mode) === c.hex);
+    const value = tok ? `$${tok.name}` : c.hex;
+    const key = `${value}:${c.hex}`;
+    if (!out.has(key)) out.set(key, { value, hex: c.hex, kit: !!tok?.kit });
   }
-  const tokenHex = new Map<string, string>();
-  for (const ct of colorTokens.value) if (!tokenHex.has(ct.value)) tokenHex.set(ct.value, `$${ct.name}`);
-  return [...seen.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .map(([c]) => tokenHex.get(c) ?? c)
-    .filter((c, i, a) => a.indexOf(c) === i)
-    .slice(0, 24);
+  return [...out.values()].slice(0, 24);
 });
+
+export const docColors = computed<string[]>(() => [...new Set(pageColors.value.map((c) => c.value))]);
 
 export interface Target {
   ref: Selection;

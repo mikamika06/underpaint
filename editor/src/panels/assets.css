@@ -287,3 +287,13 @@
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
 }
+
+.up-as-kit {
+  flex: none;
+  padding: 0 4px;
+  border-radius: var(--r-xs);
+  background: var(--fill-1);
+  color: var(--ink-3);
+  font-size: var(--fs-caption);
+  line-height: 14px;
+}

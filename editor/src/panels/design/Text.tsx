@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { store } from '../../state/store';
 import { Section, Row, Button, Select, Segmented, Popover, Checkbox, NumberField, Icon, type Option } from '../../ui';
-import { common, commonProp, propOf, setProps, fmt, num, resolveValue, docJson, type Target } from '../model';
+import { common, commonProp, propOf, setProps, fmt, num, resolveValue, styleItems, type Target } from '../model';
 import { PropNumber, openMenu } from './fields';
 import { TEXTY, kindOf } from './context';
 
@@ -39,7 +39,7 @@ function fontCss(name: string): string {
 }
 
 function styleProps(name: string): [string, string][] {
-  return docJson.value?.styles?.items?.find((s) => s.name === name)?.props ?? [];
+  return styleItems.value.find((s) => s.name === name)?.props ?? [];
 }
 
 function fromStyle(t: Target, key: string): string | null {
@@ -76,7 +76,7 @@ export function TextSection({ list }: { list: Target[] }) {
   const style = commonProp(list, 'style');
   const align = common(list, (t) => eff(t, 'align') ?? 'left');
   const valign = common(list, (t) => eff(t, 'valign') ?? 'top');
-  const styles = docJson.value?.styles?.items ?? [];
+  const styles = styleItems.value;
   const [more, setMore] = useState(false);
   const moreBtn = useRef<HTMLButtonElement>(null);
   const fontOptions: Option[] = FONTS.map((f) => ({
@@ -101,7 +101,7 @@ export function TextSection({ list }: { list: Target[] }) {
                   ? [
                       { heading: 'Styles' },
                       ...styles.map((s) => ({
-                        label: s.name,
+                        label: s.kit ? `${s.name} · kit` : s.name,
                         checked: style === s.name,
                         hint: s.props
                           .filter(([k]) => k === 'size' || k === 'weight' || k === 'font')

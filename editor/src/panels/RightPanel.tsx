@@ -1,6 +1,6 @@
 import { store } from '../state/store';
 import { Tabs, Section, Row, Segmented, PaintRow, Button } from '../ui';
-import { targets, rightTab, modes, colorTokens, docColors, resolveColor, hexOf, setProps, type Target } from './model';
+import { targets, rightTab, modes, colorTokens, docColors, pageColors, resolveColor, hexOf, setProps, type Target } from './model';
 import { printPaints, parsePaints } from './format';
 import { FrameSection, AlignBar, PositionSection, LayoutSection, selectionKindLabel } from './design/Layout';
 import { AppearanceSection, FillSection, StrokeSection, EffectsSection } from './design/Paint';
@@ -46,19 +46,26 @@ function PageSection() {
           <p class="up-note">Previews every token in this mode. Screens with their own mode= keep it.</p>
         </Section>
       )}
-      <Section title="Colours on this page" empty={!docColors.value.length}>
+      <Section title="Colours on this page" empty={!pageColors.value.length}>
         <div class="up-swatches">
-          {docColors.value.map((c) => {
-            const hex = resolveColor(c);
-            return (
-              <span class="up-swatch-chip" data-tip={c.startsWith('$') ? `${c} · ${hex.slice(1)}` : hex.slice(1)}>
-                <span class="up-swatch-dot up-checker">
-                  <i style={{ background: hex }} />
-                </span>
+          {pageColors.value.map((c) => (
+            <span
+              class="up-swatch-chip"
+              data-kit={c.kit || undefined}
+              data-tip={c.value.startsWith('$') ? `${c.value} · ${c.hex.slice(1)}${c.kit ? ' · from the kit, read-only' : ''}` : c.hex.slice(1)}
+            >
+              <span class="up-swatch-dot up-checker">
+                <i style={{ background: c.hex }} />
               </span>
-            );
-          })}
+              {c.kit && <span class="up-swatch-kit" />}
+            </span>
+          ))}
         </div>
+        {pageColors.value.some((c) => c.kit) && (
+          <p class="up-note">
+            <span class="up-swatch-kit is-legend" /> Kit token, read-only
+          </p>
+        )}
       </Section>
     </>
   );

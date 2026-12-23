@@ -72,6 +72,7 @@ export interface CoreDoc {
   canRedo?(): boolean;
   close?(): void;
   json?(): unknown;
+  library?(): unknown;
 }
 
 export interface IconInfo {

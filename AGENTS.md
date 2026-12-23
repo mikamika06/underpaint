@@ -170,6 +170,10 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 
 ## Fixing
 
+A person may edit the same file between your calls. When a tool says it was changed outside, keep those changes:
+use `patch`, or `read` before you `write`. `write` refuses to overwrite them unless `force` is true, which erases
+the person's edits.
+
 - Edit the file, or use `underpaint patch file.up ops.json` / the MCP `patch` tool:
   `[{"op":"set","path":"Settings/page/heading","props":{"size":32}}, {"op":"token","name":"muted","value":"#55555E"}]`.
   Other ops: `unset`, `text`, `remove`, `insert` (`parent`, `index`, `source`), `replace` (`find`, `with`).
