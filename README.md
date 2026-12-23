@@ -65,10 +65,7 @@ its files are in [`gallery/`](gallery/).
 
 Every number above is measured; the method for each is in [DESIGN.md §12](DESIGN.md#12-measurements).
 
-## License
-
-MIT. Fonts are under the SIL Open Font License, icons under the Lucide (ISC) and Phosphor (MIT) licenses; see
-`assets/`.
+---
 
 Underpaint is not affiliated with, endorsed by or connected to Figma, Inc. "Figma" is a trademark of Figma, Inc.,
 used here only to describe what kind of tool this is.
