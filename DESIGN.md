@@ -590,7 +590,13 @@ modes and matches no token gets its own variable `--color-mix-N`; a constant one
 literal. The choice travels inside the scene: a sub-quantum fraction of the red channel indexes `Theme::pins`, which
 keeps `hex()` and every 8-bit comparison unchanged and makes two equal light values with different tokens unequal, so
 text colour inheritance stays right. Span colours and shadows use a variable only when they differ between modes.
-Shape and chart SVG paints and inner shadows are literals of the exported mode.
+So do inline SVG paints of shapes, paths and charts (chart series, grid, area gradient), gradient stops and inner
+shadows: the SVG element gets `style="fill: var(--color-x)"` (`stroke`, `stop-color`; a style object in JSX) in place
+of the attribute, and stays literal otherwise. A chart colour derived by lowering alpha (area fill, halo, muted bars,
+donut ramp) keeps its token's variable and carries the factor in `fill-opacity`, `stroke-opacity` or `stop-opacity`.
+When a node's shadow layers differ between modes in number or geometry (`shadow.1` of most kit themes), the export
+writes the union of the layers, each transparent in the modes that do not have it, so one `box-shadow` of variables
+serves every mode.
 
 ## 10. Checks
 
