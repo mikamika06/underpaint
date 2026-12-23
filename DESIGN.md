@@ -803,9 +803,11 @@ Median of 3 runs per arm, lowest to highest in brackets:
 | contrast failures, dark | 0 (0 to 1) | 0 (0 to 0) |
 | screens dark after prompt 3 (mean luminance under 0.35) | 6 of 6 | 6 of 6 |
 
-The Underpaint tool errors are the agent's own mistakes in prompt 1, each answered with a message that named the
-fix; four of the five in one run were one 26-op patch that failed four times, one bad op per reply. Since then a
-failing patch names every failing op at once. The picture in the README is run 1 (the median Underpaint run).
+The Underpaint tool errors are the agent's own mistakes in prompt 1, each answered with a message that pointed at
+the fix (the closest lines, or the valid settings). In the run with five, two were `replace` blocks copied at the
+wrong indentation and the next two were retries of the same edit. `replace` now matches across an indentation shift
+(§3); replayed with it, that session's patches fail twice instead of five times, if the agent sent the same later
+patches. The picture in the README is run 1, the median Underpaint run.
 
 ### Core milestone 1 (2026-12-22)
 
