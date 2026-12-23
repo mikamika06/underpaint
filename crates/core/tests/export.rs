@@ -51,3 +51,14 @@ fn phosphor_icons_keep_their_viewbox_and_fill() {
     let html = files(src, Target::Html);
     assert!(text(&html, "S/index.html").contains("viewBox=\"0 0 256 256\" fill=\"currentColor\""));
 }
+
+#[test]
+fn hidden_clamped_text_stays_hidden() {
+    let src = "screen S w=300 h=200\n  col c w=fill\n    text t \"none\" w=fill maxlines=1 visible=false\n    text u \"mid\" w=fill h=40 valign=center visible=false\n";
+    let f = files(src, Target::Html);
+    let css = text(&f, "S/s.css");
+    for rule in css.split('}').filter(|r| r.contains("display: none")) {
+        assert!(!rule.contains("-webkit-box") && !rule.contains("display: flex"), "{}", css);
+    }
+    assert_eq!(css.matches("display: none").count(), 2, "{}", css);
+}

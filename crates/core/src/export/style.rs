@@ -836,12 +836,12 @@ pub fn node(s: &Scene, i: usize, cx: &Ctx) -> Vec<Decl> {
             d.retain(|x| !matches!(x, Decl::TextAlign(_)));
             d.push(Decl::TextAlign("justify"));
         }
-        if e.valign != crate::text::VAlign::Top && e.max_lines.is_none() {
+        if e.visible && e.valign != crate::text::VAlign::Top && e.max_lines.is_none() {
             d.push(Decl::Flex);
             d.push(Decl::Column);
             d.push(Decl::JustifyContent(if e.valign == crate::text::VAlign::Center { "center" } else { "flex-end" }));
         }
-        if let (Some(ml), true) = (e.max_lines, e.text_wraps()) {
+        if let (Some(ml), true, true) = (e.max_lines, e.text_wraps(), e.visible) {
             d.push(Decl::Clamp(ml));
         }
     }
