@@ -465,7 +465,8 @@ appends one JSON line per request with timing, arguments and result sizes.
 run per mode with that mode's token values and are grouped by mode, then screen. `render` returns one board with a
 row per mode. When `out` is a folder (an existing one, or a path without an image extension) it writes
 `<screen>.png` for the document's first mode and `<screen>-<mode>.png` for the others; a `.png` `out` gets the
-clean board. A document without modes is drawn once under `"all"`.
+clean board. A document without modes is drawn once under `"all"`. Without `modes`, a folder `out` gets one clean
+`<screen>.png` per drawn screen, so saving every screen takes one call, not one call per screen.
 
 **Patch errors** (`crates/core/src/advise.rs`, used by CLI and MCP `patch`, not by the editor). `set`, `unset` and
 `text` fail on a prop the target certainly lacks: the same rule as the unknown-property check (parameters,

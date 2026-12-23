@@ -187,6 +187,7 @@ the person's edits.
 - To add dark mode to a kit document, keep every colour a token: the kit has dark values and derives the dark
   value of any token you override with one colour. Then look at it with `render` and `modes:"all"`; the
   `token-contrast` check reports a pair of your tokens that fails in any mode, with a value that passes.
+- To save every screen as a PNG, call `render` once with `out` set to a folder: it writes `<screen>.png` for each.
 - To see and save light and dark, call `render` once with `modes:"all"` and `out` set to a folder: it writes
   `<screen>.png` and `<screen>-dark.png` for every screen and lists the defects of each mode.
 - Each defect's `fix` field gives a concrete value when one exists (a wider width, a darker colour).
