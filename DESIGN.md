@@ -744,7 +744,8 @@ alone.
 
 ## 12. Measurements
 
-Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named. This section
+Every number in the README comes from a script in `oracle/` or `tools/`, with the machine named, except the agent
+bench, whose harness is kept outside this repository and whose method is written out below. This section
 records each method and result as they are made.
 
 ### README numbers (2026-12-22)
@@ -755,6 +756,53 @@ records each method and result as they are made.
 | Figma desktop, macOS arm64 | 292,973,510 B (293 MB) installed | Figma 126.13.7 for Apple silicon from Figma's official download (130,458,590 B zip), unzipped, `du -sb Figma.app`; the download was deleted after measuring |
 | Gallery time per screen | 40 s to 100 s | `wall_s` in each `gallery/*/*/session/session.json`: wall time of one `claude -p` session from start to its result event, written by `tools/agent_session.py` |
 | React vs canvas | per screen in `gallery/summary.json` | `oracle/pixeldiff.mjs` at 1x in headless Chromium: share of pixels where any channel differs by more than 10% between the built React app and the core render of the same frame |
+
+### Agent bench against plain HTML (2026-12-23)
+
+The same model builds one app twice: once with only the Underpaint MCP tools, once with only four tools for plain
+HTML (`write_file`, `edit_file`, `read_file`, and `screenshot`, which renders a file in headless Chromium in light
+or dark). Three prompts go into one chat session, in order:
+
+1. "Design Fern, a plant shop app for iPhone (390x844), as six screens: onboarding, home, plant list, plant detail,
+   checkout and profile. Give the whole app one consistent design system."
+2. "Rebrand Fern: the brand colour becomes burnt orange #C2410C and the font becomes Manrope everywhere."
+3. "Add a dark mode for every screen."
+
+Between prompts 1 and 2 a person makes two edits: the largest headline on home becomes "Hello, Dana", and the second
+row of the main list on profile moves to the top. In the Underpaint arm a script makes them through the editor UI;
+the HTML arm has no editor, so the same edits are made in its source files. Both arms kept both edits in every run.
+
+- Agent: Claude Code 2.1.356 headless (`claude -p`), `--model sonnet` (claude-sonnet-5-6 in every session), only
+  the arm's MCP tools allowed; a guard read each session's tool list and transcript and found no other tool used.
+  Underpaint at commit e3ea0af. Sessions ran on a shared AMD EPYC Linux machine, at most three starts an hour;
+  HTML run 1 is from the night of 2026-12-22 with the same harness, model and Claude Code version.
+- Time and cost: `duration` and `total_cost_usd` of each step's result event; tool errors are tool results marked
+  as errors in the transcript.
+- Consistency: every screen is opened in Playwright Chromium at 390x844 (the HTML arm's own files; the Underpaint
+  arm's `export --to html`) and the computed styles of visible elements are read. Font sizes and spacing values
+  (non-zero padding and flex or grid gaps) are counted as distinct values over all six screens. Contrast compares
+  each text colour with the median pixel behind its first line, taken from a second screenshot with all text made
+  transparent, against WCAG AA (4.5:1, or 3:1 for 24 px and up, or 18.66 px bold). Dark mode is the same pass with
+  `prefers-color-scheme: dark`.
+
+Median of 3 runs per arm, lowest to highest in brackets:
+
+| measure | plain HTML | Underpaint |
+|---|---|---|
+| whole session, wall time | 245.7 s (228.5 to 285.2) | 170.3 s (123.6 to 233.4) |
+| whole session, cost | $0.99 ($0.91 to $1.15) | $0.66 ($0.50 to $1.05) |
+| turns | 114 (95 to 125) | 29 (25 to 36) |
+| tool errors | 0 (0 to 1) | 3 (0 to 5) |
+| font sizes, after each prompt | 13 (12 to 16) | 7 (7 to 7) |
+| spacing values, after each prompt | 16 to 17 (14 to 18) | 10 (10 to 10) |
+| border radii | 4 | 8 |
+| contrast failures, light, after prompt 1 / 2 / 3 | 5 (2 to 10) / 1 (0 to 9) / 1 (0 to 9) | 0 / 0 / 0 |
+| contrast failures, dark | 0 (0 to 1) | 0 (0 to 0) |
+| screens dark after prompt 3 (mean luminance under 0.35) | 6 of 6 | 6 of 6 |
+
+The Underpaint tool errors are the agent's own mistakes in prompt 1, each answered with a message that named the
+fix; four of the five in one run were one 26-op patch that failed four times, one bad op per reply. Since then a
+failing patch names every failing op at once. The picture in the README is run 1 (the median Underpaint run).
 
 ### Core milestone 1 (2026-12-22)
 

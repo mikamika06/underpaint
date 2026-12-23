@@ -10,6 +10,8 @@ and they export to React that runs. One 21 MB binary; the Figma desktop app inst
 **Try it in 10 seconds:** [open the editor and the gallery in your browser](https://mikamika06.github.io/underpaint/)
 · [download for macOS, Windows and Linux](https://github.com/mikamika06/underpaint/releases/latest)
 
+**Against an agent writing plain HTML** (same model, six screens, a rebrand, then dark mode; 3 runs each): 7 font sizes vs 12 to 16, 0 contrast failures at every step vs some in every HTML run (up to 10), and a median 170 s and $0.66 vs 246 s and $0.99 ([side by side](#same-app-two-agents)).
+
 ## Install
 
 ```sh
@@ -49,6 +51,13 @@ its files are in [`gallery/`](gallery/).
 | ![](gallery/hum/now-playing/screen.webp) | "Design the now-playing screen of Hum, a music player." | 54 s | 0.30% px |
 | ![](gallery/tally/overview/screen.webp) | "Design the overview dashboard of Tally, a subscription revenue analytics SaaS." | 100 s | 0.48% px |
 | ![](gallery/slate/hero/screen.webp) | "Design the landing page hero for Slate, a calm calendar app for teams." | 87 s | 0.24% px |
+
+### Same app, two agents
+
+Home, list and profile in light and dark after the third prompt, from run 1 of 3 per arm. The method and every run
+are in [DESIGN.md §12](DESIGN.md#agent-bench-against-plain-html-2026-12-23).
+
+![Two rows of phone screens for Fern, a plant shop. Top: the agent writing plain HTML, 13 font sizes, 14 spacing values, 2 contrast failures. Bottom: the agent with Underpaint, 7 font sizes, 10 spacing values, 0 contrast failures.](docs/bench.webp)
 
 ## How it works
 
