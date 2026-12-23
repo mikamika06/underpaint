@@ -167,6 +167,7 @@ Name the nodes you will want to find later (`text title ...`); paths in reports 
 | `measure` | wrapped body text over 80 or under 20 characters per line (warning) |
 | `safe-area` | content under the phone status bar or in the home-indicator strip (warning) |
 | `balance` | over half of a fixed-height screen is one empty band (warning) |
+| `token-contrast` | a colour pair of your tokens (text on its background, `onAccent` on `accent`, `accent` on `bg`) under its ratio in some mode; the fix is a `token` op with a value that passes (warning) |
 
 ## Fixing
 
@@ -177,6 +178,14 @@ the person's edits.
 - Edit the file, or use `underpaint patch file.up ops.json` / the MCP `patch` tool:
   `[{"op":"set","path":"Settings/page/heading","props":{"size":32}}, {"op":"token","name":"muted","value":"#55555E"}]`.
   Other ops: `unset`, `text`, `remove`, `insert` (`parent`, `index`, `source`), `replace` (`find`, `with`).
+- To rebrand, use one `theme` op: `{"op":"theme","accent":"#C2410C","font":"Manrope","radius":12}` (each key
+  optional; `title_font` for display and title styles). It writes the whole accent family in every mode with
+  contrast checked, the font of every text style and every radius, and lists what it wrote with the contrast ratios.
+  Do not rewrite the `tokens` block with `replace`. One token: `{"op":"token","name":"accent","value":"#C2410C"}`
+  sets light and derives dark (or give `"values":{"dark":"#F97316"}`).
+- To add dark mode to a kit document, keep every colour a token: the kit has dark values and derives the dark
+  value of any token you override with one colour. Then look at it with `render` and `modes:"all"`; the
+  `token-contrast` check reports a pair of your tokens that fails in any mode, with a value that passes.
 - Each defect's `fix` field gives a concrete value when one exists (a wider width, a darker colour).
 - Contrast on a photo or art: add a gradient between the image and the text, darken the art colours, or move the text.
 - `underpaint diff old.up new.up` lists what moved and which defects were fixed or introduced.
