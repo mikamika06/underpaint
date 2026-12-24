@@ -1,0 +1,71 @@
+<div class="wrap">
+<div class="page-head">
+<div>
+{{crumbs}}
+<h1>Install Underpaint</h1>
+<p class="lede">Underpaint is one binary of about 21&nbsp;MB with the editor, fonts, icons and images inside. Download it for your system from the latest GitHub release, put it on your PATH, and add it to Claude Code with <code>claude mcp add underpaint -- underpaint mcp</code>. Building from source needs Rust and Node.</p>
+<div class="btns"><a class="btn primary" href="{{repo}}/releases/latest">Latest release {{arrow}}</a><a class="btn" href="{{root}}editor/?doc=hum">Try the editor first</a></div>
+</div>
+<ul class="dl reveal" style="margin:0">
+<li><a href="#macos">macOS <small>Apple silicon</small></a></li>
+<li><a href="#linux">Linux <small>x86_64</small></a></li>
+<li><a href="#windows">Windows <small>x86_64</small></a></li>
+<li><a href="#source">From source <small>Rust and Node</small></a></li>
+<li><a href="#claude-code">Add it to Claude Code <small>one line</small></a></li>
+</ul>
+</div>
+</div>
+
+<section class="sec" id="macos" aria-labelledby="macos-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="macos-h">macOS (Apple silicon)</h2><p>The macOS builds are not signed, so the second line clears the quarantine flag macOS puts on downloads.</p></div>
+<div class="pre reveal" style="--i:1"><button class="copy-btn" type="button">Copy</button><pre><code>curl -L {{repo}}/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
+xattr -d com.apple.quarantine underpaint-macos-arm64/underpaint</code></pre></div>
+</div>
+</section>
+
+<section class="sec" id="linux" aria-labelledby="linux-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="linux-h">Linux (x86_64)</h2><p>On Linux the editor opens in your browser.</p></div>
+<div class="pre reveal" style="--i:1"><button class="copy-btn" type="button">Copy</button><pre><code>curl -L {{repo}}/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz</code></pre></div>
+</div>
+</section>
+
+<section class="sec" id="windows" aria-labelledby="windows-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="windows-h">Windows (x86_64)</h2><p>Download <a class="link" href="{{repo}}/releases/latest/download/underpaint-windows-x86_64.zip">underpaint-windows-x86_64.zip</a> from the latest release and unpack it. The editor opens as a native window.</p></div>
+<div class="pre reveal" style="--i:1"><pre><code><span class="c"># Windows (x86_64): download underpaint-windows-x86_64.zip from the latest release</span></code></pre></div>
+</div>
+</section>
+
+<section class="sec" id="source" aria-labelledby="source-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="source-h">From source</h2><p>Needs Rust and Node. The wasm build feeds the editor, and the editor is built into the binary.</p></div>
+<div class="pre reveal" style="--i:1"><button class="copy-btn" type="button">Copy</button><pre><code>git clone {{repo}} &amp;&amp; cd underpaint
+rustup target add wasm32-unknown-unknown
+tools/build-wasm.sh &amp;&amp; (cd editor &amp;&amp; npm ci &amp;&amp; npm run build) &amp;&amp; cargo install --path crates/cli</code></pre></div>
+</div>
+</section>
+
+<section class="sec" id="claude-code" aria-labelledby="cc-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="cc-h">Add it to Claude Code</h2><p>Put the binary on your PATH, then register the MCP server.</p></div>
+<div class="pre reveal" style="--i:1"><button class="copy-btn" type="button">Copy</button><pre><code>mv underpaint-*/underpaint ~/.local/bin/
+claude mcp add underpaint -- underpaint mcp</code></pre></div>
+</div>
+</section>
+
+<section class="sec" id="first" aria-labelledby="first-h">
+<div class="wrap split">
+<div class="prose reveal"><h2 id="first-h">First screen</h2><p>Ask your agent for a screen: “Design the home screen of a premium banking app. iPhone, dark.” Open what it made, edit it, and export it.</p><p><a class="link" href="{{root}}claude-code/">More prompts that worked</a> · <a class="link" href="{{root}}export/">The React export</a></p></div>
+<div class="pre reveal" style="--i:1"><button class="copy-btn" type="button">Copy</button><pre><code>underpaint open home.up
+underpaint export home.up --to react -o app</code></pre></div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="faq-h">Questions</h2></div></div>
+{{faq}}
+</div>
+</section>

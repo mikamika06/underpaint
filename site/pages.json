@@ -1,0 +1,147 @@
+{
+  "og": {
+    "image": "media/og.png",
+    "width": 1200,
+    "height": 630,
+    "alt": "Underpaint, Figma for AI agents: a music player screen an AI agent designed, half loose umber underpainting and half the finished screen"
+  },
+  "software": {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Underpaint",
+    "description": "Underpaint is Figma for AI agents: a coding agent designs app and web screens as text, you edit them in a Figma-style editor, and they export to React and HTML. One 21 MB binary with an MCP server and CLI.",
+    "applicationCategory": "DesignApplication",
+    "applicationSubCategory": "UI design for AI agents",
+    "operatingSystem": "macOS, Linux, Windows",
+    "softwareVersion": "0.1.0",
+    "fileSize": "21 MB",
+    "downloadUrl": "https://github.com/mikamika06/underpaint/releases/latest",
+    "installUrl": "https://mikamika06.github.io/underpaint/install/",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "isAccessibleForFree": true,
+    "license": "https://github.com/mikamika06/underpaint/blob/main/LICENSE",
+    "codeRepository": "https://github.com/mikamika06/underpaint",
+    "sameAs": ["https://github.com/mikamika06/underpaint"],
+    "url": "https://mikamika06.github.io/underpaint/",
+    "image": "https://mikamika06.github.io/underpaint/media/og.png",
+    "screenshot": [
+      "https://mikamika06.github.io/underpaint/kestrel/home/screen.webp",
+      "https://raw.githubusercontent.com/mikamika06/underpaint/main/docs/bench.webp"
+    ],
+    "author": { "@type": "Person", "name": "mikamika06", "url": "https://github.com/mikamika06" }
+  },
+  "pages": [
+    {
+      "path": "",
+      "file": "home.html",
+      "title": "Underpaint: Figma for AI agents, open source",
+      "description": "Underpaint is Figma for AI agents: Claude Code designs app screens, you edit them in a Figma-style editor, and they export to React. One 21 MB binary.",
+      "ogTitle": "Underpaint: Figma for AI agents",
+      "ogDescription": "Your agent designs app screens, you edit them like in Figma, they export to React. One 21 MB binary.",
+      "preload": ["media/hum-now-playing-under.webp"],
+      "faq": [
+        { "q": "Is Underpaint a Figma alternative?", "a": "For AI agents, yes: your coding agent designs app and web screens in it, you open and edit them in a Figma-style editor with layers, auto layout, components, variants and light and dark modes, and they export to React and HTML. It does not open `.fig` files and has no team workspace." },
+        { "q": "Can Claude Code design a UI?", "a": "Yes. Add Underpaint's MCP server with `claude mcp add underpaint -- underpaint mcp` and ask for a screen in one sentence. In the gallery, Claude Code designed each screen in 40 s to 100 s in one attempt, with the checker catching contrast, spacing and overflow problems." },
+        { "q": "Does the design export to code?", "a": "Yes. `underpaint export home.up --to react -o app` writes React with Tailwind and typed components; HTML/CSS is also available. Each export is checked against the canvas: in the gallery, 0.24% to 0.74% of pixels differ." },
+        { "q": "Is Underpaint free?", "a": "Yes. It is open source under the MIT licence, and the download is free. It runs on your machine and needs no account." },
+        { "q": "Which systems does it run on?", "a": "macOS on Apple silicon, Linux x86_64 and Windows x86_64. The editor opens as a native window on macOS and Windows and in the browser everywhere, including Linux." }
+      ]
+    },
+    {
+      "path": "figma-alternative/",
+      "file": "figma-alternative.html",
+      "crumb": "Open-source Figma alternative",
+      "title": "Open-source Figma alternative for AI agents",
+      "description": "Underpaint is a free, open-source Figma alternative built for AI agents: your agent designs screens, you edit them like in Figma, and they export to React.",
+      "ogTitle": "An open-source Figma alternative for AI agents",
+      "ogDescription": "Free, MIT, local: agent-designed screens, a Figma-style editor, React export.",
+      "faq": [
+        { "q": "What is the best open-source Figma alternative for AI agents?", "a": "If your designs come from a coding agent such as Claude Code, Underpaint is built for that: the agent writes screens as text through an MCP server, a checker reports contrast, spacing and overflow problems with fixes, and the screens export to React. For designing by hand with a team, a collaborative editor fits better." },
+        { "q": "Is there a free Figma alternative?", "a": "Underpaint is free and open source under MIT, and runs on your own machine with no account. It is made for agent-driven design; you can still edit every screen by hand in its editor." },
+        { "q": "Can Underpaint open Figma files?", "a": "Not `.fig` files. It imports the JSON that Figma's REST API returns for a file (`GET /v1/files/KEY`) with `underpaint import figma FILE.json`, and prints notes for what it cannot keep, such as masks and angular gradients." },
+        { "q": "Is Underpaint an alternative to Figma Make?", "a": "Only in part. Figma Make runs inside Figma. Underpaint is a local design tool your own coding agent drives over MCP; the result is a text file in your repo and a React export you own." },
+        { "q": "Does Underpaint run on Linux?", "a": "Yes. Download the Linux x86_64 build; the editor opens in your browser. The native editor window is on macOS and Windows." }
+      ]
+    },
+    {
+      "path": "figma-mcp/",
+      "file": "figma-mcp.html",
+      "crumb": "Figma MCP or Underpaint",
+      "title": "Figma MCP or Underpaint: design UI with Claude Code",
+      "description": "Figma's MCP server lets an agent read your Figma files. Underpaint is an MCP server your agent designs in, with checks and React export. Which fits you?",
+      "ogTitle": "Figma MCP or Underpaint?",
+      "ogDescription": "Figma's MCP reads your Figma files; Underpaint is a design tool your agent works in.",
+      "faq": [
+        { "q": "Does Figma have an MCP server?", "a": "Yes. Figma publishes an official MCP server, documented at developers.figma.com, that lets agents read designs from your Figma files. Underpaint is a separate project, not connected to Figma." },
+        { "q": "Can Claude Code design without Figma?", "a": "Yes. With Underpaint's MCP server, Claude Code writes screens in Underpaint's text format, checks them, and exports React and HTML. You open and edit the screens in Underpaint's editor instead of Figma." },
+        { "q": "How do I add Underpaint to Claude Code?", "a": "Put the `underpaint` binary on your PATH and run `claude mcp add underpaint -- underpaint mcp`. Then ask for a screen in one sentence, for example \"Design the home screen of a premium banking app. iPhone, dark.\"" }
+      ]
+    },
+    {
+      "path": "claude-code/",
+      "file": "claude-code.html",
+      "crumb": "Design UI with Claude Code",
+      "title": "Can Claude Code design a UI? Yes, with Underpaint",
+      "description": "Claude Code can design app and web screens with Underpaint's MCP server: one sentence per screen, 40 to 100 s each in the gallery, then React export.",
+      "ogTitle": "Can Claude Code design a UI? Yes.",
+      "ogDescription": "One sentence per screen, 40 to 100 s each, then a hand edit and React export.",
+      "faq": [
+        { "q": "Can Claude Code design a website?", "a": "Yes. One of the gallery screens is the landing page hero for Slate, a calendar app, designed in 87 s from one sentence and exported to React and HTML. Underpaint lays out web screens with auto layout and grid and checks layout at phone width." },
+        { "q": "How long does Claude Code take to design a screen?", "a": "In the gallery, 40 s to 100 s per screen, one attempt each, measured as the wall time of one headless `claude -p` session." },
+        { "q": "Can it keep a whole app consistent?", "a": "In the bench, six screens of one app, then a rebrand, then dark mode, the agent with Underpaint used 7 font sizes and 10 spacing values in every run, against 12 to 16 font sizes with plain HTML, with 0 contrast failures." }
+      ]
+    },
+    {
+      "path": "export/",
+      "file": "export.html",
+      "crumb": "Export to React and HTML",
+      "title": "Design to React and Tailwind, checked pixel by pixel",
+      "description": "Underpaint exports each screen to React with Tailwind and typed components, or plain HTML/CSS, and checks the result against the canvas pixel by pixel.",
+      "ogTitle": "Design to React, checked pixel by pixel",
+      "ogDescription": "React + Tailwind or HTML/CSS export; 0.24% to 0.74% of pixels differ from the canvas.",
+      "faq": [
+        { "q": "Can I turn a Figma design into React with Underpaint?", "a": "Yes, through Figma's REST API: save the file's JSON from `GET /v1/files/KEY`, run `underpaint import figma FILE.json -o design.up`, then `underpaint export design.up --to react -o app`. Masks, angular gradients and a few other features are not kept; the import lists them." },
+        { "q": "Does the exported React match the design?", "a": "Each export is compared with the canvas in headless Chromium. In the gallery the share of differing pixels was 0.24% to 0.74%." }
+      ]
+    },
+    {
+      "path": "benchmark/",
+      "file": "benchmark.html",
+      "crumb": "Benchmark against plain HTML",
+      "nav": "benchmark",
+      "title": "Underpaint vs plain HTML: an agent design benchmark",
+      "description": "Six screens, a rebrand and dark mode, three runs each: with Underpaint the agent used 7 font sizes instead of 13, and took 170 s instead of 246 s.",
+      "ogTitle": "Underpaint vs plain HTML",
+      "ogDescription": "Six screens, a rebrand, dark mode: 7 font sizes instead of 13, 170 s instead of 246 s."
+    },
+    {
+      "path": "install/",
+      "file": "install.html",
+      "crumb": "Install",
+      "nav": "install",
+      "title": "Install Underpaint on macOS, Linux and Windows",
+      "description": "Install Underpaint on macOS (Apple silicon), Linux x86_64 or Windows, put it on your PATH, and add it to Claude Code with one claude mcp add line.",
+      "ogTitle": "Install Underpaint",
+      "ogDescription": "macOS, Linux or Windows, then claude mcp add.",
+      "faq": [
+        { "q": "Why the xattr line on macOS?", "a": "The macOS builds are not signed (the release notes say so), so macOS may quarantine the binary and refuse to open it. `xattr -d com.apple.quarantine` clears that flag. If it reports that there is no such attribute, nothing needs doing." }
+      ]
+    }
+  ],
+  "gallery": {
+    "path": "gallery/",
+    "crumb": "Gallery",
+    "title": "Underpaint gallery: app screens Claude Code designed",
+    "description": "Twelve app and web screens Claude Code designed with Underpaint from one sentence each, with transcripts, the hand edit and the running React export.",
+    "ogTitle": "App screens Claude Code designed",
+    "ogDescription": "Twelve screens from one sentence each, with transcripts and running exports.",
+    "h1": "App screens an AI agent designed from one sentence",
+    "lede": "Every screen here was designed by Claude Code in a headless session that had only Underpaint's tools, the prompt shown and one line asking it to use them. Each took one attempt, got one edit in the editor, and was exported to React and HTML. The transcripts, the edits and the running exports are linked under each screen."
+  },
+  "notFound": {
+    "title": "Page not found: Underpaint",
+    "description": "This page does not exist. Underpaint is Figma for AI agents: your agent designs app screens, you edit them like in Figma, and they export to React.",
+    "h1": "Nothing painted here yet",
+    "lede": "This page does not exist. Underpaint is Figma for AI agents: your coding agent designs the screens, you edit them, and they export to React."
+  }
+}

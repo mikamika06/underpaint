@@ -1,0 +1,78 @@
+<div class="wrap">
+<div class="page-head">
+<div>
+{{crumbs}}
+<h1>An open-source Figma alternative for AI agents</h1>
+<p class="lede">Underpaint is a free, open-source Figma alternative for teams that design through an AI agent. The agent writes screens as short text files, you edit them in a Figma-style editor with auto layout, components, variants and light and dark modes, and the screens export to React and HTML. It is not a replacement for Figma's shared workspace or plugins.</p>
+<div class="btns"><a class="btn primary" href="{{root}}editor/?doc=kestrel">Open the editor {{arrow}}</a><a class="btn" href="{{root}}install/">Install</a></div>
+</div>
+<figure class="card reveal" data-under="{{root}}media/kestrel-home-under.webp" data-seed="11" style="max-width:340px;justify-self:center;width:100%">
+<div class="frame" style="border-radius:26px"><img src="{{root}}media/kestrel-home.webp" width="786" height="1704" alt="Kestrel banking app home screen in dark mode: total balance, Send, Request, Exchange and Top up, two cards and recent transactions"></div>
+<figcaption><q>Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark.</q><span class="nums">Claude Code, 81&nbsp;s, one attempt</span></figcaption>
+</figure>
+</div>
+</div>
+
+<section class="sec" aria-labelledby="carry-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="carry-h">What carries over from Figma</h2>
+<p>The building blocks are the ones you know: frames, auto layout, constraints, components with variants, tokens with light and dark modes, real fonts and icons. The editor has layers and pages, auto layout, components and variants, styles and modes, and undo, and it reloads live while the agent writes.</p>
+<p>In the file they are lines of text an agent can write and patch: <code>row</code> and <code>col</code> for auto layout, <code>component</code> with variants, a <code>tokens</code> block with modes, 3,700 icons from Lucide and Phosphor and a library of photos.</p>
+</div>
+<figure class="reveal" style="--i:1;margin:0">
+<div class="window"><img src="{{root}}hum/now-playing/edit/editor.webp" width="1440" height="900" loading="lazy" alt="The Underpaint editor with the Hum document open: layers on the left, the NowPlaying screen with its album text selected, and typography settings on the right"></div>
+<figcaption class="fig-cap">The editor, during the one hand edit of the Hum gallery screen.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="diff-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="diff-h">What is different</h2></div><p>Underpaint starts from the agent, not from a person with a mouse.</p></div>
+<div class="cols">
+<div class="reveal"><h3>The agent writes and checks</h3><p>Your coding agent designs through Underpaint's MCP server. A checker reports contrast, tap targets, alignment, spacing and overflow with the node, the line and a fix, and the agent sees a screenshot with the defects marked.</p></div>
+<div class="reveal" style="--i:1"><h3>The file is text in your repo</h3><p>A screen is a short indented <code>.up</code> file. It diffs like code. You can edit it in the editor between the agent's calls, and the agent's tools refuse to overwrite your edits unless told to.</p></div>
+<div class="reveal" style="--i:2"><h3>Export to React with Tailwind</h3><p>Every screen exports to React + Tailwind with typed components, or to HTML/CSS, checked against the canvas pixel by pixel.</p></div>
+<div class="reveal" style="--i:3"><h3>One 21 MB binary</h3><p>The editor, fonts, icons and image library are inside one binary of about 21&nbsp;MB. Figma's desktop app installs 293&nbsp;MB.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="better-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="better-h">Where Figma is the better choice</h2>
+<p>If a design team draws by hand together, Figma fits better: shared files and comments, plugins, prototyping and handoff, and opening <code>.fig</code> files. Underpaint has no shared team workspace and does not open <code>.fig</code> files.</p>
+</div>
+<div class="prose reveal" style="--i:1">
+<h2 id="import-h">Bring a Figma file</h2>
+<p>Underpaint imports the JSON that Figma's REST API returns for a file (<code>GET /v1/files/KEY</code>):</p>
+<div class="pre"><button class="copy-btn" type="button">Copy</button><pre><code>underpaint import figma FILE.json -o design.up</code></pre></div>
+<p style="margin-top:1em">Auto layout becomes rows and columns, other frames keep their constraints, component sets become components with variants, and styles become tokens. What it cannot keep is printed as notes: masks, the even-odd fill rule, angular and diamond gradients, per-side stroke widths and grid auto layout.</p>
+</div>
+</div>
+</section>
+
+<section class="sec" id="linux" aria-labelledby="linux-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="linux-h">On Linux</h2>
+<p>Underpaint ships a Linux x86_64 binary, and on Linux the editor opens in your browser. The native editor window is on macOS and Windows.</p>
+<p>Checked on 24 December 2026: <a class="link" href="https://www.figma.com/downloads/">Figma's downloads page</a> lists desktop apps for macOS, Windows and Windows on Arm, and none for Linux.</p>
+</div>
+<div class="reveal" style="--i:1">
+<div class="pre"><button class="copy-btn" type="button">Copy</button><pre><code>curl -L {{repo}}/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
+mv underpaint-*/underpaint ~/.local/bin/
+claude mcp add underpaint -- underpaint mcp</code></pre></div>
+<p class="note">Figma's own MCP server and community bridges are listed in <a class="link" href="https://mikamika06.github.io/awesome-app-mcp/#figma">Awesome App MCP</a>. Next: <a class="link" href="{{root}}figma-mcp/">Figma MCP or Underpaint</a>, <a class="link" href="{{root}}export/">the React export</a>, <a class="link" href="{{root}}gallery/">the gallery</a>.</p>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="faq-h">Questions</h2></div></div>
+{{faq}}
+</div>
+</section>

@@ -1,0 +1,69 @@
+<div class="wrap">
+<div class="page-head">
+<div>
+{{crumbs}}
+<h1>Figma MCP server or a design tool for your agent</h1>
+<p class="lede">Figma's MCP server gives Claude Code and other agents access to designs that live in Figma, so they can turn them into code. Underpaint works the other way round: it is a design tool your agent works in. The agent writes the screens, a checker reports problems with fixes, you edit in a Figma-style editor, and the screens export to React.</p>
+<div class="btns"><a class="btn primary" href="{{root}}install/">Install Underpaint {{arrow}}</a><a class="btn" href="{{root}}gallery/">See what agents made</a></div>
+</div>
+<div class="panel-solo reveal">
+<ul class="log">
+<li class="cmd"><span class="mono">claude mcp add underpaint -- underpaint mcp</span></li>
+<li style="--d:1"><b>guide</b><span>the format, the taste rules and the reference</span></li>
+<li style="--d:2"><b>images</b><span>music: lib:album-01 … lib:album-08</span></li>
+<li style="--d:3"><b>write</b><span>Wrote hum.up (55 lines, 1 screen). NowPlaying 393x852: 0 errors, 0 warnings</span></li>
+<li style="--d:4"><b>patch</b><span>set: changed NowPlaying/page/body/progress, transport, extras</span></li>
+<li style="--d:5"><b>check</b><span>at 375 and 402 wide: 0 errors, 0 warnings, no defects</span></li>
+<li style="--d:6"><b>render</b><span>Wrote the clean image (786x1704 px, no defect boxes)</span></li>
+</ul>
+<p class="fig-cap">Tool calls of the real session that designed the Hum now-playing screen: 14 calls, 54&nbsp;s, one attempt.</p>
+</div>
+</div>
+</div>
+
+<section class="sec" aria-labelledby="figma-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="figma-h">What Figma's MCP server does</h2>
+<p>Figma's MCP server gives agents the design context they need to generate code from your Figma files, and lets them add content to the Figma canvas. It runs as a remote server at <code>mcp.figma.com</code>, or locally through the Figma desktop app; the desktop server needs a Dev or Full seat on a Professional, Education, Organization, Government or Enterprise plan.</p>
+<p class="note">From <a class="link" href="https://developers.figma.com/docs/figma-mcp-server/">developers.figma.com</a>, read on 24 December 2026. Figma's server and community bridges are listed in <a class="link" href="https://mikamika06.github.io/awesome-app-mcp/#figma">Awesome App MCP</a>.</p>
+</div>
+<div class="prose reveal" style="--i:1">
+<h2 id="up-h">What Underpaint's MCP server does</h2>
+<p><code>underpaint mcp</code> is a stdio MCP server. Its tools, each also a CLI command:</p>
+<div class="tbl"><table>
+<thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>guide</td><td>the agent guide and its topics</td></tr>
+<tr><td>write, read</td><td>write a screen file, or read it with numbered lines</td></tr>
+<tr><td>patch</td><td>change nodes, tokens or the theme; returns defects fixed and new</td></tr>
+<tr><td>render</td><td>one screen or a page board, with defects marked</td></tr>
+<tr><td>check, defect</td><td>defects as text, or one defect with a zoomed crop</td></tr>
+<tr><td>layout</td><td>every node's box as JSON</td></tr>
+<tr><td>export</td><td>React + Tailwind, HTML/CSS</td></tr>
+<tr><td>canvas</td><td>starts the live editor and returns its URL</td></tr>
+<tr><td>icons, images</td><td>icon names by meaning, photos from the built-in library</td></tr>
+<tr><td>import_figma</td><td>imports a Figma REST file JSON</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="fits-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="fits-h">Which fits</h2></div><p>They answer different questions, and you can use both.</p></div>
+<div class="cols">
+<div class="reveal"><h3>Figma's MCP server</h3><p>Your designs already live in Figma, made by designers, and you want the agent to read them and write code from them.</p></div>
+<div class="reveal" style="--i:1"><h3>Underpaint</h3><p>The agent designs the screens from a sentence, keeps them as text in your repo, checks them, and exports React. You open and edit them in Underpaint's editor.</p></div>
+<div class="reveal" style="--i:2"><h3>Setup</h3><p>Put the <code>underpaint</code> binary on your PATH, then:</p><div class="pre" style="margin-top:14px"><button class="copy-btn" type="button">Copy</button><pre><code>claude mcp add underpaint -- underpaint mcp</code></pre></div></div>
+</div>
+<p class="more reveal">Next: <a class="link" href="{{root}}claude-code/">designing app screens with Claude Code</a> · <a class="link" href="{{root}}install/">install on macOS, Linux or Windows</a></p>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="faq-h">Questions</h2></div></div>
+{{faq}}
+</div>
+</section>

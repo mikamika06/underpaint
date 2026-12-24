@@ -1,0 +1,156 @@
+<section class="hero" aria-labelledby="h1">
+<div class="hero-pin">
+<div class="hero-glow" aria-hidden="true"></div>
+<div class="wrap hero-grid">
+<div class="hero-copy">
+<h1 id="h1">Underpaint<span class="colon">:</span> <span class="sub">Figma for AI agents</span></h1>
+<p class="lede">Underpaint is Figma for AI agents. Your coding agent designs real app and web screens as short text files, you open and edit them in a Figma-style editor, and they export to React and HTML that run. It is one 21&nbsp;MB binary with an MCP server for Claude Code; the Figma desktop app installs 293&nbsp;MB.</p>
+<div class="btns">
+<a class="btn primary" href="editor/?doc=hum">Open the editor {{arrow}}</a>
+<a class="btn" href="install/">Install</a>
+</div>
+<p class="prompt-line"><q>Design the now-playing screen of Hum, a music player.</q><span>Claude Code, 54&nbsp;s, one attempt</span></p>
+</div>
+<figure class="stage">
+<div class="phone"><div class="screen">
+<img class="fin" src="media/hum-now-playing.webp" width="786" height="1704" alt="Hum music player now-playing screen: an illustrated album cover of a cat asleep on a rainy windowsill, track title, waveform progress bar and playback controls">
+<img class="under" src="media/hum-now-playing-under.webp" width="786" height="1704" alt="" fetchpriority="high">
+<canvas aria-hidden="true"></canvas>
+</div></div>
+<figcaption><span class="a">Underpainting, painted from the screen's real layout</span><span class="b">Finished: the screen Claude Code designed, after one edit by hand</span></figcaption>
+</figure>
+</div>
+<div class="scroll-cue" aria-hidden="true">Scroll to paint<i></i></div>
+</div>
+</section>
+
+<section class="sec" id="try" aria-labelledby="try-h">
+<div class="wrap try">
+<div class="copy reveal">
+<span class="kicker">Try it</span>
+<h2 id="try-h">Open a design in your browser, then take it home</h2>
+<p>The editor runs right here with the four gallery documents in it: layers, pages, auto layout, components and variants, light and dark modes. Nothing to install. To let your own agent design, download the binary for your system.</p>
+<div class="btns"><a class="btn primary" href="editor/?doc=hum">Open the editor {{arrow}}</a><a class="btn" href="gallery/">Browse the gallery</a></div>
+<ul class="dl">
+<li><a href="{{repo}}/releases/latest/download/underpaint-macos-arm64.tar.gz">macOS <small>Apple silicon, .tar.gz</small></a></li>
+<li><a href="{{repo}}/releases/latest/download/underpaint-linux-x86_64.tar.gz">Linux <small>x86_64, .tar.gz</small></a></li>
+<li><a href="{{repo}}/releases/latest/download/underpaint-windows-x86_64.zip">Windows <small>x86_64, .zip</small></a></li>
+</ul>
+</div>
+<figure class="reveal" style="--i:1;margin:0">
+<div class="window"><video muted loop playsinline preload="none" width="1280" height="720" poster="media/session-poster.webp" data-src="media/session.mp4" aria-label="One recorded session: Claude Code types one sentence, the screen builds itself in the Underpaint editor, one element is dragged in the editor, and the exported React app runs in a browser"></video></div>
+<figcaption class="fig-cap">One recorded session, sped up: Claude Code types one sentence, the screen builds itself in the Underpaint editor, one element is dragged by hand, and the exported React app runs in a browser.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="sec" id="screens" aria-labelledby="screens-h">
+<div class="wrap">
+<div class="sec-head reveal">
+<div><span class="kicker">Gallery</span><h2 id="screens-h">What one sentence gets you</h2></div>
+<p>Each screen was designed by Claude Code in a headless session that had only Underpaint's tools and the prompt shown. One attempt each, then one edit by hand in the editor, then an export to React that was compared with the canvas pixel by pixel.</p>
+</div>
+<div class="screens">
+<figure class="card wide reveal" data-under="media/tally-overview-under.webp" data-seed="5">
+<div class="frame"><img src="media/tally-overview.webp" width="786" height="718" loading="lazy" alt="Tally analytics dashboard: monthly recurring revenue with a waterfall chart, five key metrics, a retention cohort table, revenue at risk and revenue by plan"></div>
+<figcaption><q>Design the overview dashboard of Tally, a subscription revenue analytics SaaS.</q><span class="nums">100&nbsp;s · React against the canvas: 0.48% of pixels differ</span></figcaption>
+</figure>
+<figure class="card tall reveal" style="--i:1" data-under="media/kestrel-home-under.webp" data-seed="11" data-delay="180">
+<div class="frame"><img src="media/kestrel-home.webp" width="786" height="1704" loading="lazy" alt="Kestrel banking app home screen in dark mode: total balance, Send, Request, Exchange and Top up, two cards and recent transactions"></div>
+<figcaption><q>Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark.</q><span class="nums">81&nbsp;s · 0.74% of pixels differ</span></figcaption>
+</figure>
+<figure class="card tall reveal" data-under="media/hum-now-playing-under.webp" data-seed="7">
+<div class="frame"><img src="media/hum-now-playing.webp" width="786" height="1704" loading="lazy" alt="Hum music player now-playing screen: an illustrated album cover of a cat asleep on a rainy windowsill, track title, waveform progress bar and playback controls"></div>
+<figcaption><q>Design the now-playing screen of Hum, a music player.</q><span class="nums">54&nbsp;s · 0.30% of pixels differ</span></figcaption>
+</figure>
+<figure class="card wide reveal" style="--i:1" data-under="media/slate-hero-under.webp" data-seed="3" data-delay="180">
+<div class="frame"><img src="media/slate-hero.webp" width="786" height="491" loading="lazy" alt="Slate landing page hero: the headline Your team's day, with room left in it, a sign-up button and a team calendar with one free slot highlighted"></div>
+<figcaption><q>Design the landing page hero for Slate, a calm calendar app for teams.</q><span class="nums">87&nbsp;s · 0.24% of pixels differ</span></figcaption>
+</figure>
+</div>
+<p class="more reveal"><a class="link" href="gallery/">All 12 screens, with the transcripts, the hand edits and the running exports</a></p>
+</div>
+</section>
+
+<section class="sec" id="bench" aria-labelledby="bench-h">
+<div class="wrap">
+<div class="sec-head reveal">
+<div><span class="kicker">Benchmark</span><h2 id="bench-h">Same app, two agents</h2></div>
+<p>The same model built one six-screen plant shop app twice, once with only Underpaint's tools and once with plain HTML files and a screenshot tool, then rebranded it and added dark mode. Three runs per arm; the bars are medians, lower is better on every row.</p>
+</div>
+<div class="bench">
+<ul class="bars">
+<li class="bar-row"><h3>Font sizes across the app <small>after each prompt</small></h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:.538"></span></span><span class="val">7</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:1;--i:1"></span></span><span class="val">13</span></div></li>
+<li class="bar-row"><h3>Spacing values <small>after each prompt</small></h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:.588;--i:2"></span></span><span class="val">10</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:1;--i:3"></span></span><span class="val">16 to 17</span></div></li>
+<li class="bar-row"><h3>Contrast failures, light mode <small>after prompt 1</small></h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:0"></span></span><span class="val">0</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:1;--i:4"></span></span><span class="val">5</span></div></li>
+<li class="bar-row"><h3>Whole session, wall time</h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:.693;--i:5"></span></span><span class="val">170&nbsp;s</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:1;--i:6"></span></span><span class="val">246&nbsp;s</span></div></li>
+<li class="bar-row"><h3>Whole session, cost</h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:.667;--i:7"></span></span><span class="val">$0.66</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:1;--i:8"></span></span><span class="val">$0.99</span></div></li>
+<li class="bar-row"><h3>Tool errors <small>the agent's own slips; each reply pointed at the fix</small></h3>
+<div class="bar up"><span class="who">Underpaint</span><span class="track"><span class="fill" style="--v:1;--i:9"></span></span><span class="val">3</span></div>
+<div class="bar"><span class="who">Plain HTML</span><span class="track"><span class="fill" style="--v:0"></span></span><span class="val">0</span></div></li>
+</ul>
+<figure class="reveal" style="--i:1;margin:0">
+<div class="bench-pic"><img src="media/bench.webp" width="1660" height="1458" loading="lazy" alt="Two rows of phone screens for Fern, a plant shop. Top: the agent writing plain HTML, 13 font sizes, 14 spacing values, 2 contrast failures. Bottom: the agent with Underpaint, 7 font sizes, 10 spacing values, 0 contrast failures."></div>
+<figcaption class="fig-cap">Home, list and profile in light and dark after the third prompt, from run 1 of 3 per arm, the median Underpaint run.</figcaption>
+</figure>
+</div>
+<p class="more reveal"><a class="link" href="benchmark/">The method, every measure and the ranges</a></p>
+</div>
+</section>
+
+<section class="sec" id="how" aria-labelledby="how-h">
+<div class="wrap">
+<div class="sec-head reveal">
+<div><span class="kicker">How it works</span><h2 id="how-h">A design tool your agent can hold</h2></div>
+<p>Five parts, all in one binary: a text format, a checker, an editor, an exporter, and the MCP server and CLI that tie them to your agent.</p>
+</div>
+<div class="how">
+<ol class="steps">
+<li class="step"><span class="n">01</span><h3>A format agents write easily</h3><p>Screens are short indented <code>.up</code> text files: frames, auto layout, grid, free frames with constraints, components with variants, tokens with light and dark modes, real fonts, 3,700 icons (Lucide and Phosphor) and a library of photos.</p></li>
+<li class="step"><span class="n">02</span><h3>A checker with numbers and fixes</h3><p>Contrast below WCAG, small tap targets, misaligned edges, spacing off the scale, text overflow, safe areas, broken layout at phone width, missing icons: each defect comes with its node, line, measurement and fix, and the agent gets a screenshot with the defects marked.</p></li>
+<li class="step"><span class="n">03</span><h3>An editor</h3><p>Layers, pages, auto layout, components and variants, styles and modes, undo, live reload while the agent writes, in the browser or as a native window on macOS and Windows.</p></li>
+<li class="step"><span class="n">04</span><h3>Export</h3><p>Clean HTML/CSS and React + Tailwind with typed components, checked against the canvas pixel by pixel. <a class="link" href="export/">How the export is checked</a></p></li>
+<li class="step"><span class="n">05</span><h3>MCP server and CLI</h3><p><code>underpaint mcp</code> for Claude Code and other agents; render, check, patch, layout, export and the rest are also CLI commands. <a class="link" href="figma-mcp/">How it compares with Figma's MCP server</a></p></li>
+</ol>
+<div class="panel-wrap"><div class="panel">
+<div class="layer"><div class="code" style="--scroll:-300px">{{hum-up}}</div></div>
+<div class="layer"><div class="check">
+<img src="media/login-overlay.webp" width="780" height="1688" loading="lazy" alt="A login screen rendered by underpaint with two defects marked: a hint label with low contrast and a Sign in label that overflows its button">
+<ul class="defects">
+<li><b>E D1 contrast</b><span>"Use at least 8 characters" has contrast 2.1:1 where 4.5:1 is needed (text #A9B2BF on #FFFFFF)</span><span>at Login/page/form/hint (line 31)</span><span class="fix">fix: color=#70757E gives 4.6:1</span></li>
+<li style="--d:1"><b>E D2 overflow</b><span>"Sign in" overflows button signin by 14 px horizontally (needs 58 px, has 44 px)</span><span>at Login/page/actions/signin/label (line 36)</span><span class="fix">fix: set w=84 on button signin (now 68), or shorten the content</span></li>
+</ul>
+</div></div>
+<div class="layer pan"><img src="{{root}}hum/now-playing/edit/editor.webp" width="1440" height="900" loading="lazy" alt="The Underpaint editor with the Hum document open: layers on the left, the NowPlaying screen with its album text selected, and typography settings on the right"></div>
+<div class="layer pan"><img src="{{root}}hum/now-playing/export/react-sbs.webp" width="1203" height="852" loading="lazy" alt="Three panels: the Hum now-playing screen on the canvas, the same screen running as the exported React app, and the pixels that differ"></div>
+<div class="layer"><ul class="log">
+<li class="cmd"><span class="mono">claude mcp add underpaint -- underpaint mcp</span></li>
+<li style="--d:1"><b>guide</b><span>the format, the taste rules and the reference</span></li>
+<li style="--d:2"><b>images</b><span>music: lib:album-01 … lib:album-08</span></li>
+<li style="--d:3"><b>icons</b><span>ph:skip-back, ph:skip-forward, ph:queue</span></li>
+<li style="--d:4"><b>write</b><span>Wrote hum.up (55 lines, 1 screen). NowPlaying 393x852: 0 errors, 0 warnings</span></li>
+<li style="--d:5"><b>patch</b><span>set: changed NowPlaying/page/body/progress, transport, extras</span></li>
+<li style="--d:6"><b>check</b><span>at 375 and 402 wide: 0 errors, 0 warnings, no defects</span></li>
+<li style="--d:7"><b>render</b><span>Wrote the clean image (786x1704 px, no defect boxes)</span></li>
+</ul></div>
+</div></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="faq" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><span class="kicker">Questions</span><h2 id="faq-h">Asked before installing</h2></div><p>More detail on <a class="link" href="figma-alternative/">Underpaint as a Figma alternative</a>, <a class="link" href="claude-code/">designing with Claude Code</a> and <a class="link" href="export/">the React export</a>. For posters, thumbnails and print rather than app screens, <a class="link" href="https://mikamika06.github.io/affiche/">Affiche is the Canva-style tool for agents</a>.</p></div>
+{{faq}}
+</div>
+</section>

@@ -12,7 +12,7 @@ const site = resolve(process.argv[2] ?? join(repo, 'out', 'site'));
 const shots = process.argv[3] ? resolve(process.argv[3]) : null;
 if (shots) mkdirSync(shots, { recursive: true });
 const PREFIX = '/underpaint/';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.up': 'text/plain', '.md': 'text/markdown', '.txt': 'text/plain' };
+const TYPES = { '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.xml': 'application/xml', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ttf': 'font/ttf', '.svg': 'image/svg+xml', '.up': 'text/plain', '.md': 'text/markdown', '.txt': 'text/plain' };
 
 const server = http.createServer((req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -53,7 +53,7 @@ const report = (name, problems) => {
   return problems.length === 0;
 };
 
-const gallery = await open(`${origin}${PREFIX}`);
+const gallery = await open(`${origin}${PREFIX}gallery/`);
 await gallery.page.evaluate(async () => {
   for (const i of document.images) i.loading = 'eager';
   await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
@@ -72,7 +72,7 @@ for (const l of internal) {
   else failures.push(`link ${l.href}: ${r.status}`);
 }
 
-const editorLinks = links.filter((l) => l.href.startsWith('editor/?doc='));
+const editorLinks = links.filter((l) => /^(\.\.\/)?editor\/\?doc=/.test(l.href));
 let editorOk = 0;
 const seen = new Map();
 for (const l of editorLinks) {
@@ -123,10 +123,53 @@ for (const l of codeLinks) {
   });
   const problems = [...tab.errors, ...state.broken.map((s) => `image ${s}`), ...state.fonts.map((f) => `font ${f}`)];
   if (!state.text) problems.push('page is empty');
-  if (shots) await tab.page.screenshot({ path: join(shots, `code-${l.href.replace(/\/index\.html$/, '').replace(/\//g, '-')}.png`) });
+  if (shots) await tab.page.screenshot({ path: join(shots, `code-${l.href.replace(/^(\.\.\/)+/, '').replace(/\/index\.html$/, '').replace(/\//g, '-')}.png`) });
   await tab.context.close();
   if (report(l.href, problems)) codeOk++;
 }
+
+const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
+const pagePaths = [...sitemap.matchAll(/<loc>https:\/\/mikamika06\.github\.io\/underpaint\/([^<]*)<\/loc>/g)].map((m) => m[1]);
+if (pagePaths.length < 8) failures.push(`sitemap.xml lists ${pagePaths.length} pages`);
+let pagesOk = 0;
+for (const path of [...pagePaths.filter((p) => !p.startsWith('editor')), '404.html']) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (e) => problems.push(String(e)));
+    page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+    page.on('requestfailed', (r) => { if (!/\.mp4$/.test(r.url()) || !/ERR_ABORTED/.test(r.failure()?.errorText ?? '')) problems.push(`request failed: ${r.url()}`); });
+    page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await page.goto(`${origin}${PREFIX}${path}`, { waitUntil: 'load' });
+    await page.evaluate(async () => {
+      for (const i of document.images) i.loading = 'eager';
+      for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.7) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+      scrollTo(0, document.body.scrollHeight);
+      await new Promise((r) => setTimeout(r, 400));
+      await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+    });
+    await page.waitForLoadState('networkidle');
+    const state = await page.evaluate(() => ({
+      h1: document.querySelectorAll('h1').length,
+      title: document.title,
+      canonical: document.querySelector('link[rel=canonical]')?.href ?? null,
+      broken: [...document.images].filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src')),
+      posters: [...document.querySelectorAll('video[poster]')].map((v) => v.poster),
+      overflow: document.documentElement.scrollWidth > innerWidth + 1,
+    }));
+    for (const p of state.posters) { const r = await fetch(p); if (!r.ok) problems.push(`poster ${p}: ${r.status}`); }
+    if (state.h1 !== 1) problems.push(`${state.h1} h1 elements`);
+    if (!state.title) problems.push('no title');
+    if (path !== '404.html' && state.canonical !== `https://mikamika06.github.io/underpaint/${path}`) problems.push(`canonical ${state.canonical}`);
+    if (state.overflow) problems.push('page scrolls sideways');
+    problems.push(...state.broken.map((b) => `image ${b}`));
+    if (shots && viewport.width === 1440) await page.screenshot({ path: join(shots, `page-${path.replace(/\//g, '') || 'home'}.png`) });
+    await context.close();
+    if (report(`page /${path} at ${viewport.width}x${viewport.height}`, problems)) pagesOk++;
+  }
+}
+console.log(`site pages ${pagesOk}/${(pagePaths.filter((p) => !p.startsWith('editor')).length + 1) * 2} (every page at 1440x900 and 390x844)`);
 
 await browser.close();
 server.close();

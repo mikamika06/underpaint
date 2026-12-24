@@ -17,7 +17,6 @@ mkdir -p "$out"
 cp -R "$ROOT/gallery/." "$out/"
 rm -rf "$out/editor"
 cp -R "$ROOT/editor/dist" "$out/editor"
-sed 's#href="editor/index\.html?doc=#href="editor/?doc=#g' "$ROOT/gallery/index.html" > "$out/index.html"
 sed -e 's#<meta charset="utf-8">#<meta charset="utf-8">\
 <meta name="underpaint-static" content="true">#' \
   -e 's#<title>Underpaint</title>#<title>Underpaint editor: open a design in your browser</title>\
@@ -33,3 +32,4 @@ sed -e 's#<meta charset="utf-8">#<meta charset="utf-8">\
 <meta name="twitter:image" content="https://mikamika06.github.io/underpaint/social-preview.png">#' \
   "$ROOT/editor/dist/index.html" > "$out/editor/index.html"
 grep -q '<title>Underpaint editor' "$out/editor/index.html"
+node "$ROOT/site/build.mjs" "$out"

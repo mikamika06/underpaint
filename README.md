@@ -43,7 +43,7 @@ Open what it made with `underpaint open home.up`, edit it, and run `underpaint e
 Every screen below was designed by Claude Code in a headless session that had only the Underpaint tools, the
 prompt shown and one line asking it to use those tools. Each took one attempt, then got one edit in the editor
 (a drag, a colour or a text change, driven by a script through the editor UI), and was exported to React and HTML.
-The full gallery, with transcripts, the edits and the running exports, is [on the project page](https://mikamika06.github.io/underpaint/);
+The full gallery, with transcripts, the edits and the running exports, is [on the project page](https://mikamika06.github.io/underpaint/gallery/);
 its files are in [`gallery/`](gallery/).
 
 | Screen | Prompt | Time | React vs canvas |

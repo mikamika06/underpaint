@@ -1,0 +1,64 @@
+<div class="wrap">
+<div class="page-head">
+<div>
+{{crumbs}}
+<h1>Export designs to React, Tailwind and HTML</h1>
+<p class="lede">Every Underpaint screen exports to React with Tailwind and typed components, or to plain HTML and CSS, with one command: <code>underpaint export home.up --to react -o app</code>. The export is checked against the design: the built app is rendered in headless Chromium and compared with the canvas. In the gallery, 0.24% to 0.74% of pixels differ.</p>
+<div class="btns"><a class="btn primary" href="{{root}}hum/now-playing/export/react/index.html">Run an exported app {{arrow}}</a><a class="btn" href="{{root}}install/">Install</a></div>
+</div>
+<figure class="reveal" style="margin:0">
+<div class="window"><img src="{{root}}hum/now-playing/export/react-sbs.webp" width="1203" height="852" alt="Three panels: the Hum now-playing screen on the canvas, the same screen running as the exported React app, and the pixels that differ"></div>
+<figcaption class="fig-cap">Canvas, React export, and the pixels that differ for the Hum now-playing screen: 0.30%.</figcaption>
+</figure>
+</div>
+</div>
+
+<section class="sec" aria-labelledby="cmd-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="cmd-h">The command and what it writes</h2>
+<div class="pre"><button class="copy-btn" type="button">Copy</button><pre><code>underpaint export home.up --to react -o app
+underpaint export home.up --to html -o site</code></pre></div>
+<p style="margin-top:1em"><strong>React + Tailwind</strong> is a runnable Vite project: <code>src/screens</code>, <code>src/components</code> and <code>src/index.css</code> with the tokens as a Tailwind theme. Components become React components and variants become props. Exact sizes use arbitrary values such as <code>w-[343px]</code>; token values use the theme names, such as <code>bg-surface</code>.</p>
+<p><strong>HTML/CSS</strong> uses flexbox and grid matching the layout, CSS custom properties for tokens, inline SVG for icons and charts, and the images copied next to the page. When the document has a dark mode, the export follows the system setting.</p>
+</div>
+<div class="prose reveal" style="--i:1">
+<h2 id="px-h">How the pixel check works</h2>
+<p>For each gallery screen, the core renders the canvas; the exported HTML and the built React app are screenshot in Playwright Chromium at the same size and scale (1x for the numbers here). The check counts the share of pixels where any channel differs by more than 10%. The React and HTML exports came out identical on every gallery screen.</p>
+<div class="tbl"><table>
+<thead><tr><th>Gallery screen</th><th>Pixels that differ</th></tr></thead>
+<tbody>
+<tr><td>Kestrel, home</td><td>0.74%</td></tr>
+<tr><td>Hum, now playing</td><td>0.30%</td></tr>
+<tr><td>Tally, overview</td><td>0.48%</td></tr>
+<tr><td>Slate, landing page hero</td><td>0.24%</td></tr>
+</tbody></table></div>
+<p class="note">Every exported app in the <a class="link" href="{{root}}gallery/">gallery</a> runs in your browser from its card.</p>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="fig-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="fig-h">From Figma</h2>
+<p>There is a path from a Figma file, through Figma's REST API. Save the JSON of <code>GET /v1/files/KEY</code>, then:</p>
+<div class="pre"><button class="copy-btn" type="button">Copy</button><pre><code>underpaint import figma FILE.json -o design.up
+underpaint export design.up --to react -o app</code></pre></div>
+<p style="margin-top:1em">The import lists what it cannot keep: masks, the even-odd fill rule, angular and diamond gradients, per-side stroke widths and grid auto layout. It does not open <code>.fig</code> files.</p>
+</div>
+<div class="prose reveal" style="--i:1">
+<h2 id="next-h">Next</h2>
+<p><a class="link" href="{{root}}figma-alternative/">Underpaint as an open-source Figma alternative</a></p>
+<p><a class="link" href="{{root}}install/">Install on macOS, Linux or Windows</a></p>
+<p><a class="link" href="{{root}}">Underpaint home</a></p>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="faq-h">Questions</h2></div></div>
+{{faq}}
+</div>
+</section>

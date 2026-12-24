@@ -1,0 +1,91 @@
+<div class="wrap">
+<div class="page-head">
+<div>
+{{crumbs}}
+<h1>Design app screens with Claude Code</h1>
+<p class="lede">Yes, Claude Code can design a UI. Give it Underpaint's MCP server and describe a screen in one sentence. In the gallery, Claude Code designed each of 12 screens in 40&nbsp;s to 100&nbsp;s, in one attempt, for four made-up products: a banking app, a music player, an analytics dashboard and a calendar landing page. Then each was edited by hand and exported to React.</p>
+<div class="pre" style="max-width:560px"><button class="copy-btn" type="button">Copy</button><pre><code><span class="c"># with the underpaint binary on your PATH</span>
+claude mcp add underpaint -- underpaint mcp</code></pre></div>
+<p class="note">Then ask: “Design the home screen of a premium banking app. iPhone, dark.” Full steps on the <a class="link" href="{{root}}install/">install page</a>.</p>
+</div>
+<figure class="card reveal" data-under="{{root}}media/hum-now-playing-under.webp" data-seed="7" style="max-width:340px;justify-self:center;width:100%">
+<div class="frame" style="border-radius:26px"><img src="{{root}}media/hum-now-playing.webp" width="786" height="1704" alt="Hum music player now-playing screen: an illustrated album cover of a cat asleep on a rainy windowsill, track title, waveform progress bar and playback controls"></div>
+<figcaption><q>Design the now-playing screen of Hum, a music player.</q><span class="nums">54&nbsp;s, 15 turns, 14 tool calls, one attempt</span></figcaption>
+</figure>
+</div>
+</div>
+
+<section class="sec" aria-labelledby="prompts-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="prompts-h">Prompts that worked</h2></div><p>Four of the twelve gallery prompts, each the whole instruction the agent got, with the session's wall time and how far the React export is from the canvas.</p></div>
+<div class="screens">
+<figure class="card wide reveal" data-under="{{root}}media/slate-hero-under.webp" data-seed="3">
+<div class="frame"><img src="{{root}}media/slate-hero.webp" width="786" height="491" loading="lazy" alt="Slate landing page hero: the headline Your team's day, with room left in it, a sign-up button and a team calendar with one free slot highlighted"></div>
+<figcaption><q>Design the landing page hero for Slate, a calm calendar app for teams.</q><span class="nums">87&nbsp;s · 0.24% of pixels differ</span></figcaption>
+</figure>
+<figure class="card tall reveal" style="--i:1" data-under="{{root}}media/kestrel-home-under.webp" data-seed="11" data-delay="180">
+<div class="frame"><img src="{{root}}media/kestrel-home.webp" width="786" height="1704" loading="lazy" alt="Kestrel banking app home screen in dark mode: total balance, Send, Request, Exchange and Top up, two cards and recent transactions"></div>
+<figcaption><q>Design the home screen of Kestrel, a premium banking app: balance, cards, quick actions, recent transactions. iPhone, dark.</q><span class="nums">81&nbsp;s · 0.74% of pixels differ</span></figcaption>
+</figure>
+<figure class="card wide reveal" data-under="{{root}}media/tally-overview-under.webp" data-seed="5" style="grid-column:span 12">
+<div class="frame"><img src="{{root}}media/tally-overview.webp" width="786" height="718" loading="lazy" alt="Tally analytics dashboard: monthly recurring revenue with a waterfall chart, five key metrics, a retention cohort table, revenue at risk and revenue by plan"></div>
+<figcaption><q>Design the overview dashboard of Tally, a subscription revenue analytics SaaS.</q><span class="nums">100&nbsp;s · 0.48% of pixels differ</span></figcaption>
+</figure>
+</div>
+<p class="more reveal"><a class="link" href="{{root}}gallery/">All 12 screens with transcripts</a></p>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="checker-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="checker-h">What the checker catches</h2>
+<p>Contrast below WCAG, small tap targets, misaligned edges, spacing off the scale, text overflow, safe areas, broken layout at phone width and missing icons. Each defect comes with its node, line, measurement and fix, and the agent gets a screenshot with the defects marked, so it fixes what it sees instead of guessing.</p>
+<div class="pre"><pre><code>Login 390x844: 2 errors, 0 warnings
+  E D1 contrast  "Use at least 8 characters" has contrast 2.1:1
+                 where 4.5:1 is needed (text #A9B2BF on #FFFFFF)
+      at Login/page/form/hint (line 31)
+      fix: color=#70757E gives 4.6:1</code></pre></div>
+</div>
+<figure class="reveal" style="--i:1;margin:0;max-width:360px;justify-self:center">
+<div class="frame" style="border-radius:22px;overflow:hidden;box-shadow:0 0 0 1px var(--line)"><img src="{{root}}media/login-overlay.webp" width="780" height="1688" loading="lazy" alt="A login screen rendered by underpaint with two defects marked: a hint label with low contrast and a Sign in label that overflows its button"></div>
+<figcaption class="fig-cap"><code>underpaint check demo/login.up</code> on the demo file in the repository.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="edit-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="edit-h">Edit, then export</h2>
+<p>Open what the agent made with <code>underpaint open home.up</code>. The editor has layers, auto layout, components and variants and light and dark modes, and it reloads live while the agent keeps writing. When it looks right:</p>
+<div class="pre"><button class="copy-btn" type="button">Copy</button><pre><code>underpaint export home.up --to react -o app</code></pre></div>
+<p style="margin-top:1em">That writes a React project with Tailwind and typed components. <a class="link" href="{{root}}export/">How the export is checked</a>.</p>
+</div>
+<figure class="reveal" style="--i:1;margin:0">
+<div class="window"><img src="{{root}}hum/now-playing/export/react-sbs.webp" width="1203" height="852" loading="lazy" alt="Three panels: the Hum now-playing screen on the canvas, the same screen running as the exported React app, and the pixels that differ"></div>
+<figcaption class="fig-cap">Canvas, the React export, and the pixels that differ: 0.30% for this screen.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="app-h">
+<div class="wrap split">
+<div class="prose reveal">
+<h2 id="app-h">A whole app</h2>
+<p>In the bench, the same model built six screens of a plant shop app, then rebranded it, then added dark mode, three times with Underpaint and three times with plain HTML files. With Underpaint the agent used 7 font sizes and 10 spacing values in every run, against 12 to 16 font sizes with plain HTML, with 0 contrast failures at every step. The medians were 170&nbsp;s and $0.66 against 246&nbsp;s and $0.99. Underpaint's runs had a median of 3 tool errors against 0 for HTML.</p>
+<p><a class="link" href="{{root}}benchmark/">The full benchmark</a></p>
+</div>
+<div class="prose reveal" style="--i:1">
+<h2 id="same-h">The same idea elsewhere</h2>
+<p>For posters, thumbnails and print rather than app screens, <a class="link" href="https://mikamika06.github.io/affiche/">Affiche is the Canva-style tool for agents</a>. The same idea for 2D game levels: <a class="link" href="https://mikamika06.github.io/ledge/">Ledge</a>. For voxel worlds: <a class="link" href="https://mikamika06.github.io/voxyard/">voxyard</a>. For music: <a class="link" href="https://mikamika06.github.io/earful/">earful</a>.</p>
+</div>
+</div>
+</section>
+
+<section class="sec" aria-labelledby="faq-h">
+<div class="wrap">
+<div class="sec-head reveal"><div><h2 id="faq-h">Questions</h2></div></div>
+{{faq}}
+</div>
+</section>
