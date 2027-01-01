@@ -122,6 +122,7 @@ ${page.noindex ? '' : jsonld(page, url)}
 <script>document.documentElement.className="js"</script>
 <style>${css.replaceAll('{{root}}', root)}</style>
 <script type="module" src="${root}assets/site.js?v=${jsVersion}"></script>
+<script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>`;
 };
 

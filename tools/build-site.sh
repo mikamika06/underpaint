@@ -29,7 +29,8 @@ sed -e 's#<meta charset="utf-8">#<meta charset="utf-8">\
 <meta property="og:url" content="https://mikamika06.github.io/underpaint/editor/">\
 <meta property="og:image" content="https://mikamika06.github.io/underpaint/social-preview.png">\
 <meta name="twitter:card" content="summary_large_image">\
-<meta name="twitter:image" content="https://mikamika06.github.io/underpaint/social-preview.png">#' \
+<meta name="twitter:image" content="https://mikamika06.github.io/underpaint/social-preview.png">\
+<script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>#' \
   "$ROOT/editor/dist/index.html" > "$out/editor/index.html"
 grep -q '<title>Underpaint editor' "$out/editor/index.html"
 node "$ROOT/site/build.mjs" "$out"
