@@ -129,7 +129,7 @@ for (const l of codeLinks) {
 }
 
 const sitemap = readFileSync(join(site, 'sitemap.xml'), 'utf8');
-const pagePaths = [...sitemap.matchAll(/<loc>https:\/\/mikamika06\.github\.io\/underpaint\/([^<]*)<\/loc>/g)].map((m) => m[1]);
+const pagePaths = [...sitemap.matchAll(/<loc>https:\/\/apps-for-ai-agents\.github\.io\/underpaint\/([^<]*)<\/loc>/g)].map((m) => m[1]);
 if (pagePaths.length < 8) failures.push(`sitemap.xml lists ${pagePaths.length} pages`);
 let pagesOk = 0;
 for (const path of [...pagePaths.filter((p) => !p.startsWith('editor')), '404.html']) {
@@ -161,7 +161,7 @@ for (const path of [...pagePaths.filter((p) => !p.startsWith('editor')), '404.ht
     for (const p of state.posters) { const r = await fetch(p); if (!r.ok) problems.push(`poster ${p}: ${r.status}`); }
     if (state.h1 !== 1) problems.push(`${state.h1} h1 elements`);
     if (!state.title) problems.push('no title');
-    if (path !== '404.html' && state.canonical !== `https://mikamika06.github.io/underpaint/${path}`) problems.push(`canonical ${state.canonical}`);
+    if (path !== '404.html' && state.canonical !== `https://apps-for-ai-agents.github.io/underpaint/${path}`) problems.push(`canonical ${state.canonical}`);
     if (state.overflow) problems.push('page scrolls sideways');
     problems.push(...state.broken.map((b) => `image ${b}`));
     if (shots && viewport.width === 1440) await page.screenshot({ path: join(shots, `page-${path.replace(/\//g, '') || 'home'}.png`) });

@@ -4,25 +4,25 @@
 
 ## Docs
 
-- [Underpaint home](https://mikamika06.github.io/underpaint/): what it is, the gallery, the benchmark and how it works
-- [Gallery](https://mikamika06.github.io/underpaint/gallery/): 12 screens Claude Code designed from one sentence each, with transcripts, hand edits and running exports
-- [Editor in the browser](https://mikamika06.github.io/underpaint/editor/): open a design with nothing to install
-- [Open-source Figma alternative for AI agents](https://mikamika06.github.io/underpaint/figma-alternative/)
-- [Figma MCP or Underpaint](https://mikamika06.github.io/underpaint/figma-mcp/)
-- [Design app screens with Claude Code](https://mikamika06.github.io/underpaint/claude-code/)
-- [Export to React, Tailwind and HTML](https://mikamika06.github.io/underpaint/export/)
-- [Benchmark against plain HTML](https://mikamika06.github.io/underpaint/benchmark/): medians of 3 runs per arm
-- [README](https://github.com/mikamika06/underpaint/blob/main/README.md)
-- [Format for agents (AGENTS.md)](https://github.com/mikamika06/underpaint/blob/main/AGENTS.md)
+- [Underpaint home](https://apps-for-ai-agents.github.io/underpaint/): what it is, the gallery, the benchmark and how it works
+- [Gallery](https://apps-for-ai-agents.github.io/underpaint/gallery/): 12 screens Claude Code designed from one sentence each, with transcripts, hand edits and running exports
+- [Editor in the browser](https://apps-for-ai-agents.github.io/underpaint/editor/): open a design with nothing to install
+- [Open-source Figma alternative for AI agents](https://apps-for-ai-agents.github.io/underpaint/figma-alternative/)
+- [Figma MCP or Underpaint](https://apps-for-ai-agents.github.io/underpaint/figma-mcp/)
+- [Design app screens with Claude Code](https://apps-for-ai-agents.github.io/underpaint/claude-code/)
+- [Export to React, Tailwind and HTML](https://apps-for-ai-agents.github.io/underpaint/export/)
+- [Benchmark against plain HTML](https://apps-for-ai-agents.github.io/underpaint/benchmark/): medians of 3 runs per arm
+- [README](https://github.com/apps-for-ai-agents/underpaint/blob/main/README.md)
+- [Format for agents (AGENTS.md)](https://github.com/apps-for-ai-agents/underpaint/blob/main/AGENTS.md)
 
 ## Install
 
 ```sh
 # macOS (Apple silicon)
-curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
+curl -L https://github.com/apps-for-ai-agents/underpaint/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
 xattr -d com.apple.quarantine underpaint-macos-arm64/underpaint
 # Linux (x86_64)
-curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
+curl -L https://github.com/apps-for-ai-agents/underpaint/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
 # Windows (x86_64): download underpaint-windows-x86_64.zip from the latest release
 # Put it on your PATH, then give it to Claude Code
 mv underpaint-*/underpaint ~/.local/bin/
@@ -33,8 +33,8 @@ Then ask your agent: "Design the home screen of a premium banking app. iPhone, d
 
 ## Optional
 
-- [Repository](https://github.com/mikamika06/underpaint)
-- [Releases](https://github.com/mikamika06/underpaint/releases/latest)
-- [Install page](https://mikamika06.github.io/underpaint/install/)
+- [Repository](https://github.com/apps-for-ai-agents/underpaint)
+- [Releases](https://github.com/apps-for-ai-agents/underpaint/releases/latest)
+- [Install page](https://apps-for-ai-agents.github.io/underpaint/install/)
 
 Underpaint is not affiliated with, endorsed by or connected to Figma, Inc. "Figma" is a trademark of Figma, Inc.

@@ -15,18 +15,18 @@
     "operatingSystem": "macOS, Linux, Windows",
     "softwareVersion": "0.1.0",
     "fileSize": "21 MB",
-    "downloadUrl": "https://github.com/mikamika06/underpaint/releases/latest",
-    "installUrl": "https://mikamika06.github.io/underpaint/install/",
+    "downloadUrl": "https://github.com/apps-for-ai-agents/underpaint/releases/latest",
+    "installUrl": "https://apps-for-ai-agents.github.io/underpaint/install/",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
     "isAccessibleForFree": true,
-    "license": "https://github.com/mikamika06/underpaint/blob/main/LICENSE",
-    "codeRepository": "https://github.com/mikamika06/underpaint",
-    "sameAs": ["https://github.com/mikamika06/underpaint"],
-    "url": "https://mikamika06.github.io/underpaint/",
-    "image": "https://mikamika06.github.io/underpaint/media/og.png",
+    "license": "https://github.com/apps-for-ai-agents/underpaint/blob/main/LICENSE",
+    "codeRepository": "https://github.com/apps-for-ai-agents/underpaint",
+    "sameAs": ["https://github.com/apps-for-ai-agents/underpaint"],
+    "url": "https://apps-for-ai-agents.github.io/underpaint/",
+    "image": "https://apps-for-ai-agents.github.io/underpaint/media/og.png",
     "screenshot": [
-      "https://mikamika06.github.io/underpaint/kestrel/home/screen.webp",
-      "https://raw.githubusercontent.com/mikamika06/underpaint/main/docs/bench.webp"
+      "https://apps-for-ai-agents.github.io/underpaint/kestrel/home/screen.webp",
+      "https://raw.githubusercontent.com/apps-for-ai-agents/underpaint/main/docs/bench.webp"
     ],
     "author": { "@type": "Person", "name": "mikamika06", "url": "https://github.com/mikamika06" }
   },

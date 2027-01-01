@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
 const out = resolve(process.argv[2] ?? join(repo, 'out', 'site'));
-const BASE = 'https://mikamika06.github.io/underpaint/';
-const REPO = 'https://github.com/mikamika06/underpaint';
+const BASE = 'https://apps-for-ai-agents.github.io/underpaint/';
+const REPO = 'https://github.com/apps-for-ai-agents/underpaint';
 const INDEXNOW_KEY = '7e953ce97fdab08c79a721693f1058dd';
 const site = JSON.parse(readFileSync(join(here, 'pages.json'), 'utf8'));
 const read = (p) => readFileSync(join(here, p), 'utf8');
@@ -67,11 +67,11 @@ const footer = (root) => `<footer class="foot"><div class="wrap">
 <li><a href="${root}export/">Export to React and HTML</a></li>
 </ul></div>
 <div><h2>Other agent tools</h2><ul>
-<li><a href="https://mikamika06.github.io/affiche/">Affiche, Canva for AI agents</a></li>
-<li><a href="https://mikamika06.github.io/ledge/">Ledge, 2D game levels</a></li>
-<li><a href="https://mikamika06.github.io/voxyard/">voxyard, voxel worlds</a></li>
-<li><a href="https://mikamika06.github.io/earful/">earful, music</a></li>
-<li><a href="https://mikamika06.github.io/awesome-app-mcp/">Awesome App MCP</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/affiche/">Affiche, Canva for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/ledge/">Ledge, 2D game levels</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/voxyard/">voxyard, voxel worlds</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/earful/">earful, music</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/awesome-app-mcp/">Awesome App MCP</a></li>
 </ul></div>
 </div>
 <p class="tm">Underpaint is not affiliated with, endorsed by or connected to Figma, Inc. "Figma" is a trademark of Figma, Inc., used here only to describe what kind of tool this is.</p>

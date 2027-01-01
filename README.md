@@ -8,8 +8,8 @@ installs 293 MB.
   <img src="hero/hero.gif" width="830" alt="Claude Code types one sentence, the screen builds itself in the Underpaint editor, one element is dragged in the editor, and the exported React app runs in a browser">
 </p>
 
-**Try it in 10 seconds:** [open the editor and the gallery in your browser](https://mikamika06.github.io/underpaint/)
-· [download for macOS, Windows and Linux](https://github.com/mikamika06/underpaint/releases/latest)
+**Try it in 10 seconds:** [open the editor and the gallery in your browser](https://apps-for-ai-agents.github.io/underpaint/)
+· [download for macOS, Windows and Linux](https://github.com/apps-for-ai-agents/underpaint/releases/latest)
 
 **Against an agent writing plain HTML** (same model, six screens, a rebrand, then dark mode; 3 runs each): 7 font sizes vs 12 to 16, 0 contrast failures at every step vs some in every HTML run (up to 10), and a median 170 s and $0.66 vs 246 s and $0.99 ([side by side](#same-app-two-agents)).
 
@@ -17,16 +17,16 @@ installs 293 MB.
 
 ```sh
 # macOS (Apple silicon)
-curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
+curl -L https://github.com/apps-for-ai-agents/underpaint/releases/latest/download/underpaint-macos-arm64.tar.gz | tar xz
 xattr -d com.apple.quarantine underpaint-macos-arm64/underpaint
 
 # Linux (x86_64)
-curl -L https://github.com/mikamika06/underpaint/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
+curl -L https://github.com/apps-for-ai-agents/underpaint/releases/latest/download/underpaint-linux-x86_64.tar.gz | tar xz
 
 # Windows (x86_64): download underpaint-windows-x86_64.zip from the latest release
 
 # From source (Rust and Node)
-git clone https://github.com/mikamika06/underpaint && cd underpaint
+git clone https://github.com/apps-for-ai-agents/underpaint && cd underpaint
 rustup target add wasm32-unknown-unknown
 tools/build-wasm.sh && (cd editor && npm ci && npm run build) && cargo install --path crates/cli
 
@@ -43,7 +43,7 @@ Open what it made with `underpaint open home.up`, edit it, and run `underpaint e
 Every screen below was designed by Claude Code in a headless session that had only the Underpaint tools, the
 prompt shown and one line asking it to use those tools. Each took one attempt, then got one edit in the editor
 (a drag, a colour or a text change, driven by a script through the editor UI), and was exported to React and HTML.
-The full gallery, with transcripts, the edits and the running exports, is [on the project page](https://mikamika06.github.io/underpaint/gallery/);
+The full gallery, with transcripts, the edits and the running exports, is [on the project page](https://apps-for-ai-agents.github.io/underpaint/gallery/);
 its files are in [`gallery/`](gallery/).
 
 | Screen | Prompt | Time | React vs canvas |

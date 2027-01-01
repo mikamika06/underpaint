@@ -279,22 +279,22 @@ def page(gallery, data, notes):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Underpaint: Figma for AI agents, open source</title>
 <meta name="description" content="Underpaint is Figma for AI agents: Claude Code designs app screens, you edit them in a Figma-style editor, and they export to React. One 21 MB binary.">
-<link rel="canonical" href="https://mikamika06.github.io/underpaint/">
+<link rel="canonical" href="https://apps-for-ai-agents.github.io/underpaint/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Underpaint">
 <meta property="og:title" content="Underpaint: Figma for AI agents">
 <meta property="og:description" content="Your agent designs app screens, you edit them like in Figma, they export to React. One 21 MB binary.">
-<meta property="og:url" content="https://mikamika06.github.io/underpaint/">
-<meta property="og:image" content="https://mikamika06.github.io/underpaint/social-preview.png">
+<meta property="og:url" content="https://apps-for-ai-agents.github.io/underpaint/">
+<meta property="og:image" content="https://apps-for-ai-agents.github.io/underpaint/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="The Underpaint editor with a music player screen an AI agent designed, next to the same screen running as an exported React app">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Underpaint: Figma for AI agents">
 <meta name="twitter:description" content="Your agent designs app screens, you edit them like in Figma, they export to React. One 21 MB binary.">
-<meta name="twitter:image" content="https://mikamika06.github.io/underpaint/social-preview.png">
+<meta name="twitter:image" content="https://apps-for-ai-agents.github.io/underpaint/social-preview.png">
 <meta name="twitter:image:alt" content="The Underpaint editor with a music player screen an AI agent designed, next to the same screen running as an exported React app">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Underpaint","description":"Underpaint is Figma for AI agents: a coding agent designs app and web screens as text, you edit them in a Figma-style editor, and they export to React and HTML. One 21 MB binary with an MCP server and CLI.","applicationCategory":"DesignApplication","operatingSystem":"macOS, Linux, Windows","softwareVersion":"0.1.0","fileSize":"21 MB","downloadUrl":"https://github.com/mikamika06/underpaint/releases/latest","offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/underpaint/blob/main/LICENSE","codeRepository":"https://github.com/mikamika06/underpaint","sameAs":["https://github.com/mikamika06/underpaint"],"url":"https://mikamika06.github.io/underpaint/","image":"https://mikamika06.github.io/underpaint/social-preview.png","screenshot":["https://mikamika06.github.io/underpaint/kestrel/home/screen.webp","https://mikamika06.github.io/underpaint/tally/overview/screen.webp"],"author":{{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Underpaint","description":"Underpaint is Figma for AI agents: a coding agent designs app and web screens as text, you edit them in a Figma-style editor, and they export to React and HTML. One 21 MB binary with an MCP server and CLI.","applicationCategory":"DesignApplication","operatingSystem":"macOS, Linux, Windows","softwareVersion":"0.1.0","fileSize":"21 MB","downloadUrl":"https://github.com/apps-for-ai-agents/underpaint/releases/latest","offers":{{"@type":"Offer","price":"0","priceCurrency":"USD"}},"isAccessibleForFree":true,"license":"https://github.com/apps-for-ai-agents/underpaint/blob/main/LICENSE","codeRepository":"https://github.com/apps-for-ai-agents/underpaint","sameAs":["https://github.com/apps-for-ai-agents/underpaint"],"url":"https://apps-for-ai-agents.github.io/underpaint/","image":"https://apps-for-ai-agents.github.io/underpaint/social-preview.png","screenshot":["https://apps-for-ai-agents.github.io/underpaint/kestrel/home/screen.webp","https://apps-for-ai-agents.github.io/underpaint/tally/overview/screen.webp"],"author":{{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}}}</script>
 <style>
 :root{{--ink:#16161A;--muted:#6B6B73;--line:#E4E4E8;--bg:#F4F4F6}}
 *{{box-sizing:border-box}}
@@ -327,10 +327,10 @@ footer p{{margin:0 0 8px}}
 <body>
 <main>
   <h1>Underpaint: Figma for AI agents</h1>
-  <p class="intro">An open-source Figma alternative made for coding agents: your agent designs app and web screens through Underpaint's MCP server, you open and edit them in a Figma-style editor, and they export to React and HTML that run. One 21 MB binary for macOS, Linux and Windows. <a href="https://github.com/mikamika06/underpaint">Source and install on GitHub</a> · <a href="https://github.com/mikamika06/underpaint/releases/latest">Download</a> · <a href="editor/index.html?doc=kestrel">Open a design in the editor</a></p>
+  <p class="intro">An open-source Figma alternative made for coding agents: your agent designs app and web screens through Underpaint's MCP server, you open and edit them in a Figma-style editor, and they export to React and HTML that run. One 21 MB binary for macOS, Linux and Windows. <a href="https://github.com/apps-for-ai-agents/underpaint">Source and install on GitHub</a> · <a href="https://github.com/apps-for-ai-agents/underpaint/releases/latest">Download</a> · <a href="editor/index.html?doc=kestrel">Open a design in the editor</a></p>
   <p class="lede">Every screen here was designed by Claude Code ({esc(model)}) in a real headless session that had only the Underpaint MCP tools and the prompt shown; the second and third screen of each product are follow-up prompts in the same chat and the same document. Times, turns and tool calls come from each session's transcript, and attempts counts every run of that prompt. Each screen then got one edit by hand in the editor, and was exported to React and HTML and compared with the canvas pixel by pixel.</p>{''.join(cards)}
   <footer>
-    <p>Underpaint 0.1.0, MIT licence: <a href="https://github.com/mikamika06/underpaint">github.com/mikamika06/underpaint</a></p>
+    <p>Underpaint 0.1.0, MIT licence: <a href="https://github.com/apps-for-ai-agents/underpaint">github.com/apps-for-ai-agents/underpaint</a></p>
     <p>Underpaint is not affiliated with, endorsed by or connected to Figma, Inc. "Figma" is a trademark of Figma, Inc., used here only to describe what kind of tool this is.</p>
   </footer>
 </main>

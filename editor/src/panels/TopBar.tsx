@@ -10,7 +10,7 @@ import { zoomStep, zoom100, zoomFit, zoomSelection, zoomTo, runCode } from './ac
 import { isPhone, isNarrow } from './screen';
 import './topbar.css';
 
-export const REPO_URL = 'https://github.com/mikamika06/underpaint';
+export const REPO_URL = 'https://github.com/apps-for-ai-agents/underpaint';
 
 export interface TopBarProps {
   onHome?: () => void;

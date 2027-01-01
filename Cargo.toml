@@ -7,7 +7,7 @@ default-members = ["crates/core", "crates/cli"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/mikamika06/underpaint"
+repository = "https://github.com/apps-for-ai-agents/underpaint"
 
 [profile.release]
 opt-level = 3
